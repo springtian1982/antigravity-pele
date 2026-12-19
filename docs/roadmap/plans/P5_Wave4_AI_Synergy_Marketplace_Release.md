@@ -406,7 +406,7 @@ async function handleAi(args: string[]): Promise<number> {
   - `Wave 3 (P4)`：`0a8da20`
   - `Wave 4 (P5) + Phase 5 (v1.0.0)`：`2ae36bb`
 - Git Tag（发布时创建）：`v1.0.0`（待用户授权确认）
-- 后续动作：收口回填提交 `a02abbc` 已推送至 `origin/main`；**Phase 6**（`ADR-013` / `P-014`–`P-016`）已完成全部验证与 Backfill #1，Phase 6 原子提交 SHA `[待 Step 4B 回填]`（之后打 `git tag -a v1.0.0` 并推送创建 GitHub Release）。
+- 后续动作：收口回填提交 `a02abbc` 已归档；**Phase 6**（`ADR-013` / `P-014`–`P-016`）已完成全部验证、Backfill #1、原子提交 `8e3495e`（完整 SHA `8e3495e6ecf3b0f1cd7f75dca3d001191147f3ab` — `feat(release): complete live host & Gemini API verification, logo visual QA, and npm bin fix`；`29 files changed, 1612 insertions(+), 163 deletions(-)`）与 **Backfill #2**；`v1.0.0` 附注标签、推送 `origin` 与 GitHub Release 随即基于本次回填提交执行。
 - 回填同步清单：
   - [x] 本文件 `§5` 与 `§6` 已写入真实结果、SHA（`2ae36bb`）、提交消息与 diff 统计
   - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 `P5 / Wave 4` 与 `Phase 5` 行已更新为 `[x] DONE`（SHA `2ae36bb`）

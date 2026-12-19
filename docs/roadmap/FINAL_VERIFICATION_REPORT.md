@@ -3,7 +3,7 @@
 > **审计角色**：`independent-qa-critic`（严格只读生产代码、测试、清单、`dist/` 与治理规则；仅生成 `docs/roadmap/visual-qa/` 截图取证与本报告）  
 > **审计日期**：2026-12-19  
 > **审计范围**：Phase 5 Step 5.2 终验 + **Phase 6 实机宿主联调、线上 Gemini API E2E、Logo 视觉核验、`bin` 规范化与发布收口**  
-> **审计基线**：提交链 `a3a4a6e` → `3df611b` → `8a4ff63` → `0a8da20` → `2ae36bb` → `a02abbc`（`origin/main`）→ `[Phase 6 工作区待提交，Step 4B 回填 SHA]`  
+> **审计基线**：提交链 `a3a4a6e` → `3df611b` → `8a4ff63` → `0a8da20` → `2ae36bb` → `a02abbc` → `8e3495e`（Phase 6 Backfill #2 已回填；`v1.0.0` 附注标签、推送 `origin` 与 GitHub Release 随即基于回填提交执行）  
 > **最终放行结论**：**`PASS`（0 阻塞缺陷；全部 D1–D6 门禁、9/9 视觉 QA、实机 Antigravity 宿主联调、3 配置跨宿主 SEP-1865 E2E 及线上 Gemini API E2E 均已通过；仅剩 2 项真实外部边界诚实披露）**
 
 ---
@@ -111,7 +111,7 @@
 
 ---
 
-## 6. Git 提交链状态（Phase 6 Backfill #1 已回填）
+## 6. Git 提交链状态（Phase 6 Backfill #2 已回填）
 
 ```mermaid
 flowchart LR
@@ -120,15 +120,16 @@ flowchart LR
   C2["8a4ff63<br/>Wave 2 (P2+P3)"]
   C3["0a8da20<br/>Wave 3 (P4)"]
   C4["2ae36bb<br/>Wave 4 (P5) + Phase 5 (v1.0.0)"]
-  C5["a02abbc (origin/main)<br/>roadmap closure"]
-  C6["[待 Step 4B 回填]<br/>Phase 6 live closure"]
+  C5["a02abbc<br/>roadmap closure"]
+  C6["8e3495e (HEAD)<br/>Phase 6 live closure"]
 
   C0 --> C1 --> C2 --> C3 --> C4 --> C5 --> C6
 ```
 
 - **Wave 4/5 已提交记录**：`2ae36bb`（完整 SHA `2ae36bb9099c29c0a7377f8b612bf83c7d77e16c`）— `feat(wave4): add pele-architect subagent, isolated AI CLI, retire sidecar, pass D6 visual QA, and release v1.0.0`；`67 files changed, 8319 insertions(+), 3643 deletions(-)`。
-- **路线图收口提交**：`a02abbc`（`origin/main`）— `chore(release): record v1.0.0 commit SHA (2ae36bb) and close roadmap`。
-- **Phase 6 当前状态**：Backfill #1 已完成，待执行原子提交、Step 4B 回填真实 short SHA、`git tag -a v1.0.0` 推送及创建 GitHub Release（附 `pele-diagrams-1.0.0.tgz`）。
+- **路线图收口提交**：`a02abbc` — `chore(release): record v1.0.0 commit SHA (2ae36bb) and close roadmap`。
+- **Phase 6 实机闭环提交**：`8e3495e`（完整 SHA `8e3495e6ecf3b0f1cd7f75dca3d001191147f3ab`）— `feat(release): complete live host & Gemini API verification, logo visual QA, and npm bin fix`；`29 files changed, 1612 insertions(+), 163 deletions(-)`。
+- **Phase 6 当前状态**：Backfill #1、原子提交 `8e3495e` 与 Backfill #2 均已完成；基于本次回填提交创建 `v1.0.0` 附注标签（`git tag -a v1.0.0`）、推送 `origin` 及创建 GitHub Release（附 `pele-diagrams-1.0.0.tgz`）随即执行。
 
 ---
 

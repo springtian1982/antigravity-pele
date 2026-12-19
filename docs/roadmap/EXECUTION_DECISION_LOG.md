@@ -417,7 +417,7 @@ Error: validation failed in strict mode: 2 warnings
   - 实机宿主联调：`node scripts/install.mjs --cleanup-legacy` 完成安装与 `63 of 63` 张历史卡片升级；`agy plugin validate --strict --json ~/.gemini/config/plugins/pele-diagrams` `findings: []`；Antigravity Desktop LS `RefreshMcpServers` 与 `GetAllPlugins` 均已识别 `pele-diagrams`（`disabled: false`, `isGlobal: true`, `hooks: false`）。
   - 3 配置跨宿主 SEP-1865 Stdio E2E 与线上 `GEMINI_API_KEY` E2E（未预置 `NODE_USE_ENV_PROXY`，验证垫片自动转发）：详见 [FINAL_VERIFICATION_REPORT.md §7](FINAL_VERIFICATION_REPORT.md)。
   - `npm publish --dry-run`：exit `0`、零自动修正告警、`total files: 28`、`package size: 1.9 MB`、`unpacked size: 6.1 MB`、`shasum: 8e61f1b01b9f848da7bda8c003de92d3438b3a43`。
-- **影响阶段与后续动作**：关联 [P5 Dossier](plans/P5_Wave4_AI_Synergy_Marketplace_Release.md) §5–§6、[FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md) §5–§7 与 [00_MASTER_IMPLEMENTATION_PLAN.md](00_MASTER_IMPLEMENTATION_PLAN.md) §5；待原子提交后于 Step 4B 回填 Phase 6 真实 short SHA。
+- **影响阶段与后续动作**：关联 [P5 Dossier](plans/P5_Wave4_AI_Synergy_Marketplace_Release.md) §5–§6、[FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md) §5–§7 与 [00_MASTER_IMPLEMENTATION_PLAN.md](00_MASTER_IMPLEMENTATION_PLAN.md) §5；Phase 6 原子提交 short SHA 已回填为 `8e3495e`（Backfill #2 完成）。
 
 ---
 
