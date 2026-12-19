@@ -769,6 +769,16 @@ function resolveGeminiConfig(opts = {}) {
   }
   return { apiKey, baseUrl, timeoutMs };
 }
+var PROXY_ENV_HINT = " (Hint: HTTP(S)/ALL_PROXY is set; invoke via 'pele-diagrams ai ...' or set NODE_USE_ENV_PROXY=1 when running node directly.)";
+function getProxyHint() {
+  const hasProxy = Boolean(
+    process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy || process.env.ALL_PROXY || process.env.all_proxy
+  );
+  if (!hasProxy || process.env.NODE_USE_ENV_PROXY) {
+    return "";
+  }
+  return PROXY_ENV_HINT;
+}
 async function geminiPostJson(endpointPath, body, opts = {}) {
   const { apiKey, baseUrl, timeoutMs } = resolveGeminiConfig(opts);
   if (typeof body.model === "string") {
@@ -810,11 +820,17 @@ async function geminiPostJson(endpointPath, body, opts = {}) {
     if (err instanceof GeminiApiError || err instanceof MissingApiKeyError) {
       throw err;
     }
+    const proxyHint = getProxyHint();
     if (err instanceof Error && err.name === "AbortError") {
-      throw new Error(`Gemini API request to ${endpointPath} timed out after ${timeoutMs}ms.`);
+      throw new Error(
+        redactApiKey(
+          `Gemini API request to ${endpointPath} timed out after ${timeoutMs}ms.${proxyHint}`,
+          apiKey
+        )
+      );
     }
     const rawMessage = err instanceof Error ? err.message : String(err);
-    throw new Error(redactApiKey(rawMessage, apiKey));
+    throw new Error(redactApiKey(`${rawMessage}${proxyHint}`, apiKey));
   } finally {
     clearTimeout(timer);
   }
@@ -1074,13 +1090,15 @@ ${target.code}`
       },
       fidelity_score: {
         type: "score",
-        instructions: "Rate how faithfully the diagram matches the updated code from 1 (obsolete) to 5 (accurate).",
+        // OpenAPI ScoreQuestion uses 0-based indexing: index i = numeric score i (6 items cover 0..5).
+        instructions: "Rate how faithfully the diagram matches the updated code from 0 (completely obsolete) to 5 (fully accurate).",
         criteria: [
-          "1 - Obsolete",
-          "2 - Major gaps",
-          "3 - Partially outdated",
-          "4 - Minor drift",
-          "5 - Accurate"
+          "0 - Completely obsolete or contradicts core architecture",
+          "1 - Severe gaps or wrong components",
+          "2 - Major missing or removed components",
+          "3 - Partially outdated flow or interfaces",
+          "4 - Minor non-material drift",
+          "5 - Fully accurate and aligned with the code"
         ]
       }
     }

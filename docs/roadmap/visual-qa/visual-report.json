@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T08:49:43.738Z",
+  "generatedAt": "2026-12-19T09:41:34.379Z",
   "chromeBinary": "/home/springtian/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   "chromeVersion": "Chrome/159.0.8154.6",
   "cspHeader": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';",
@@ -11,16 +11,16 @@
   },
   "blockedExternalRequests": [],
   "checkOnly": false,
-  "totalScenarios": 8,
-  "passedScenarios": 8,
+  "totalScenarios": 9,
+  "passedScenarios": 9,
   "passed": true,
   "scenarios": [
     {
       "id": "01-card-flexoki-light",
       "file": "01-card-flexoki-light.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=standard&theme=flexoki-light",
+      "url": "http://127.0.0.1:40217/harness.html?app=card&scenario=standard&theme=flexoki-light",
       "viewport": "920x560@2x",
-      "bytes": 125778,
+      "bytes": 125397,
       "passed": true,
       "checks": [
         {
@@ -66,7 +66,7 @@
         {
           "name": "size_changed_reported",
           "ok": true,
-          "detail": "{\"width\":840,\"height\":199,\"elapsedMs\":36.4}"
+          "detail": "{\"width\":840,\"height\":199,\"elapsedMs\":49.3}"
         },
         {
           "name": "theme_flexoki_light",
@@ -107,25 +107,25 @@
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 35.6
+          "elapsedMs": 39.6
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 36
+          "elapsedMs": 48.9
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 36.1
+          "elapsedMs": 49.1
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 36.4
+          "elapsedMs": 49.3
         }
       ],
       "slots": [
@@ -135,9 +135,9 @@
           "lastSize": {
             "width": 840,
             "height": 199,
-            "elapsedMs": 36.4
+            "elapsedMs": 49.3
           },
-          "firstSizeChangedElapsedMs": 35.6
+          "firstSizeChangedElapsedMs": 39.6
         }
       ],
       "consoleErrors": [],
@@ -148,9 +148,9 @@
     {
       "id": "02-card-flexoki-dark",
       "file": "02-card-flexoki-dark.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=standard&theme=flexoki-dark",
+      "url": "http://127.0.0.1:40217/harness.html?app=card&scenario=standard&theme=flexoki-dark",
       "viewport": "920x560@2x",
-      "bytes": 124989,
+      "bytes": 124879,
       "passed": true,
       "checks": [
         {
@@ -232,25 +232,25 @@
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 25.4
+          "elapsedMs": 29.3
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 30.4
+          "elapsedMs": 35.6
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 30.5
+          "elapsedMs": 35.8
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 30.6
+          "elapsedMs": 35.8
         }
       ],
       "slots": [
@@ -260,9 +260,9 @@
           "lastSize": {
             "width": 840,
             "height": 199,
-            "elapsedMs": 30.6
+            "elapsedMs": 35.8
           },
-          "firstSizeChangedElapsedMs": 25.4
+          "firstSizeChangedElapsedMs": 29.3
         }
       ],
       "consoleErrors": [],
@@ -273,9 +273,9 @@
     {
       "id": "03-card-tall-portrait-unclipped",
       "file": "03-card-tall-portrait-unclipped.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=tall&theme=flexoki-light",
+      "url": "http://127.0.0.1:40217/harness.html?app=card&scenario=tall&theme=flexoki-light",
       "viewport": "920x1636@2x",
-      "bytes": 249945,
+      "bytes": 250226,
       "passed": true,
       "checks": [
         {
@@ -362,31 +362,31 @@
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 22.4
+          "elapsedMs": 22.6
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 1473,
-          "elapsedMs": 28.1
+          "elapsedMs": 28.6
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 1473,
-          "elapsedMs": 28.3
+          "elapsedMs": 28.7
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 1473,
-          "elapsedMs": 28.3
+          "elapsedMs": 28.7
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 1473,
-          "elapsedMs": 28.4
+          "elapsedMs": 28.9
         }
       ],
       "slots": [
@@ -396,9 +396,9 @@
           "lastSize": {
             "width": 840,
             "height": 1473,
-            "elapsedMs": 28.4
+            "elapsedMs": 28.9
           },
-          "firstSizeChangedElapsedMs": 22.4
+          "firstSizeChangedElapsedMs": 22.6
         }
       ],
       "consoleErrors": [],
@@ -409,9 +409,9 @@
     {
       "id": "04-card-gov-github-print-themes",
       "file": "04-card-gov-github-print-themes.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=themes-grid&theme=flexoki-light",
+      "url": "http://127.0.0.1:40217/harness.html?app=card&scenario=themes-grid&theme=flexoki-light",
       "viewport": "1380x698@2x",
-      "bytes": 275924,
+      "bytes": 276630,
       "passed": true,
       "checks": [
         {
@@ -583,79 +583,73 @@
           "slotId": "card-gov-light",
           "width": 415,
           "height": 235,
-          "elapsedMs": 0.2
+          "elapsedMs": 13.4
         },
         {
           "slotId": "card-github-light",
           "width": 415,
           "height": 235,
-          "elapsedMs": 16
-        },
-        {
-          "slotId": "card-gov-light",
-          "width": 415,
-          "height": 576,
-          "elapsedMs": 75.9
-        },
-        {
-          "slotId": "card-gov-light",
-          "width": 415,
-          "height": 576,
-          "elapsedMs": 76
+          "elapsedMs": 18.3
         },
         {
           "slotId": "card-print-mono",
           "width": 415,
           "height": 235,
-          "elapsedMs": 32.1
+          "elapsedMs": 0.8
+        },
+        {
+          "slotId": "card-gov-light",
+          "width": 415,
+          "height": 576,
+          "elapsedMs": 60.9
+        },
+        {
+          "slotId": "card-gov-light",
+          "width": 415,
+          "height": 576,
+          "elapsedMs": 61.2
         },
         {
           "slotId": "card-github-light",
           "width": 415,
           "height": 576,
-          "elapsedMs": 82.5
+          "elapsedMs": 75
         },
         {
           "slotId": "card-github-light",
           "width": 415,
           "height": 576,
-          "elapsedMs": 82.8
+          "elapsedMs": 75.1
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 57.5
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 57.5
         },
         {
           "slotId": "card-gov-light",
           "width": 410,
           "height": 576,
-          "elapsedMs": 102.4
-        },
-        {
-          "slotId": "card-print-mono",
-          "width": 410,
-          "height": 235,
-          "elapsedMs": 58.2
-        },
-        {
-          "slotId": "card-print-mono",
-          "width": 410,
-          "height": 576,
-          "elapsedMs": 69
-        },
-        {
-          "slotId": "card-print-mono",
-          "width": 410,
-          "height": 576,
-          "elapsedMs": 69.1
+          "elapsedMs": 94.2
         },
         {
           "slotId": "card-github-light",
           "width": 410,
           "height": 576,
-          "elapsedMs": 93.8
+          "elapsedMs": 99.4
         },
         {
           "slotId": "card-print-mono",
           "width": 410,
           "height": 576,
-          "elapsedMs": 69.2
+          "elapsedMs": 82.1
         }
       ],
       "slots": [
@@ -665,9 +659,9 @@
           "lastSize": {
             "width": 410,
             "height": 576,
-            "elapsedMs": 102.4
+            "elapsedMs": 94.2
           },
-          "firstSizeChangedElapsedMs": 0.2
+          "firstSizeChangedElapsedMs": 13.4
         },
         {
           "id": "card-github-light",
@@ -675,9 +669,9 @@
           "lastSize": {
             "width": 410,
             "height": 576,
-            "elapsedMs": 93.8
+            "elapsedMs": 99.4
           },
-          "firstSizeChangedElapsedMs": 16
+          "firstSizeChangedElapsedMs": 18.3
         },
         {
           "id": "card-print-mono",
@@ -685,9 +679,9 @@
           "lastSize": {
             "width": 410,
             "height": 576,
-            "elapsedMs": 69.2
+            "elapsedMs": 82.1
           },
-          "firstSizeChangedElapsedMs": 32.1
+          "firstSizeChangedElapsedMs": 0.8
         }
       ],
       "consoleErrors": [],
@@ -698,9 +692,9 @@
     {
       "id": "05-card-node-inspector-selected",
       "file": "05-card-node-inspector-selected.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=inspector&theme=flexoki-light",
+      "url": "http://127.0.0.1:40217/harness.html?app=card&scenario=inspector&theme=flexoki-light",
       "viewport": "920x620@2x",
-      "bytes": 190943,
+      "bytes": 191178,
       "passed": true,
       "checks": [
         {
@@ -802,49 +796,49 @@
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 17.3
+          "elapsedMs": 20.2
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 22
+          "elapsedMs": 24.8
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 22.1
+          "elapsedMs": 24.9
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 199,
-          "elapsedMs": 22.1
+          "elapsedMs": 24.9
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 239,
-          "elapsedMs": 395.3
+          "elapsedMs": 397.7
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 239,
-          "elapsedMs": 413.1
+          "elapsedMs": 415.7
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 261,
-          "elapsedMs": 577.8
+          "elapsedMs": 581.8
         },
         {
           "slotId": "card-main",
           "width": 840,
           "height": 261,
-          "elapsedMs": 582.4
+          "elapsedMs": 586.7
         }
       ],
       "slots": [
@@ -854,9 +848,9 @@
           "lastSize": {
             "width": 840,
             "height": 261,
-            "elapsedMs": 582.4
+            "elapsedMs": 586.7
           },
-          "firstSizeChangedElapsedMs": 17.3
+          "firstSizeChangedElapsedMs": 20.2
         }
       ],
       "consoleErrors": [],
@@ -867,9 +861,9 @@
     {
       "id": "06-studio-workbench-dark",
       "file": "06-studio-workbench-dark.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=studio&scenario=workbench&theme=flexoki-dark",
+      "url": "http://127.0.0.1:40217/harness.html?app=studio&scenario=workbench&theme=flexoki-dark",
       "viewport": "1440x900@2x",
-      "bytes": 320099,
+      "bytes": 319302,
       "passed": true,
       "checks": [
         {
@@ -925,13 +919,13 @@
         {
           "name": "live_metric_shown",
           "ok": true,
-          "detail": "22.8ms live"
+          "detail": "19.3ms live"
         }
       ],
       "extra": {
         "convCount": "2",
         "wsCount": "2",
-        "metric": "22.8ms live",
+        "metric": "19.3ms live",
         "activePath": "/workspace/docs/architecture-v2.md #1",
         "resolvedTheme": "dark"
       },
@@ -967,7 +961,7 @@
           "slotId": "studio-main",
           "width": 1440,
           "height": 45,
-          "elapsedMs": 17.8
+          "elapsedMs": 18
         }
       ],
       "slots": [
@@ -977,9 +971,9 @@
           "lastSize": {
             "width": 1440,
             "height": 45,
-            "elapsedMs": 17.8
+            "elapsedMs": 18
           },
-          "firstSizeChangedElapsedMs": 17.8
+          "firstSizeChangedElapsedMs": 18
         }
       ],
       "consoleErrors": [],
@@ -990,9 +984,9 @@
     {
       "id": "07-studio-hash-conflict",
       "file": "07-studio-hash-conflict.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=studio&scenario=hash-conflict&theme=flexoki-light",
+      "url": "http://127.0.0.1:40217/harness.html?app=studio&scenario=hash-conflict&theme=flexoki-light",
       "viewport": "1440x900@2x",
-      "bytes": 548938,
+      "bytes": 548843,
       "passed": true,
       "checks": [
         {
@@ -1090,7 +1084,7 @@
           "slotId": "studio-main",
           "width": 1440,
           "height": 45,
-          "elapsedMs": 15.9
+          "elapsedMs": 13.2
         }
       ],
       "slots": [
@@ -1100,9 +1094,9 @@
           "lastSize": {
             "width": 1440,
             "height": 45,
-            "elapsedMs": 15.9
+            "elapsedMs": 13.2
           },
-          "firstSizeChangedElapsedMs": 15.9
+          "firstSizeChangedElapsedMs": 13.2
         }
       ],
       "consoleErrors": [],
@@ -1113,9 +1107,9 @@
     {
       "id": "08-file-viewer-mmd",
       "file": "08-file-viewer-mmd.png",
-      "url": "http://127.0.0.1:41637/harness.html?app=file-viewer&scenario=writable&theme=github-light&writable=1",
+      "url": "http://127.0.0.1:40217/harness.html?app=file-viewer&scenario=writable&theme=github-light&writable=1",
       "viewport": "1280x800@2x",
-      "bytes": 363426,
+      "bytes": 363176,
       "passed": true,
       "checks": [
         {
@@ -1219,7 +1213,7 @@
           "slotId": "viewer-main",
           "width": 1280,
           "height": 83,
-          "elapsedMs": 13.5
+          "elapsedMs": 17
         }
       ],
       "slots": [
@@ -1229,11 +1223,187 @@
           "lastSize": {
             "width": 1280,
             "height": 83,
-            "elapsedMs": 13.5
+            "elapsedMs": 17
           },
-          "firstSizeChangedElapsedMs": 13.5
+          "firstSizeChangedElapsedMs": 17
         }
       ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "09-logo-light-dark",
+      "file": "09-logo-light-dark.png",
+      "url": "http://127.0.0.1:40217/logo-showcase.html",
+      "viewport": "1120x967@2x",
+      "bytes": 412448,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "doc:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (p: \"Unobstructed contrast inspection across \")"
+        },
+        {
+          "name": "doc:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px"
+        },
+        {
+          "name": "doc:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "images_loaded_12_of_12",
+          "ok": true,
+          "detail": "12/12 loaded"
+        },
+        {
+          "name": "images_natural_size_128x128",
+          "ok": true,
+          "detail": "12/12 at 128x128 (128x128, 128x128, 128x128, 128x128, 128x128, 128x128, 128x128, 128x128, 128x128, 128x128, 128x128, 128x128)"
+        }
+      ],
+      "extra": {},
+      "document": {
+        "minFontSizePx": 12,
+        "smallestSample": {
+          "tag": "p",
+          "className": "page-sub",
+          "fontSizePx": 12,
+          "text": "Unobstructed contrast inspection across "
+        },
+        "sub12Count": 0,
+        "sub12Samples": [],
+        "docScrollWidth": 1105,
+        "docClientWidth": 1105,
+        "docOverflowX": 0,
+        "leakedRootVars": [],
+        "images": [
+          {
+            "alt": "Pele Diagrams logo on Pure White (#ffffff), 128 by 128 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 128,
+            "displayHeight": 128
+          },
+          {
+            "alt": "Pele Diagrams logo on Pure White (#ffffff), 64 by 64 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 64,
+            "displayHeight": 64
+          },
+          {
+            "alt": "Pele Diagrams logo on Pure White (#ffffff), 32 by 32 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 32,
+            "displayHeight": 32
+          },
+          {
+            "alt": "Pele Diagrams logo on Flexoki Paper Light (#fffcf0), 128 by 128 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 128,
+            "displayHeight": 128
+          },
+          {
+            "alt": "Pele Diagrams logo on Flexoki Paper Light (#fffcf0), 64 by 64 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 64,
+            "displayHeight": 64
+          },
+          {
+            "alt": "Pele Diagrams logo on Flexoki Paper Light (#fffcf0), 32 by 32 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 32,
+            "displayHeight": 32
+          },
+          {
+            "alt": "Pele Diagrams logo on Antigravity Dark (#100f0f), 128 by 128 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 128,
+            "displayHeight": 128
+          },
+          {
+            "alt": "Pele Diagrams logo on Antigravity Dark (#100f0f), 64 by 64 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 64,
+            "displayHeight": 64
+          },
+          {
+            "alt": "Pele Diagrams logo on Antigravity Dark (#100f0f), 32 by 32 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 32,
+            "displayHeight": 32
+          },
+          {
+            "alt": "Pele Diagrams logo on Marketplace Card Dark (#1e1e1e), 128 by 128 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 128,
+            "displayHeight": 128
+          },
+          {
+            "alt": "Pele Diagrams logo on Marketplace Card Dark (#1e1e1e), 64 by 64 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 64,
+            "displayHeight": 64
+          },
+          {
+            "alt": "Pele Diagrams logo on Marketplace Card Dark (#1e1e1e), 32 by 32 pixels",
+            "complete": true,
+            "naturalWidth": 128,
+            "naturalHeight": 128,
+            "displayWidth": 32,
+            "displayHeight": 32
+          }
+        ]
+      },
+      "iframes": [],
+      "sizeChanges": [],
+      "slots": [],
       "consoleErrors": [],
       "pageErrors": [],
       "externalRequests": [],

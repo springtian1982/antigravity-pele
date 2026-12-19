@@ -2,6 +2,15 @@
 setlocal
 set "CLI_ENTRY=%~dp0..\dist\cli.cjs"
 
+if not defined NODE_USE_ENV_PROXY (
+  if defined HTTPS_PROXY set "NODE_USE_ENV_PROXY=1"
+  if defined HTTP_PROXY set "NODE_USE_ENV_PROXY=1"
+  if defined https_proxy set "NODE_USE_ENV_PROXY=1"
+  if defined http_proxy set "NODE_USE_ENV_PROXY=1"
+  if defined ALL_PROXY set "NODE_USE_ENV_PROXY=1"
+  if defined all_proxy set "NODE_USE_ENV_PROXY=1"
+)
+
 where node >nul 2>nul
 if %ERRORLEVEL% EQU 0 (
   node "%CLI_ENTRY%" %*

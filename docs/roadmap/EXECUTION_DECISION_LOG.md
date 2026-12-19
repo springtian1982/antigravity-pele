@@ -397,6 +397,30 @@ Error: validation failed in strict mode: 2 warnings
 
 ---
 
+## ADR-013：Phase 6 实机宿主联调、线上 Gemini API E2E、Logo 视觉核验、`bin` 规范化与 `v1.0.0` 发布收口
+
+- **状态**：已采纳（2026-12-19；落实终验报告披露项并推进 `v1.0.0` 正式发布闭环）
+- **背景**：
+  - `v1.0.0` 原子提交 `2ae36bb` 与路线图收口提交 `a02abbc`（`origin/main`）完成后，用户指示继续执行此前诚实披露的离线未执行项（实机宿主联调、Logo 亮暗截图、线上 `GEMINI_API_KEY` 端到端冒烟与发布准备）。
+  - 执行期间暴露出 3 项真实环境/上游契约问题（已登记为 [P-014](RECURRING_ERROR_REFLECTIONS.md)、[P-015](RECURRING_ERROR_REFLECTIONS.md)、[P-016](RECURRING_ERROR_REFLECTIONS.md)）：Node.js 内置 `fetch` 默认忽略代理环境变量、`gemini-decision-2` 评分量表为 `0..5` 六档零基索引，以及 `npm 11.19.0` 会自动修正并移除带 `"./"` 前缀的 `bin` 路径。
+- **决策与实际变更**：
+  1. **代理安全启动垫片（见 [P-014](RECURRING_ERROR_REFLECTIONS.md)）**：在 `bin/{pele-diagrams,agy-pele}{,.cmd,.ps1}` 与 `scripts/install.mjs` 的 Windows 垫片生成器中，当 `NODE_USE_ENV_PROXY` 未设置或为空且存在 `HTTPS_PROXY` / `HTTP_PROXY` / `https_proxy` / `http_proxy` / `ALL_PROXY` / `all_proxy` 任一变量时自动导出 `NODE_USE_ENV_PROXY=1`（保留显式 `NODE_USE_ENV_PROXY=0`）。`src/ai/client.ts` `getProxyHint()` 在网络/超时错误时镜像检查相同 6 个环境变量。
+  2. **本地单清单插件安装（扩展 [P-008](RECURRING_ERROR_REFLECTIONS.md)）**：`scripts/install.mjs` 强制校验 `.antigravity-plugin/plugin.json` 与根 `plugin.json` 字节一致，向 `~/.gemini/config/plugins/pele-diagrams` 安装时省略重复根 `plugin.json` 并移除遗留被遮蔽的 `plugin.json`，使 `agy plugin validate --strict` 返回 `findings: []`；执行 `--cleanup-legacy` 清理旧版 `~/.gemini/config/plugins/antigravity-pele`（`v0.1.0`）。
+  3. **修正 `gemini-decision-2` 零基六档评分量表（见 [P-015](RECURRING_ERROR_REFLECTIONS.md)）**：将 `src/ai/drift-audit.ts` 的 `ScoreQuestion.criteria` 由 5 项（`'1'`–`'5'`）修复为与上游 OpenAPI 一致的 6 项零基量表（`0..5`，`score = sum_k k * probability_k`）。
+  4. **新增 `09-logo-light-dark` 视觉场景**：在 `scripts/visual-verify.mjs` 新增 `/logo-showcase.html`（`1120×967@2x`），实测 `assets/logo.svg`（`743 B`）在 `#ffffff`、`#fffcf0`、`#100f0f`、`#1e1e1e` 四个真实宿主底色及 `128×128` / `64×64` / `32×32` 三档尺寸下的对比度与清晰度；核验结论为无需修改 `assets/logo.svg`。
+  5. **规范化 `package.json` `bin` 路径（见 [P-016](RECURRING_ERROR_REFLECTIONS.md)）**：将 `"./dist/cli.cjs"` 改为 `"dist/cli.cjs"`，兼容 Windows `cmd-shim` 并使 `npm 11.19.0` `npm publish --dry-run` 零自动修正告警（打包产物内 `package/package.json` `bin` 实测保留 `{"pele-diagrams":"dist/cli.cjs","agy-pele":"dist/cli.cjs"}`）。
+  6. **发布收口范围边界**：执行顺序为“Phase 6 原子提交 → Step 4B 回填真实 short SHA → `git tag -a v1.0.0` → `git push origin main` 与 `v1.0.0` → `gh release create v1.0.0` 上传 `pele-diagrams-1.0.0.tgz`”。公网 `npm publish` 仅因当前无交互式登录态（`npm whoami` → `ENEEDAUTH`；`https://registry.npmjs.org/pele-diagrams` 返回 HTTP `404` 确认包名可用）延后至用户完成 `npm adduser` / `npm login` 后手动执行。
+- **实测证据 / 验证门禁（Phase 6 Backfill #1）**：
+  - `npm test`：`tests 89, suites 9, pass 89, fail 0, cancelled 0, skipped 0, duration_ms 7233.321089`（新增 `P-014`–`P-016` 回归断言）。
+  - 构建体积：`dist/ai-cli.cjs` **`1,093,465 B`**（其余产物不变：`card.html 324,499 B raw / 87,517 B gz`、`studio.html 1,091,498 B`、`file-viewer.html 1,048,363 B`、`cli.cjs 1,211,208 B`、`mcp-worker.cjs 1,246,287 B`、`mcp.cjs 10,522 B`、`card-runtime.js 11,768 B`）。
+  - D6 无头 Chromium（`docs/roadmap/visual-qa/`）：**`9/9 scenarios passed`**（新增 `09-logo-light-dark.png` `412,448 B`，`12/12` 加载且 `naturalSize=128×128`）。
+  - 实机宿主联调：`node scripts/install.mjs --cleanup-legacy` 完成安装与 `63 of 63` 张历史卡片升级；`agy plugin validate --strict --json ~/.gemini/config/plugins/pele-diagrams` `findings: []`；Antigravity Desktop LS `RefreshMcpServers` 与 `GetAllPlugins` 均已识别 `pele-diagrams`（`disabled: false`, `isGlobal: true`, `hooks: false`）。
+  - 3 配置跨宿主 SEP-1865 Stdio E2E 与线上 `GEMINI_API_KEY` E2E（未预置 `NODE_USE_ENV_PROXY`，验证垫片自动转发）：详见 [FINAL_VERIFICATION_REPORT.md §7](FINAL_VERIFICATION_REPORT.md)。
+  - `npm publish --dry-run`：exit `0`、零自动修正告警、`total files: 28`、`package size: 1.9 MB`、`unpacked size: 6.1 MB`、`shasum: 8e61f1b01b9f848da7bda8c003de92d3438b3a43`。
+- **影响阶段与后续动作**：关联 [P5 Dossier](plans/P5_Wave4_AI_Synergy_Marketplace_Release.md) §5–§6、[FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md) §5–§7 与 [00_MASTER_IMPLEMENTATION_PLAN.md](00_MASTER_IMPLEMENTATION_PLAN.md) §5；待原子提交后于 Step 4B 回填 Phase 6 真实 short SHA。
+
+---
+
 ## 新决策记录模板（供 Mission II 追加）
 
 ```markdown

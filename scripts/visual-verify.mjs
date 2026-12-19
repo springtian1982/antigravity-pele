@@ -5,7 +5,7 @@
  *
  * Pure Node 24 native WebSocket + fetch CDP driver (zero extra npm dependencies).
  * Serves `dist/ui/` with strict production CSP headers (`default-src 'none'`) and
- * captures all 8 Retina (2x) verification screenshots + computed-style audit report.
+ * captures all 9 Retina (2x) verification screenshots + computed-style audit report.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -221,6 +221,532 @@ function buildFixtures() {
 const STRICT_APP_CSP =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function parseHexColor(hex) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  const raw = m[1];
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  return {
+    r: Number.parseInt(full.slice(0, 2), 16),
+    g: Number.parseInt(full.slice(2, 4), 16),
+    b: Number.parseInt(full.slice(4, 6), 16),
+  };
+}
+
+function relativeLuminance(rgb) {
+  const chan = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * chan(rgb.r) + 0.7152 * chan(rgb.g) + 0.0722 * chan(rgb.b);
+}
+
+function contrastRatio(hexA, hexB) {
+  const a = parseHexColor(hexA);
+  const b = parseHexColor(hexB);
+  if (!a || !b) return null;
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function getSvgAttr(tag, name) {
+  const re = new RegExp(`(?<![-\\w])${name}="([^"]+)"`, 'i');
+  return re.exec(tag)?.[1] ?? '';
+}
+
+function parseLogoMetadata(svgBuf) {
+  const svgText = svgBuf.toString('utf8');
+  const rootTag = /<svg\b[^>]*>/i.exec(svgText)?.[0] || '';
+  const viewBox = getSvgAttr(rootTag, 'viewBox') || '0 0 128 128';
+  const vbParts = viewBox.trim().split(/[\s,]+/).map(Number);
+  const vbWidth = Number.isFinite(vbParts[2]) && vbParts[2] > 0 ? vbParts[2] : 128;
+  const vbHeight = Number.isFinite(vbParts[3]) && vbParts[3] > 0 ? vbParts[3] : 128;
+  const widthAttr = Number(getSvgAttr(rootTag, 'width')) || vbWidth;
+  const heightAttr = Number(getSvgAttr(rootTag, 'height')) || vbHeight;
+
+  const outerRect = /<rect\b[^>]*>/i.exec(svgText)?.[0] || '';
+  const rectX = Number(getSvgAttr(outerRect, 'x'));
+  const rectY = Number(getSvgAttr(outerRect, 'y'));
+  const rectWidth = Number(getSvgAttr(outerRect, 'width'));
+  const rectHeight = Number(getSvgAttr(outerRect, 'height'));
+  const rectRx = Number(getSvgAttr(outerRect, 'rx'));
+  const rectFill = getSvgAttr(outerRect, 'fill') || '#205ea6';
+  const rectStroke = getSvgAttr(outerRect, 'stroke') || '#fffcf0';
+  const rectStrokeWidth = Number(getSvgAttr(outerRect, 'stroke-width')) || 0;
+
+  const safeX = Number.isFinite(rectX) ? rectX : 0;
+  const safeY = Number.isFinite(rectY) ? rectY : 0;
+  const safeW = Number.isFinite(rectWidth) && rectWidth > 0 ? rectWidth : vbWidth;
+  const safeH = Number.isFinite(rectHeight) && rectHeight > 0 ? rectHeight : vbHeight;
+  const marginPct = ((safeX / vbWidth) * 100).toFixed(2);
+  const outerPaintedMargin = Number((safeX - rectStrokeWidth / 2).toFixed(2));
+
+  return {
+    bytes: svgBuf.length,
+    viewBox,
+    vbWidth,
+    vbHeight,
+    width: widthAttr,
+    height: heightAttr,
+    rectX: safeX,
+    rectY: safeY,
+    rectWidth: safeW,
+    rectHeight: safeH,
+    rectRx: Number.isFinite(rectRx) ? rectRx : 0,
+    rectFill,
+    rectStroke,
+    rectStrokeWidth,
+    marginPct,
+    outerPaintedMargin,
+    dataUri: `data:image/svg+xml;base64,${svgBuf.toString('base64')}`,
+  };
+}
+
+function formatRatio(val) {
+  return val === null ? 'n/a' : `${val.toFixed(2)}:1`;
+}
+
+function buildLogoShowcaseHtml(logoSvgPath) {
+  const svgBuf = fs.readFileSync(logoSvgPath);
+  const meta = parseLogoMetadata(svgBuf);
+  const surfaces = [
+    {
+      id: 'pure-white',
+      title: 'Pure White',
+      subtitle: 'Marketplace / README Light',
+      bg: '#ffffff',
+      scheme: 'light',
+      note: 'Outer stroke blends near-identically; blue fill silhouette anchors the badge.',
+    },
+    {
+      id: 'flexoki-paper',
+      title: 'Flexoki Paper Light',
+      subtitle: 'Pele Default Light',
+      bg: '#fffcf0',
+      scheme: 'light',
+      note: 'Stroke matches canvas (1.00:1) for a flush paper-inset edge around the blue mark.',
+    },
+    {
+      id: 'antigravity-dark',
+      title: 'Antigravity Dark',
+      subtitle: 'Antigravity / Pele Deep Dark',
+      bg: '#100f0f',
+      scheme: 'dark',
+      note: 'High-contrast outer stroke keeps the rounded square crisp against deep ink.',
+    },
+    {
+      id: 'marketplace-card-dark',
+      title: 'Marketplace Card Dark',
+      subtitle: 'Customizations / VS Code Dark Card',
+      bg: '#1e1e1e',
+      scheme: 'dark',
+      note: 'Warm paper stroke frames the cobalt fill clearly above dark card chrome.',
+    },
+  ];
+
+  const cardsHtml = surfaces
+    .map((s) => {
+      const rectVsBg = formatRatio(contrastRatio(meta.rectFill, s.bg));
+      const strokeVsBg = formatRatio(contrastRatio(meta.rectStroke, s.bg));
+      const altPrefix = `Pele Diagrams logo on ${s.title} (${s.bg})`;
+      return `      <article class="surface-card surface-${s.scheme}" data-surface="${escapeHtml(s.id)}" style="--surface-bg: ${escapeHtml(s.bg)};">
+        <div class="card-head">
+          <div>
+            <h2>${escapeHtml(s.title)}</h2>
+            <p class="card-sub">${escapeHtml(s.subtitle)}</p>
+          </div>
+          <span class="hex-pill">${escapeHtml(s.bg)}</span>
+        </div>
+
+        <div class="preview-stage">
+          <div class="specimen-primary">
+            <div class="ruler-wrap" aria-label="${escapeHtml(`${meta.width}x${meta.height}px canvas with ${meta.rectX}px outer margin and ${meta.rectWidth}x${meta.rectHeight}px inner rounded rect`)}">
+              <div class="ruler-corner" aria-hidden="true"></div>
+              <div class="ruler-top" aria-hidden="true" style="--m-x: ${meta.rectX}px; --inner-w: ${meta.rectWidth}px;">
+                <span class="tick-label">${escapeHtml(`${meta.rectX} | ${meta.rectWidth} | ${meta.vbWidth - meta.rectX - meta.rectWidth}`)}</span>
+                <span class="tick-bar"></span>
+              </div>
+              <div class="ruler-left" aria-hidden="true" style="--m-y: ${meta.rectY}px; --inner-h: ${meta.rectHeight}px;">
+                <span class="tick-bar-v"></span>
+              </div>
+              <div class="logo-frame-128">
+                <img src="${meta.dataUri}" width="128" height="128" alt="${escapeHtml(`${altPrefix}, 128 by 128 pixels`)}" />
+              </div>
+            </div>
+            <span class="size-caption">128×128 (dashed box = canvas)</span>
+          </div>
+
+          <div class="specimen-scales">
+            <div class="specimen-small">
+              <img src="${meta.dataUri}" width="64" height="64" alt="${escapeHtml(`${altPrefix}, 64 by 64 pixels`)}" />
+              <span class="size-caption">64×64</span>
+            </div>
+            <div class="specimen-small">
+              <img src="${meta.dataUri}" width="32" height="32" alt="${escapeHtml(`${altPrefix}, 32 by 32 pixels`)}" />
+              <span class="size-caption">32×32</span>
+            </div>
+          </div>
+        </div>
+
+        <dl class="meta-grid">
+          <div class="meta-item">
+            <dt>Surface</dt>
+            <dd><code>${escapeHtml(s.bg)}</code></dd>
+          </div>
+          <div class="meta-item">
+            <dt>Outer Rect</dt>
+            <dd><span class="swatch" style="--sw: ${escapeHtml(meta.rectFill)};"></span><code>${escapeHtml(meta.rectFill)}</code> (${escapeHtml(rectVsBg)})</dd>
+          </div>
+          <div class="meta-item">
+            <dt>Stroke (${escapeHtml(String(meta.rectStrokeWidth))}px)</dt>
+            <dd><span class="swatch" style="--sw: ${escapeHtml(meta.rectStroke)};"></span><code>${escapeHtml(meta.rectStroke)}</code> (${escapeHtml(strokeVsBg)})</dd>
+          </div>
+          <div class="meta-item">
+            <dt>Margin / Size</dt>
+            <dd><code>${escapeHtml(`${meta.rectX}px / ${meta.marginPct}%`)}</code> (outer ${escapeHtml(`${meta.outerPaintedMargin}px`)}) · ${escapeHtml(`${meta.bytes} B`)}</dd>
+          </div>
+        </dl>
+        <p class="contrast-note">${escapeHtml(s.note)}</p>
+      </article>`;
+    })
+    .join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Pele Diagrams Logo Showcase — Host Surface Contrast Audit</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 18px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      background: #e6e4d9;
+      color: #100f0f;
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #282726;
+        color: #fffcf0;
+      }
+      .page-sub, .page-footer { color: #b7b5ac; }
+      .spec-chip {
+        background: rgba(255, 252, 240, 0.08);
+        border-color: rgba(255, 252, 240, 0.2);
+        color: #fffcf0;
+      }
+    }
+    .shell {
+      max-width: 1072px;
+      margin: 0 auto;
+    }
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px 18px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+    .page-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #403e3c;
+    }
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .spec-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 15, 15, 0.06);
+      border: 1px solid rgba(16, 15, 15, 0.16);
+      color: #100f0f;
+      white-space: nowrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .surface-card {
+      background: var(--surface-bg);
+      border-radius: 12px;
+      padding: 16px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .surface-light {
+      color: #100f0f;
+      border: 1px solid rgba(16, 15, 15, 0.18);
+      --muted: #575653;
+      --pill-bg: rgba(16, 15, 15, 0.05);
+      --pill-border: rgba(16, 15, 15, 0.18);
+      --frame-guide: rgba(16, 15, 15, 0.36);
+      --ruler-line: rgba(16, 15, 15, 0.42);
+      --divider: rgba(16, 15, 15, 0.12);
+    }
+    .surface-dark {
+      color: #fffcf0;
+      border: 1px solid rgba(255, 252, 240, 0.18);
+      --muted: #b7b5ac;
+      --pill-bg: rgba(255, 252, 240, 0.08);
+      --pill-border: rgba(255, 252, 240, 0.24);
+      --frame-guide: rgba(255, 252, 240, 0.38);
+      --ruler-line: rgba(255, 252, 240, 0.48);
+      --divider: rgba(255, 252, 240, 0.14);
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 1.25;
+    }
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hex-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      white-space: nowrap;
+    }
+    .preview-stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 6px 8px 8px 4px;
+    }
+    .specimen-primary {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .ruler-wrap {
+      display: grid;
+      grid-template-columns: 12px 128px;
+      grid-template-rows: 22px 128px;
+      column-gap: 6px;
+      row-gap: 4px;
+      align-items: stretch;
+    }
+    .ruler-top {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 2px;
+      width: 128px;
+    }
+    .tick-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .tick-bar {
+      display: block;
+      width: 128px;
+      height: 5px;
+      border-left: 1px solid var(--ruler-line);
+      border-right: 1px solid var(--ruler-line);
+      border-bottom: 1px solid var(--ruler-line);
+      background:
+        linear-gradient(var(--ruler-line), var(--ruler-line)) var(--m-x) 0 / 1px 100% no-repeat,
+        linear-gradient(var(--ruler-line), var(--ruler-line)) calc(var(--m-x) + var(--inner-w)) 0 / 1px 100% no-repeat;
+    }
+    .ruler-left {
+      display: flex;
+      justify-content: flex-end;
+      height: 128px;
+    }
+    .tick-bar-v {
+      display: block;
+      width: 5px;
+      height: 128px;
+      border-top: 1px solid var(--ruler-line);
+      border-bottom: 1px solid var(--ruler-line);
+      border-right: 1px solid var(--ruler-line);
+      background:
+        linear-gradient(var(--ruler-line), var(--ruler-line)) 0 var(--m-y) / 100% 1px no-repeat,
+        linear-gradient(var(--ruler-line), var(--ruler-line)) 0 calc(var(--m-y) + var(--inner-h)) / 100% 1px no-repeat;
+    }
+    .logo-frame-128 {
+      width: 128px;
+      height: 128px;
+      box-sizing: content-box;
+      outline: 1px dashed var(--frame-guide);
+      outline-offset: 0;
+    }
+    .logo-frame-128 img {
+      display: block;
+      width: 128px;
+      height: 128px;
+    }
+    .specimen-scales {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      padding-right: 14px;
+    }
+    .specimen-small {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .specimen-small img {
+      display: block;
+    }
+    .size-caption {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.2;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .meta-grid {
+      margin: 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 14px;
+      font-size: 12px;
+    }
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .meta-item dt {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .meta-item dd {
+      margin: 0;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .meta-item code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--sw);
+      border: 1px solid var(--frame-guide);
+      flex: 0 0 auto;
+    }
+    .contrast-note {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .page-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: #403e3c;
+    }
+    .page-footer code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    @media (forced-colors: active) {
+      .surface-card {
+        border: 1px solid CanvasText;
+      }
+      .logo-frame-128 {
+        outline-color: CanvasText;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="page-header">
+      <div>
+        <h1>Pele Diagrams — Logo Host Surface Audit</h1>
+        <p class="page-sub">Unobstructed contrast inspection across light &amp; dark Marketplace, Flexoki, and IDE card surfaces (rulers sit strictly outside the 128×128 canvas).</p>
+      </div>
+      <div class="spec-strip">
+        <span class="spec-chip">viewBox ${escapeHtml(meta.viewBox)}</span>
+        <span class="spec-chip">${escapeHtml(`${meta.width}×${meta.height}`)}</span>
+        <span class="spec-chip">rx=${escapeHtml(String(meta.rectRx))}</span>
+        <span class="spec-chip">${escapeHtml(`${meta.rectX}px / ${meta.marginPct}%`)} margin</span>
+        <span class="spec-chip">${escapeHtml(`${meta.bytes} B`)}</span>
+      </div>
+    </header>
+
+    <main class="grid">
+${cardsHtml}
+    </main>
+
+    <footer class="page-footer">
+      <span>Source: <code>assets/logo.svg</code> (embedded as <code>data:image/svg+xml;base64</code>, 0 external requests)</span>
+      <span>CSP: <code>default-src 'none'; img-src data: blob:</code> · 12/12 vector renders</span>
+    </footer>
+  </div>
+</body>
+</html>
+`;
+}
+
 function startServer(opts, fixturesJson) {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -228,6 +754,22 @@ function startServer(opts, fixturesJson) {
       if (url.pathname === '/harness.html' || url.pathname === '/') {
         const html = fs.readFileSync(opts.harnessPath, 'utf8');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(html);
+        return;
+      }
+      if (url.pathname === '/logo-showcase.html') {
+        const logoPath = path.join(REPO_ROOT, 'assets', 'logo.svg');
+        if (!fs.existsSync(logoPath)) {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end(`Missing logo asset: ${logoPath}`);
+          return;
+        }
+        const html = buildLogoShowcaseHtml(logoPath);
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Content-Security-Policy': STRICT_APP_CSP,
+        });
         res.end(html);
         return;
       }
@@ -557,6 +1099,149 @@ async function auditIframes(cdp) {
   })()`);
 }
 
+async function waitForStandalonePageReady(cdp) {
+  await cdp.evalJson(`(async () => {
+    const start = Date.now();
+    while (document.readyState !== 'complete' && Date.now() - start < 8000) {
+      await new Promise(r => setTimeout(r, 30));
+    }
+    if (document.readyState !== 'complete') {
+      throw new Error('Standalone page did not reach readyState=complete');
+    }
+    const imgs = Array.from(document.querySelectorAll('img'));
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((resolve) => {
+          const timer = setTimeout(resolve, 4000);
+          img.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+          img.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
+        });
+      })
+    );
+    await document.fonts?.ready;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await new Promise(r => setTimeout(r, 120));
+    return true;
+  })()`);
+}
+
+async function auditStandalonePage(cdp) {
+  return cdp.evalJson(`(() => {
+    const doc = document;
+    const win = window;
+    const isVisible = (el) => {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.hidden) return false;
+      const style = win.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+    const isInsideHiddenAncestor = (el) => {
+      let cur = el;
+      while (cur && cur.nodeType === 1) {
+        if (cur.hidden) return true;
+        const st = win.getComputedStyle(cur);
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+
+    let minFontSizePx = Infinity;
+    let smallestSample = null;
+    const sub12 = [];
+    const seen = new Set();
+
+    const inspectEl = (el, textSample) => {
+      if (seen.has(el)) return;
+      seen.add(el);
+      if (isInsideHiddenAncestor(el)) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const style = win.getComputedStyle(el);
+      const fs = Number.parseFloat(style.fontSize);
+      if (!Number.isFinite(fs) || fs <= 0) return;
+      if (fs < minFontSizePx) {
+        minFontSizePx = fs;
+        smallestSample = {
+          tag: el.tagName.toLowerCase(),
+          id: el.id || undefined,
+          className: typeof el.className === 'string' ? el.className : (el.className?.baseVal || ''),
+          fontSizePx: fs,
+          text: String(textSample || '').trim().slice(0, 40),
+        };
+      }
+      if (fs < 12) {
+        sub12.push({
+          tag: el.tagName.toLowerCase(),
+          id: el.id || undefined,
+          fontSizePx: fs,
+          text: String(textSample || '').trim().slice(0, 40),
+        });
+      }
+    };
+
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const el = node.parentElement;
+      if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+      inspectEl(el, node.nodeValue);
+    }
+    for (const ctrl of doc.querySelectorAll('button, select, input, textarea')) {
+      if (!isVisible(ctrl)) continue;
+      inspectEl(ctrl, ctrl.value || ctrl.textContent || ctrl.getAttribute('aria-label') || ctrl.tagName);
+    }
+    for (const svgText of doc.querySelectorAll('svg text, svg tspan')) {
+      const txt = svgText.textContent || '';
+      if (!txt.trim()) continue;
+      inspectEl(svgText, txt);
+    }
+
+    const docOverflowX = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
+    const htmlStyle = doc.documentElement.style;
+    const leakedRootVars = [];
+    for (let i = 0; i < htmlStyle.length; i += 1) {
+      if (htmlStyle[i].startsWith('--pele-')) leakedRootVars.push(htmlStyle[i]);
+    }
+
+    const images = Array.from(doc.querySelectorAll('img')).map((img) => {
+      const r = img.getBoundingClientRect();
+      return {
+        alt: img.alt || '',
+        complete: Boolean(img.complete),
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        displayWidth: Math.round(r.width),
+        displayHeight: Math.round(r.height),
+      };
+    });
+
+    return {
+      iframes: [],
+      document: {
+        minFontSizePx: Number.isFinite(minFontSizePx) ? Number(minFontSizePx.toFixed(2)) : null,
+        smallestSample,
+        sub12Count: sub12.length,
+        sub12Samples: sub12.slice(0, 5),
+        docScrollWidth: doc.documentElement.scrollWidth,
+        docClientWidth: doc.documentElement.clientWidth,
+        docOverflowX,
+        leakedRootVars,
+        images,
+      },
+      sizeChanges: [],
+      slots: [],
+      contextUpdates: 0,
+      messages: 0,
+      toolCalls: [],
+    };
+  })()`);
+}
+
 async function runScenario(cdp, baseUrl, spec, outDir) {
   const consoleErrors = [];
   const pageErrors = [];
@@ -601,16 +1286,25 @@ async function runScenario(cdp, baseUrl, spec, outDir) {
     mobile: false,
   });
 
-  const targetUrl = `${baseUrl}/harness.html?${spec.query}`;
+  const isStandalone = Boolean(spec.standalonePage);
+  const targetPath = spec.path || `/harness.html?${spec.query}`;
+  const targetUrl = `${baseUrl}${targetPath}`;
   await cdp.send('Page.navigate', { url: targetUrl });
-  await waitForPageReady(cdp);
+  if (isStandalone) {
+    await waitForStandalonePageReady(cdp);
+  } else {
+    await waitForPageReady(cdp);
+  }
 
   const extra = spec.interact ? await spec.interact(cdp) : {};
   if (spec.interact) {
     await cdp.evalJson(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 180))))`);
   }
 
-  const domAudit = await auditIframes(cdp);
+  let domAudit = isStandalone ? await auditStandalonePage(cdp) : await auditIframes(cdp);
+  if (!isStandalone && domAudit.iframes.length === 0) {
+    domAudit = await auditStandalonePage(cdp);
+  }
 
   let captureHeight = spec.viewport.height;
   if (spec.captureFullPage) {
@@ -642,6 +1336,21 @@ async function runScenario(cdp, baseUrl, spec, outDir) {
   check('zero_page_errors', pageErrors.length === 0, pageErrors.length === 0 ? '0' : pageErrors.join(' | '));
   check('zero_external_requests', externalRequests.length === 0, externalRequests.length === 0 ? '0' : externalRequests.join(', '));
   check('zero_failed_requests', failedRequests.length === 0, failedRequests.length === 0 ? '0' : failedRequests.join(', '));
+
+  if (domAudit.document) {
+    const docAudit = domAudit.document;
+    check(
+      'doc:min_font_size_ge_12',
+      docAudit.minFontSizePx !== null && docAudit.minFontSizePx >= 12 && docAudit.sub12Count === 0,
+      `min=${docAudit.minFontSizePx}px sub12=${docAudit.sub12Count}${docAudit.smallestSample ? ` (${docAudit.smallestSample.tag}: "${docAudit.smallestSample.text}")` : ''}`
+    );
+    check('doc:no_horizontal_overflow', docAudit.docOverflowX <= 2, `docOverflowX=${docAudit.docOverflowX}px`);
+    check(
+      'doc:no_root_pele_leak',
+      Array.isArray(docAudit.leakedRootVars) && docAudit.leakedRootVars.length === 0,
+      `leaked=${docAudit.leakedRootVars?.join(',') || 'none'}`
+    );
+  }
 
   for (const frame of domAudit.iframes) {
     check(
@@ -676,6 +1385,7 @@ async function runScenario(cdp, baseUrl, spec, outDir) {
     passed,
     checks,
     extra,
+    ...(domAudit.document ? { document: domAudit.document } : {}),
     iframes: domAudit.iframes,
     sizeChanges: domAudit.sizeChanges,
     slots: domAudit.slots,
@@ -946,6 +1656,25 @@ const SCENARIOS = [
       check('save_enabled_when_dirty', extra.saveDisabled === 'false', String(extra.saveDisabled));
       check('dirty_dot_visible', extra.dirtyVisible === true, String(extra.dirtyVisible));
       check('opaque_uri_loaded', extra.uriText.startsWith('antigravity-file://'), extra.uriText);
+    },
+  },
+  {
+    id: '09-logo-light-dark',
+    file: '09-logo-light-dark.png',
+    path: '/logo-showcase.html',
+    viewport: { width: 1120, height: 640 },
+    captureFullPage: true,
+    standalonePage: true,
+    assert: ({ check, domAudit }) => {
+      const imgs = domAudit.document?.images || [];
+      const loaded = imgs.filter((img) => img.complete && img.naturalWidth > 0);
+      const exact128 = imgs.filter((img) => img.naturalWidth === 128 && img.naturalHeight === 128);
+      check('images_loaded_12_of_12', imgs.length === 12 && loaded.length === 12, `${loaded.length}/${imgs.length} loaded`);
+      check(
+        'images_natural_size_128x128',
+        imgs.length === 12 && exact128.length === 12,
+        `${exact128.length}/${imgs.length} at 128x128 (${imgs.map((i) => `${i.naturalWidth}x${i.naturalHeight}`).join(', ')})`
+      );
     },
   },
 ];

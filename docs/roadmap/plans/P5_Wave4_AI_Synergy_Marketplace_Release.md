@@ -365,11 +365,11 @@ async function handleAi(args: string[]): Promise<number> {
 
 ## §5 实际验证结果与代码行变更（Actual Verification Results & LOC Delta）
 
-- **最终审计结论**：**`PASS — 0 blocking defects`**（详见独立终验报告 [FINAL_VERIFICATION_REPORT.md](../FINAL_VERIFICATION_REPORT.md) 及 8 张 2× Retina 截图取证目录 `docs/roadmap/visual-qa/`，8/8 PNG 均已通过 `read_file` 多模态人工视觉审查）。
+- **最终审计结论**：**`PASS — 0 blocking defects`**（详见独立终验报告 [FINAL_VERIFICATION_REPORT.md](../FINAL_VERIFICATION_REPORT.md) 及 9 张 2× Retina 截图取证目录 `docs/roadmap/visual-qa/`，Phase 5 `8/8` PNG 经 `read_file` 多模态人工视觉审查、Phase 6 新增 `09-logo-light-dark.png` 核验通过）。
 - **实际执行日期**：2026-12-19
 - **TypeScript 类型检查（`npm run typecheck`）**：exit `0`（0 错误）。
 - **严格 UI 构建与实测体积（`node scripts/build.mjs --require-ui`）**：exit `0`
-  - `dist/ai-cli.cjs`：`1,092,563 B`（隔离懒加载，`external: ['./ai-cli.cjs']`）
+  - `dist/ai-cli.cjs`：`1,093,465 B`（Phase 6 含代理错误指引与零基六档量表修复；隔离懒加载，`external: ['./ai-cli.cjs']`）
   - `dist/cli.cjs`：`1,211,208 B`（首行 `#!/usr/bin/env node\n`，`0o755`）
   - `dist/mcp-worker.cjs`：`1,246,287 B`
   - `dist/mcp.cjs`：`10,522 B`
@@ -377,20 +377,17 @@ async function handleAi(args: string[]): Promise<number> {
   - `dist/ui/card.html`：`324,499 B` raw / `87,517 B` gz（CLI `gzip -c`：`87,139 B`；符合 `ADR-009` `<= 358,400 B` raw / `<= 102,400 B` gz）
   - `dist/ui/studio.html`：`1,091,498 B` raw / `373,276 B` gz
   - `dist/ui/file-viewer.html`：`1,048,363 B` raw / `360,513 B` gz
-- **全量测试套件（`npm test`，含 Mock HTTP 契约测试）**：`tests 86, suites 9, pass 86, fail 0, cancelled 0, skipped 0, duration_ms 6147.536421`（注：实际测试文件命名为 `tests/ai-synergy.test.ts`）。
+- **全量测试套件（`npm test`，含 Mock HTTP 契约与 Phase 6 回归测试）**：`tests 89, suites 9, pass 89, fail 0, cancelled 0, skipped 0, duration_ms 7233.321089`（注：实际测试文件命名为 `tests/ai-synergy.test.ts`）。
 - **单清单暂存态插件校验（`node scripts/validate-staging.mjs`）**：exit `0`，`components: { agents: 1, hooks: 0, mcpServers: 1, rules: 1, sidecars: 0, skills: 1, themes: 0 }, findings: []`（双清单字节一致）。
 - **全仓 Mermaid 严格校验（`node dist/cli.cjs check . --strict-mermaid`）**：`Checked 22 diagram(s) across 27 file(s): 0 error(s), 0 warning(s).`（`FINAL_VERIFICATION_REPORT.md` 单独核验：`1/1: 0/0`）。
 - **治理上下文体积（`wc -c AGENTS.md .agents/rules/*.md`）**：`7716` / `5691` / `5889` / `4594` B（全部 `< 9,000 B` UTF-8）。
 - **`pele.render()` 核心渲染性能（`n=200` ESM 实测）**：`min=0.241ms, median=0.729ms, p95=1.663ms (<2ms), max=4.024ms`。
-- **`npm pack --dry-run` 打包清单摘要**：`28 files`（`1.9 MB` 压缩 / `6.1 MB` 解压），零 `sidecars/`、`hooks.json`、根 `AGENTS.md`、`.agents/`、`src/`、`tests/`、`docs/` 泄漏。
+- **`npm publish --dry-run` 打包清单摘要（Phase 6 `bin` 规范化后）**：`28 files`（`1.9 MB` 压缩 / `6.1 MB` 解压，`shasum: 8e61f1b01b9f848da7bda8c003de92d3438b3a43`），零自动修正告警，tarball 内 `package/package.json` `bin` 为 `{"pele-diagrams":"dist/cli.cjs","agy-pele":"dist/cli.cjs"}`，零 `sidecars/`、`hooks.json`、根 `AGENTS.md`、`.agents/`、`src/`、`tests/`、`docs/` 泄漏。
 - **D4 零残留与退役核验**：`sidecars/` 与 `src/sidecar/` 已物理删除；核心产物零 `@google/genai`、`generativelanguage.googleapis.com`、`sidecar_sdk`、`100vh`、`<12px`、外网 CDN；`card.html` 零 `pele` / `node-map`；`src/ai/` 废弃参数/模型仅存在于 `client.ts` 黑名单定义。
-- **Phase 5 D6 视觉 QA（`docs/roadmap/visual-qa/`，Chrome `159.0.8154.6`，严格 `default-src 'none'` CSP）**：**8/8 PASS**（`minFontSizePx = 12`、`sub12Count = 0`、`docOverflowX = 0px`、`leakedRootVars = []`、0 console/page/external/failed requests）；干跑阶段发现的全部 4 项真实视觉缺陷已修复并复验通过（详见 [ADR-012](../EXECUTION_DECISION_LOG.md) 与 [FINAL_VERIFICATION_REPORT.md](../FINAL_VERIFICATION_REPORT.md)）。
-- **审计快照 `git diff --stat`**（不含未跟踪新文件与本轮 Backfill #1 治理更新）：`47 files changed, 1022 insertions(+), 26154 deletions(-)`。
-- **诚实披露（离线环境未执行项）**：
-  - 未在真实第三方 GUI 宿主（VS Code Copilot / Claude Desktop / 桌面版 Antigravity App GUI）联调 `aux_pane`、`global` 与 `resources/write`；
-  - `assets/logo.svg` 已做 SVG 源码核验（`128×128`, `10.94%` 留白），未单独纳入 8 张 `visual-verify.mjs` 截图；
-  - 未执行真实线上 `GEMINI_API_KEY` 收费 API 端到端调用；
-  - 未执行 `git push`、`git tag v1.0.0` 或 `npm publish`（待用户授权）。
+- **Phase 5/6 D6 视觉 QA（`docs/roadmap/visual-qa/`，Chrome `159.0.8154.6`，严格 `default-src 'none'` CSP）**：**9/9 PASS**（含新增 `09-logo-light-dark.png` `412,448 B`，`12/12` 加载且 `naturalSize=128×128`，`assets/logo.svg` `743 B` 无需修改；全部 `minFontSizePx = 12`、`sub12Count = 0`、`docOverflowX = 0px`、`leakedRootVars = []`、0 console/page/external/failed requests）；干跑阶段发现的全部 4 项真实视觉缺陷已修复并复验通过（详见 [ADR-012](../EXECUTION_DECISION_LOG.md)、[ADR-013](../EXECUTION_DECISION_LOG.md) 与 [FINAL_VERIFICATION_REPORT.md](../FINAL_VERIFICATION_REPORT.md)）。
+- **Phase 6 实机联调与外部边界诚实披露**（详见 [FINAL_VERIFICATION_REPORT.md §7](../FINAL_VERIFICATION_REPORT.md)）：
+  - **已实测完成**：全局安装（`--cleanup-legacy` 清理 `v0.1.0`、单清单安装、`63 of 63` 卡片升级）、Live Antigravity Desktop LS（`RefreshMcpServers` + `GetAllPlugins`）、3 配置跨宿主 SEP-1865 Stdio E2E、`assets/logo.svg` 四底色三尺寸截图（`09-logo-light-dark.png`）、线上 `GEMINI_API_KEY` E2E（垫片自动导出 `NODE_USE_ENV_PROXY=1`，`gemini-decision-2` 对齐 `4.341` / 漂移 `0.376`、`noul=0.9905`，`gemini-4-hydrogen` 图转流程图一次通过 `0/0`），以及 `npm publish --dry-run` 零告警。
+  - **仅剩 2 项真实外部边界**：1) 公网 `npm publish --access public` 需交互式登录（`npm adduser` / `npm login`，当前 `ENEEDAUTH`；包名 HTTP `404` 可用）；2) 本机未安装 `claude` Desktop/CLI 二进制（已装 VS Code `1.150.0`，标准 SEP-1865 与 `-32601` 优雅降级已验证）。
 
 ---
 
@@ -409,7 +406,7 @@ async function handleAi(args: string[]): Promise<number> {
   - `Wave 3 (P4)`：`0a8da20`
   - `Wave 4 (P5) + Phase 5 (v1.0.0)`：`2ae36bb`
 - Git Tag（发布时创建）：`v1.0.0`（待用户授权确认）
-- 后续动作：立即执行 Backfill #2 收口提交并 `git push origin main`。
+- 后续动作：收口回填提交 `a02abbc` 已推送至 `origin/main`；**Phase 6**（`ADR-013` / `P-014`–`P-016`）已完成全部验证与 Backfill #1，Phase 6 原子提交 SHA `[待 Step 4B 回填]`（之后打 `git tag -a v1.0.0` 并推送创建 GitHub Release）。
 - 回填同步清单：
   - [x] 本文件 `§5` 与 `§6` 已写入真实结果、SHA（`2ae36bb`）、提交消息与 diff 统计
   - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 `P5 / Wave 4` 与 `Phase 5` 行已更新为 `[x] DONE`（SHA `2ae36bb`）

@@ -28,8 +28,8 @@
   ],
   "type": "module",
   "bin": {
-    "pele-diagrams": "./dist/cli.cjs",
-    "agy-pele": "./dist/cli.cjs"
+    "pele-diagrams": "dist/cli.cjs",
+    "agy-pele": "dist/cli.cjs"
   },
   "files": [
     ".antigravity-plugin/",

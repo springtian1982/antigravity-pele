@@ -224,6 +224,21 @@ test('audit-drift hits /v1beta/decisions with Api-Revision, accepts full [0,1] n
           assert.equal(req.headers['content-type'], 'application/json');
           assert.equal(req.body.model, 'gemini-decision-2');
           assertNoForbiddenKeysDeep(req.body);
+
+          // OpenAPI ScoreQuestion is 0-based: 6 criteria cover numeric levels 0..5.
+          const questions = req.body.questions as Record<string, Record<string, unknown>>;
+          assert.equal(
+            questions.fidelity_score.instructions,
+            'Rate how faithfully the diagram matches the updated code from 0 (completely obsolete) to 5 (fully accurate).'
+          );
+          assert.deepEqual(questions.fidelity_score.criteria, [
+            '0 - Completely obsolete or contradicts core architecture',
+            '1 - Severe gaps or wrong components',
+            '2 - Major missing or removed components',
+            '3 - Partially outdated flow or interfaces',
+            '4 - Minor non-material drift',
+            '5 - Fully accurate and aligned with the code',
+          ]);
         }
 
         // First finding: noul 0.002 (< 0.01 accepted!) and distinct clustering confidence vs topProbability
@@ -628,4 +643,150 @@ test('enforces missing GEMINI_API_KEY exit code 2, dry-run zero-network mode, mo
     await server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('geminiPostJson appends proxy diagnostic hint on network and timeout errors when HTTP(S)/ALL_PROXY is set without NODE_USE_ENV_PROXY', async () => {
+  const expectedHint =
+    " (Hint: HTTP(S)/ALL_PROXY is set; invoke via 'pele-diagrams ai ...' or set NODE_USE_ENV_PROXY=1 when running node directly.)";
+  const secret = 'AIza-PROXY-HINT-SECRET-42';
+
+  const failingFetch: typeof fetch = async () => {
+    throw new TypeError(`fetch failed for ${secret}`);
+  };
+  const abortingFetch: typeof fetch = async (_url, init) =>
+    new Promise<Response>((_resolve, reject) => {
+      const onAbort = () => {
+        const err = new Error('The operation was aborted.');
+        err.name = 'AbortError';
+        reject(err);
+      };
+      if (init?.signal?.aborted) {
+        onAbort();
+        return;
+      }
+      init?.signal?.addEventListener('abort', onAbort, { once: true });
+    });
+
+  const clearedProxyEnv = {
+    GEMINI_API_KEY: secret,
+    HTTPS_PROXY: undefined,
+    HTTP_PROXY: undefined,
+    https_proxy: undefined,
+    http_proxy: undefined,
+    ALL_PROXY: undefined,
+    all_proxy: undefined,
+    NODE_USE_ENV_PROXY: undefined,
+  };
+
+  // 1. Network error with HTTPS_PROXY set and NODE_USE_ENV_PROXY unset -> hint included + key redacted
+  await withEnv(
+    { ...clearedProxyEnv, HTTPS_PROXY: 'http://127.0.0.1:7890' },
+    async () => {
+      await assert.rejects(
+        () =>
+          geminiPostJson(
+            '/v1/interactions',
+            { model: 'gemini-4-hydrogen', input: 'hi' },
+            { baseUrl: 'http://127.0.0.1:9', fetchImpl: failingFetch }
+          ),
+        (err: Error) => {
+          assert.equal(err.message.includes(secret), false);
+          assert.ok(err.message.includes('[REDACTED]'));
+          assert.ok(err.message.includes(expectedHint));
+          return true;
+        }
+      );
+    }
+  );
+
+  // 2. Timeout AbortError with HTTPS_PROXY set and NODE_USE_ENV_PROXY='' -> hint included
+  await withEnv(
+    { ...clearedProxyEnv, HTTPS_PROXY: 'http://127.0.0.1:7890', NODE_USE_ENV_PROXY: '' },
+    async () => {
+      await assert.rejects(
+        () =>
+          geminiPostJson(
+            '/v1/interactions',
+            { model: 'gemini-4-hydrogen', input: 'hi' },
+            { baseUrl: 'http://127.0.0.1:9', timeoutMs: 20, fetchImpl: abortingFetch }
+          ),
+        (err: Error) => {
+          assert.match(err.message, /timed out after 20ms\./);
+          assert.ok(err.message.includes(expectedHint));
+          return true;
+        }
+      );
+    }
+  );
+
+  // 3. Network error and timeout with HTTPS_PROXY set and NODE_USE_ENV_PROXY='1' -> hint omitted
+  await withEnv(
+    { ...clearedProxyEnv, HTTPS_PROXY: 'http://127.0.0.1:7890', NODE_USE_ENV_PROXY: '1' },
+    async () => {
+      await assert.rejects(
+        () =>
+          geminiPostJson(
+            '/v1/interactions',
+            { model: 'gemini-4-hydrogen', input: 'hi' },
+            { baseUrl: 'http://127.0.0.1:9', fetchImpl: failingFetch }
+          ),
+        (err: Error) => {
+          assert.equal(err.message.includes(expectedHint), false);
+          assert.equal(err.message.includes(secret), false);
+          assert.ok(err.message.includes('[REDACTED]'));
+          return true;
+        }
+      );
+      await assert.rejects(
+        () =>
+          geminiPostJson(
+            '/v1/interactions',
+            { model: 'gemini-4-hydrogen', input: 'hi' },
+            { baseUrl: 'http://127.0.0.1:9', timeoutMs: 20, fetchImpl: abortingFetch }
+          ),
+        (err: Error) => {
+          assert.match(err.message, /timed out after 20ms\./);
+          assert.equal(err.message.includes(expectedHint), false);
+          return true;
+        }
+      );
+    }
+  );
+
+  // 4. Network error with no proxy env vars -> hint omitted
+  await withEnv(clearedProxyEnv, async () => {
+    await assert.rejects(
+      () =>
+        geminiPostJson(
+          '/v1/interactions',
+          { model: 'gemini-4-hydrogen', input: 'hi' },
+          { baseUrl: 'http://127.0.0.1:9', fetchImpl: failingFetch }
+        ),
+      (err: Error) => {
+        assert.equal(err.message.includes(expectedHint), false);
+        return true;
+      }
+    );
+  });
+
+  // 5. Network error with ALL_PROXY set and NODE_USE_ENV_PROXY unset -> hint included
+  await withEnv(
+    { ...clearedProxyEnv, ALL_PROXY: 'socks5://127.0.0.1:7890' },
+    async () => {
+      await assert.rejects(
+        () =>
+          geminiPostJson(
+            '/v1/interactions',
+            { model: 'gemini-4-hydrogen', input: 'hi' },
+            { baseUrl: 'http://127.0.0.1:9', fetchImpl: failingFetch }
+          ),
+        (err: Error) => {
+          assert.equal(err.message.includes(secret), false);
+          assert.ok(err.message.includes('[REDACTED]'));
+          assert.ok(err.message.includes(expectedHint));
+          return true;
+        }
+      );
+    }
+  );
 });

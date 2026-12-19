@@ -12,6 +12,14 @@ done
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$SOURCE")" && pwd)
 CLI_ENTRY="$SCRIPT_DIR/../dist/cli.cjs"
 
+if [ -z "${NODE_USE_ENV_PROXY:-}" ] && {
+  [ -n "${HTTPS_PROXY:-}" ] || [ -n "${HTTP_PROXY:-}" ] ||
+  [ -n "${https_proxy:-}" ] || [ -n "${http_proxy:-}" ] ||
+  [ -n "${ALL_PROXY:-}" ] || [ -n "${all_proxy:-}" ];
+}; then
+  export NODE_USE_ENV_PROXY=1
+fi
+
 if command -v node >/dev/null 2>&1; then
   exec node "$CLI_ENTRY" "$@"
 fi

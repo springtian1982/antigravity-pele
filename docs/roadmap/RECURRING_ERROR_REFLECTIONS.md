@@ -23,6 +23,9 @@
 | **P-011** | 引擎 / 体积边界 | 低 | `obsidianmd/pele@1.13.0` 硬限图表源码 `<= 50,000` 字符（但 `44,292` 字符合法大图仍可产生 `927,357` B 载荷触发分块） | `tests/mcp-apps.test.ts`、Blob 分块 | 已实证固化 |
 | **P-012** | 工具链 / Stitch API | 中 | Stitch `--new-project` 返回 `"project"` 而非 `"projectId"` 致跳过首屏导出；v1 `downloadUrl` 可返回 JSON 包裹需解包 | `docs/roadmap/ui-design/stitch_manifest.json`、P3 流程 | 已实证固化 |
 | **P-013** | AST / 多图谱映射 | 高 | `pele@1.13.0` 除 `P-001` 外还有 7 类高危 AST 结构/ID 陷阱（`sequence` `AUTONUMBER` 空端点、`er` key/id 错位、`mindmap` 数字 `id`、虚拟根/边界、额外 ES6 `Map`、`swimlane` 类型误报） | `src/core/node-map.ts`、`src/core/ascii-renderer.ts`、Wave 3 D1 测试 | 已实证固化 |
+| **P-014** | 工具链 / 代理 | 中 | Node.js 20/22/24 内置 `fetch`（`undici`）默认忽略 `HTTP(S)_PROXY` / `ALL_PROXY`，须启动前设 `NODE_USE_ENV_PROXY=1`（`P-005` 同族扩展） | `bin/*` 启动垫片、`scripts/install.mjs`、`src/ai/client.ts` | 已实证固化 |
+| **P-015** | AI / API 契约 | 高 | `gemini-decision-2` OpenAPI `ScoreQuestion.criteria` 为零基索引（`0..5`）；误传 5 元素数组将期望分上限截断在 `4.0` | `src/ai/drift-audit.ts`、`tests/ai-synergy.test.ts`、线上 E2E | 已实证固化 |
+| **P-016** | 发布 / npm 打包 | 高 | `npm 11.19.0` `npm publish` 会自动修正并**剥离** `package.json` 中以 `"./"` 开头的 `bin` 路径 | `package.json`、`tests/wave1-foundation.test.ts`、`npm publish --dry-run` | 已实证固化 |
 
 ---
 
@@ -132,6 +135,7 @@
   - **MUST** 在暂存校验脚本中先断言根 `plugin.json` 与 `.antigravity-plugin/plugin.json` **字节完全一致**，随后在用于 `agy plugin validate --strict` 的暂存目录中**省略重复的根 `plugin.json`**。
   - **NEVER** 将两份清单盲目一并拷贝至 Antigravity `--strict` 暂存目录，并假定内容一致即可消除告警。
 - **回归验证点**：`node scripts/validate-staging.mjs`（实测 exit `0`，`manifest: ".antigravity-plugin/plugin.json"`，`"findings": []`）、[ADR-002 §D](EXECUTION_DECISION_LOG.md)。
+- **Phase 6 扩展（2026-12-19，[ADR-013](EXECUTION_DECISION_LOG.md)）**：`scripts/install.mjs` 已将相同单清单规则扩展至本地全局安装目录 `~/.gemini/config/plugins/pele-diagrams`（校验双清单字节一致后省略根 `plugin.json`，并清除遗留被遮蔽的 `plugin.json`），实测 `agy plugin validate --strict --json ~/.gemini/config/plugins/pele-diagrams` 返回 `findings: []`。
 
 ---
 
@@ -212,6 +216,48 @@
   - **MUST** 过滤 `sequence` 中 `from`/`to` 缺失的 `AUTONUMBER` 控制项；为 `er` 建立 `internalId → mapKey` 反查表；`mindmap` 取 `node.nodeId` 且仅从根节点展开；过滤 `c4` `alias === 'global'` 与 `treeView` 虚拟 `/` 根；优先使用 `detectType(normalized) ?? model.type` 识别 `swimlane`。
   - **NEVER** 假定 `entity.id === data-id`、`model.type === detectType()` 或 `model.messages` 内全部元素均为实体间消息。
 - **回归验证点**：`tests/node-map.test.ts` 与 `tests/ascii-renderer.test.ts`（含 `sequenceDiagram` CJK + `autonumber` 精确 72 列对齐烟测，全量 `81/81 tests` 通过）；D4 棘轮 `Object.entries/keys/for..in` 在核心 AST 模块中命中数为 `0`。
+
+---
+
+### P-014：Node.js 20/22/24 内置 `fetch`（`undici`）忽略代理环境变量，需启动前设 `NODE_USE_ENV_PROXY=1`（`P-005` 扩展）
+
+- **首次核验日期**：2026-12-19（Phase 6 线上 `GEMINI_API_KEY` 端到端联调实测）
+- **受影响阶段与文件**：`Phase 6`；`bin/{pele-diagrams,agy-pele}{,.cmd,.ps1}`、`scripts/install.mjs`、`src/ai/client.ts`、`tests/wave1-foundation.test.ts`、`tests/ai-synergy.test.ts`
+- **现象与风险**：与 [P-005](#p-005linux-本地-http-代理环境下-google-stitch-cliapi-需要-node_use_env_proxy1) 同源，Node.js 20/22/24 内置 `fetch`（基于 `undici`）在未显式设置 `NODE_USE_ENV_PROXY=1` 时默认忽略 `HTTPS_PROXY` / `HTTP_PROXY` / `https_proxy` / `http_proxy` / `ALL_PROXY` / `all_proxy`，导致 `pele-diagrams ai` 在代理环境下直连超时或网络失败。
+- **根因分析**：Node.js 进程仅在启动时读取 `NODE_USE_ENV_PROXY=1` 来启用 `undici` 环境变量代理支持；子进程运行后再修改提示信息无法补救已启动的 HTTP 客户端。
+- **强制防线**：
+  - **MUST** 在所有跨平台启动垫片（`bin/{pele-diagrams,agy-pele}{,.cmd,.ps1}` 及 `scripts/install.mjs` Windows 垫片生成器）中，于 `NODE_USE_ENV_PROXY` 未设置或为空且存在上述 6 个代理变量之一时自动导出 `NODE_USE_ENV_PROXY=1`。
+  - **MUST** 保留用户显式设置的 `NODE_USE_ENV_PROXY=0`（绝不强行覆盖）。
+  - **MUST** 在 `src/ai/client.ts` 的 `PROXY_ENV_HINT` / `getProxyHint()` 中镜像检查相同 6 个代理变量，在网络/超时错误消息中给出明确指引。
+- **回归验证点**：`tests/wave1-foundation.test.ts` 与 `tests/ai-synergy.test.ts`（全量 `89/89` 通过）；Phase 6 实测在**未预设** `NODE_USE_ENV_PROXY` 的 shell 中通过 `pele-diagrams ai` 成功完成 `gemini-decision-2` 与 `gemini-4-hydrogen` 线上调用。
+
+---
+
+### P-015：`gemini-decision-2` OpenAPI `ScoreQuestion.criteria` 为零基索引（`0..5`），5 元素数组将期望分上限截断在 `4.0`
+
+- **首次核验日期**：2026-12-19（Phase 6 线上 `gemini-decision-2` E2E 实测）
+- **受影响阶段与文件**：`Phase 6`；`src/ai/drift-audit.ts`、`tests/ai-synergy.test.ts`
+- **现象与风险**：上游 `POST /v1beta/decisions` OpenAPI 将 `ScoreQuestion.criteria` 定义为**零基索引**（数组下标 `k` 对应分值 `k`，期望值 `score = sum_k k * probability_k`）。此前 `src/ai/drift-audit.ts` 误传入 5 个元素（`'1 - Obsolete'`..`'5 - Accurate'`），导致最高可能得分被数学截断在 `4.0`，而默认阈值 `minFidelityScore` 为 `3.5`（按 `[0, 5]` 标定），极易把准确图表误判为低保真或压缩打分区分度。
+- **根因分析**：将 1–5 语义标签数组下标误假定为 `1`-based，未对照 OpenAPI 的 `0`-based 加权期望公式。
+- **强制防线**：
+  - **MUST** 使用 6 项零基量表 `criteria`（下标 `0..5` 分别对应 `0`–`5` 分档）。
+  - **MUST** 在 Mock 契约单测与校准逻辑中同时覆盖边界值 `noul` 全闭区间 `[0, 1]`（实测线上受控漂移返回 `noul=0.9905295250297496 > 0.99`，超出旧 `decision-1` 的 `[0.01, 0.99]` 假设）。
+  - **NEVER** 仅凭英文文案前缀（`'1 - ...'`）假定服务端评分从 `1` 开始计分。
+- **回归验证点**：`tests/ai-synergy.test.ts` 与 Phase 6 线上实测（对齐 `README.md` 得分 **`4.340748177247525`** `> 4.0`；受控漂移得分 **`0.3755531460209941`** `< 1.0`、`noul=0.9905295250297496`）。
+
+---
+
+### P-016：`npm 11.19.0` `npm publish` 会自动修正并剥离带 `"./"` 前缀的 `package.json` `bin` 路径
+
+- **首次核验日期**：2026-12-19（Phase 6 `npm publish --dry-run` 实测）
+- **受影响阶段与文件**：`Phase 6`；`package.json`、`tests/wave1-foundation.test.ts`
+- **现象与风险**：在 `npm 11.19.0` 执行 `npm publish --dry-run` 时，`"bin": { "pele-diagrams": "./dist/cli.cjs", "agy-pele": "./dist/cli.cjs" }` 触发自动修正告警并**直接从打包清单移除 `bin` 项**（`"bin[pele-diagrams]" script name dist/cli.cjs was invalid and removed`），若直接发布会导致用户全局安装或 `npx pele-diagrams` 无可执行命令。
+- **根因分析**：新版 npm `normalize-package-data` / `publish` 校验对 `bin` 前缀 `"./"` 与 Windows `cmd-shim` 路径规范化更严格。
+- **强制防线**：
+  - **MUST** 在 `package.json` 中使用不带前导 `"./"` 的规范相对路径 `"dist/cli.cjs"`（同时兼容 Windows `cmd-shim` 与 `npm 11.x`）。
+  - **MUST** 在发布前运行 `npm publish --dry-run` 并解包核验 tarball 内 `package/package.json` 的 `bin` 字段完整保留、零 `npm warn publish` 自动修正告警。
+  - **NEVER** 仅依赖 `npm pack --dry-run` 文件数检查而跳过 `npm publish --dry-run` 规范化告警检查。
+- **回归验证点**：`tests/wave1-foundation.test.ts` `bin` 回归断言；Phase 6 `npm publish --dry-run` exit `0`、零自动修正告警、tarball `package/package.json` `bin` 实测为 `{"pele-diagrams":"dist/cli.cjs","agy-pele":"dist/cli.cjs"}`。
 
 ---
 

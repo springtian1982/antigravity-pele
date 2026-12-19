@@ -99,8 +99,10 @@ test('dual plugin manifests, mcp_config.json, package.json, and templates satisf
   };
   assert.equal(pkg.name, 'pele-diagrams');
   assert.equal(pkg.version, '1.0.0');
-  assert.equal(pkg.bin['pele-diagrams'], './dist/cli.cjs');
-  assert.equal(pkg.bin['agy-pele'], './dist/cli.cjs');
+  assert.equal(pkg.bin['pele-diagrams'], 'dist/cli.cjs');
+  assert.equal(pkg.bin['agy-pele'], 'dist/cli.cjs');
+  assert.ok(!pkg.bin['pele-diagrams'].startsWith('./'), 'bin.pele-diagrams must not have leading ./');
+  assert.ok(!pkg.bin['agy-pele'].startsWith('./'), 'bin.agy-pele must not have leading ./');
   assert.deepEqual(Object.keys(pkg.dependencies), ['pele']);
   assert.ok(pkg.files.includes('.antigravity-plugin/'));
   assert.ok(pkg.files.includes('templates/'));
@@ -484,5 +486,140 @@ test('CLI parity (D2), github-actions format, hook post-edit, and pele-diagrams 
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('launcher shims forward NODE_USE_ENV_PROXY=1 when proxy env vars are set without clobbering 0', () => {
+  const proxyVars = ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'ALL_PROXY', 'all_proxy'];
+  const stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pele-proxy-stub-'));
+  try {
+    if (process.platform !== 'win32') {
+      const stubNode = path.join(stubDir, 'node');
+      fs.writeFileSync(stubNode, '#!/bin/sh\nprintf "%s" "${NODE_USE_ENV_PROXY-<UNSET>}"\n', { mode: 0o755 });
+      fs.chmodSync(stubNode, 0o755);
+
+      const makeEnv = (overrides: Record<string, string | undefined>): NodeJS.ProcessEnv => {
+        const env: NodeJS.ProcessEnv = {
+          ...process.env,
+          PATH: `${stubDir}${path.delimiter}${process.env.PATH ?? ''}`,
+        };
+        delete env.NODE_USE_ENV_PROXY;
+        for (const name of proxyVars) {
+          delete env[name];
+        }
+        for (const [k, v] of Object.entries(overrides)) {
+          if (v === undefined) delete env[k];
+          else env[k] = v;
+        }
+        return env;
+      };
+
+      for (const binPath of [peleBin, legacyBin]) {
+        const mode = fs.statSync(binPath).mode & 0o777;
+        assert.equal(mode & 0o111, 0o111, `${binPath} must remain executable`);
+
+        const withProxy = execFileSync(binPath, ['--version'], {
+          env: makeEnv({ HTTPS_PROXY: 'http://127.0.0.1:10808' }),
+          encoding: 'utf8',
+        });
+        assert.equal(withProxy, '1', `${path.basename(binPath)} must export NODE_USE_ENV_PROXY=1 for HTTPS_PROXY`);
+
+        const preservedZero = execFileSync(binPath, ['--version'], {
+          env: makeEnv({ HTTPS_PROXY: 'http://127.0.0.1:10808', NODE_USE_ENV_PROXY: '0' }),
+          encoding: 'utf8',
+        });
+        assert.equal(preservedZero, '0', `${path.basename(binPath)} must preserve explicit NODE_USE_ENV_PROXY=0`);
+
+        const withEmptyAndAllProxy = execFileSync(binPath, ['--version'], {
+          env: makeEnv({ all_proxy: 'socks5://127.0.0.1:10809', NODE_USE_ENV_PROXY: '' }),
+          encoding: 'utf8',
+        });
+        assert.equal(
+          withEmptyAndAllProxy,
+          '1',
+          `${path.basename(binPath)} must export NODE_USE_ENV_PROXY=1 when NODE_USE_ENV_PROXY is empty and all_proxy is set`
+        );
+
+        const withoutProxy = execFileSync(binPath, ['--version'], {
+          env: makeEnv({}),
+          encoding: 'utf8',
+        });
+        assert.equal(withoutProxy, '<UNSET>', `${path.basename(binPath)} must leave NODE_USE_ENV_PROXY unset when no proxy vars are set`);
+      }
+    }
+
+    for (const file of ['pele-diagrams.cmd', 'agy-pele.cmd']) {
+      const content = fs.readFileSync(path.join(repoRoot, 'bin', file), 'utf8');
+      assert.ok(content.includes('if not defined NODE_USE_ENV_PROXY'), `${file} missing NODE_USE_ENV_PROXY guard`);
+      for (const name of proxyVars) {
+        assert.ok(content.includes(`if defined ${name} set "NODE_USE_ENV_PROXY=1"`), `${file} missing ${name} check`);
+      }
+    }
+
+    for (const file of ['pele-diagrams.ps1', 'agy-pele.ps1']) {
+      const content = fs.readFileSync(path.join(repoRoot, 'bin', file), 'utf8');
+      assert.ok(content.includes('[string]::IsNullOrEmpty($env:NODE_USE_ENV_PROXY)'), `${file} missing NODE_USE_ENV_PROXY guard`);
+      for (const name of proxyVars) {
+        assert.ok(content.includes(`$env:${name}`), `${file} missing ${name} check`);
+      }
+    }
+
+    const installSrc = fs.readFileSync(path.join(repoRoot, 'scripts', 'install.mjs'), 'utf8');
+    assert.ok(installSrc.includes('if not defined NODE_USE_ENV_PROXY'), 'install.mjs buildWindowsCmd missing guard');
+    assert.ok(installSrc.includes('[string]::IsNullOrEmpty($env:NODE_USE_ENV_PROXY)'), 'install.mjs buildWindowsPs1 missing guard');
+    for (const name of proxyVars) {
+      assert.ok(installSrc.includes(`if defined ${name} set "NODE_USE_ENV_PROXY=1"`), `install.mjs cmd missing ${name}`);
+      assert.ok(installSrc.includes(`$env:${name}`), `install.mjs ps1 missing ${name}`);
+    }
+  } finally {
+    fs.rmSync(stubDir, { recursive: true, force: true });
+  }
+});
+
+test('scripts/install.mjs enforces manifest parity and installs single authoritative manifest', () => {
+  const installScript = path.join(repoRoot, 'scripts', 'install.mjs');
+  const installSrc = fs.readFileSync(installScript, 'utf8');
+  assert.ok(
+    installSrc.includes('Manifest drift detected: .antigravity-plugin/plugin.json and plugin.json must be byte-identical.'),
+    'install.mjs must enforce byte-identical dual manifests'
+  );
+
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'pele-install-home-'));
+  try {
+    const pluginDest = path.join(tmpHome, '.gemini', 'config', 'plugins', 'pele-diagrams');
+    const staleRootManifest = path.join(pluginDest, 'plugin.json');
+    fs.mkdirSync(pluginDest, { recursive: true });
+    fs.writeFileSync(staleRootManifest, '{"name":"stale"}\n', 'utf8');
+
+    execFileSync(process.execPath, [installScript, '--no-upgrade-cards'], {
+      env: { ...process.env, HOME: tmpHome, USERPROFILE: tmpHome },
+      encoding: 'utf8',
+    });
+
+    const installedAuth = path.join(pluginDest, '.antigravity-plugin', 'plugin.json');
+    assert.equal(fs.existsSync(installedAuth), true, 'installed .antigravity-plugin/plugin.json must exist');
+    assert.deepEqual(
+      fs.readFileSync(installedAuth),
+      fs.readFileSync(path.join(repoRoot, '.antigravity-plugin', 'plugin.json')),
+      'installed manifest must be byte-identical to repo .antigravity-plugin/plugin.json'
+    );
+    assert.equal(
+      fs.existsSync(staleRootManifest),
+      false,
+      'install.mjs must omit and clean up shadowed root plugin.json in pluginDest'
+    );
+    assert.equal(
+      fs.existsSync(path.join(repoRoot, 'plugin.json')),
+      true,
+      'repo root plugin.json must remain untouched'
+    );
+    if (process.platform !== 'win32') {
+      for (const name of ['pele-diagrams', 'agy-pele']) {
+        const mode = fs.statSync(path.join(pluginDest, 'bin', name)).mode & 0o777;
+        assert.equal(mode & 0o111, 0o111, `installed bin/${name} must remain executable`);
+      }
+    }
+  } finally {
+    fs.rmSync(tmpHome, { recursive: true, force: true });
   }
 });

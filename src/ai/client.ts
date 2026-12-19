@@ -172,6 +172,24 @@ export function resolveGeminiConfig(opts: GeminiClientOptions = {}): ResolvedGem
   return { apiKey, baseUrl, timeoutMs };
 }
 
+const PROXY_ENV_HINT =
+  " (Hint: HTTP(S)/ALL_PROXY is set; invoke via 'pele-diagrams ai ...' or set NODE_USE_ENV_PROXY=1 when running node directly.)";
+
+function getProxyHint(): string {
+  const hasProxy = Boolean(
+    process.env.HTTPS_PROXY ||
+      process.env.HTTP_PROXY ||
+      process.env.https_proxy ||
+      process.env.http_proxy ||
+      process.env.ALL_PROXY ||
+      process.env.all_proxy
+  );
+  if (!hasProxy || process.env.NODE_USE_ENV_PROXY) {
+    return '';
+  }
+  return PROXY_ENV_HINT;
+}
+
 export async function geminiPostJson<TResponse>(
   endpointPath: GeminiEndpointPath,
   body: Record<string, unknown>,
@@ -223,11 +241,17 @@ export async function geminiPostJson<TResponse>(
     if (err instanceof GeminiApiError || err instanceof MissingApiKeyError) {
       throw err;
     }
+    const proxyHint = getProxyHint();
     if (err instanceof Error && err.name === 'AbortError') {
-      throw new Error(`Gemini API request to ${endpointPath} timed out after ${timeoutMs}ms.`);
+      throw new Error(
+        redactApiKey(
+          `Gemini API request to ${endpointPath} timed out after ${timeoutMs}ms.${proxyHint}`,
+          apiKey
+        )
+      );
     }
     const rawMessage = err instanceof Error ? err.message : String(err);
-    throw new Error(redactApiKey(rawMessage, apiKey));
+    throw new Error(redactApiKey(`${rawMessage}${proxyHint}`, apiKey));
   } finally {
     clearTimeout(timer);
   }

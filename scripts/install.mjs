@@ -107,6 +107,14 @@ function buildWindowsCmd(installedCli, label) {
     '@echo off',
     'setlocal',
     `set "CLI_ENTRY=${installedCli}"`,
+    'if not defined NODE_USE_ENV_PROXY (',
+    '  if defined HTTPS_PROXY set "NODE_USE_ENV_PROXY=1"',
+    '  if defined HTTP_PROXY set "NODE_USE_ENV_PROXY=1"',
+    '  if defined https_proxy set "NODE_USE_ENV_PROXY=1"',
+    '  if defined http_proxy set "NODE_USE_ENV_PROXY=1"',
+    '  if defined ALL_PROXY set "NODE_USE_ENV_PROXY=1"',
+    '  if defined all_proxy set "NODE_USE_ENV_PROXY=1"',
+    ')',
     'where node >nul 2>nul && (node "%CLI_ENTRY%" %* & exit /b %ERRORLEVEL%)',
     'where agy-node >nul 2>nul && (agy-node "%CLI_ENTRY%" %* & exit /b %ERRORLEVEL%)',
     'if exist "%APPDATA%\\Antigravity\\bin\\agy-node.exe" ("%APPDATA%\\Antigravity\\bin\\agy-node.exe" "%CLI_ENTRY%" %* & exit /b %ERRORLEVEL%)',
@@ -121,6 +129,16 @@ function buildWindowsPs1(installedCli, label) {
   return [
     '$ErrorActionPreference = "Stop"',
     `$CliEntry = "${installedCli.replace(/"/g, '`"')}"`,
+    'if ([string]::IsNullOrEmpty($env:NODE_USE_ENV_PROXY) -and (',
+    '  -not [string]::IsNullOrEmpty($env:HTTPS_PROXY) -or',
+    '  -not [string]::IsNullOrEmpty($env:HTTP_PROXY) -or',
+    '  -not [string]::IsNullOrEmpty($env:https_proxy) -or',
+    '  -not [string]::IsNullOrEmpty($env:http_proxy) -or',
+    '  -not [string]::IsNullOrEmpty($env:ALL_PROXY) -or',
+    '  -not [string]::IsNullOrEmpty($env:all_proxy)',
+    ')) {',
+    '  $env:NODE_USE_ENV_PROXY = "1"',
+    '}',
     '$NodeCmd = Get-Command node -ErrorAction SilentlyContinue',
     'if (-not $NodeCmd) { $NodeCmd = Get-Command agy-node -ErrorAction SilentlyContinue }',
     'if ($NodeCmd) { & $NodeCmd.Source $CliEntry @args; exit $LASTEXITCODE }',
@@ -135,6 +153,21 @@ function buildWindowsPs1(installedCli, label) {
 function install() {
   if (!fs.existsSync(path.join(repoRoot, 'dist', 'cli.cjs'))) {
     throw new Error('Missing dist/cli.cjs — run "npm run build" first.');
+  }
+
+  const authManifestPath = path.join(repoRoot, '.antigravity-plugin', 'plugin.json');
+  const rootManifestPath = path.join(repoRoot, 'plugin.json');
+  const hasAuthManifest = fs.existsSync(authManifestPath);
+  const hasRootManifest = fs.existsSync(rootManifestPath);
+
+  if (hasAuthManifest && hasRootManifest) {
+    const authBuf = fs.readFileSync(authManifestPath);
+    const rootBuf = fs.readFileSync(rootManifestPath);
+    if (!authBuf.equals(rootBuf)) {
+      throw new Error(
+        'Manifest drift detected: .antigravity-plugin/plugin.json and plugin.json must be byte-identical.'
+      );
+    }
   }
 
   if (fs.existsSync(legacyPluginDest)) {
@@ -158,7 +191,17 @@ function install() {
     console.log(`Removed retired sidecars directory: ${staleSidecarsDir}`);
   }
 
+  // Remove shadowed root plugin.json when .antigravity-plugin/plugin.json is authoritative (P-008 / ADR-002).
+  const staleRootManifest = path.join(pluginDest, 'plugin.json');
+  if (hasAuthManifest && fs.lstatSync(staleRootManifest, { throwIfNoEntry: false })) {
+    fs.rmSync(staleRootManifest, { force: true });
+    console.log(`Removed shadowed root manifest: ${staleRootManifest}`);
+  }
+
   for (const file of COPY_FILES) {
+    if (hasAuthManifest && file === 'plugin.json') {
+      continue;
+    }
     const src = path.join(repoRoot, file);
     if (fs.existsSync(src)) {
       copyFileAtomic(src, path.join(pluginDest, file));

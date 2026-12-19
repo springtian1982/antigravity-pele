@@ -405,14 +405,16 @@ function buildDecisionPayload(
       },
       fidelity_score: {
         type: 'score',
+        // OpenAPI ScoreQuestion uses 0-based indexing: index i = numeric score i (6 items cover 0..5).
         instructions:
-          'Rate how faithfully the diagram matches the updated code from 1 (obsolete) to 5 (accurate).',
+          'Rate how faithfully the diagram matches the updated code from 0 (completely obsolete) to 5 (fully accurate).',
         criteria: [
-          '1 - Obsolete',
-          '2 - Major gaps',
-          '3 - Partially outdated',
-          '4 - Minor drift',
-          '5 - Accurate',
+          '0 - Completely obsolete or contradicts core architecture',
+          '1 - Severe gaps or wrong components',
+          '2 - Major missing or removed components',
+          '3 - Partially outdated flow or interfaces',
+          '4 - Minor non-material drift',
+          '5 - Fully accurate and aligned with the code',
         ],
       },
     },
