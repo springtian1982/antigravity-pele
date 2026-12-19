@@ -1,5 +1,5 @@
 /*!
- * antigravity-pele (https://github.com/springtian1982/antigravity-pele)
+ * pele-diagrams (https://github.com/springtian1982/antigravity-pele)
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 springtian <springtian@gmail.com>
  * Bundles pele v1.13.0 — Copyright (c) 2026 kepano (MIT) & Lucide Icons (ISC).
@@ -37,908 +37,40 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/mcp/worker.ts
 var worker_exports = {};
 __export(worker_exports, {
+  BLOB_ID_RE: () => BLOB_ID_RE,
+  DEFAULT_BLOB_LIMITS: () => DEFAULT_BLOB_LIMITS,
+  LEGACY_TOOL_ALIASES: () => LEGACY_TOOL_ALIASES,
+  RESOURCES: () => RESOURCES,
   TOOLS: () => TOOLS,
+  UI_RESOURCES: () => RESOURCES,
+  detectHostSupportsUi: () => detectHostSupportsUi,
   extractConversationId: () => extractConversationId,
+  handleResourcesList: () => handleResourcesList,
+  handleResourcesRead: () => handleResourcesRead,
   handleToolCall: () => handleToolCall,
+  readUiResource: () => readUiResource,
   textResult: () => textResult
 });
 module.exports = __toCommonJS(worker_exports);
-var import_node_fs5 = __toESM(require("node:fs"), 1);
+var import_node_fs6 = __toESM(require("node:fs"), 1);
 var import_node_os2 = __toESM(require("node:os"), 1);
-var import_node_path5 = __toESM(require("node:path"), 1);
-
-// src/core/palette.ts
-var FLEXOKI_LIGHT = {
-  "--pele-bg": "#fffcf0",
-  "--pele-fg": "#100f0f",
-  "--pele-muted": "#6f6e69",
-  "--pele-line": "#100f0f",
-  "--pele-surface": "#f2f0e5",
-  "--pele-surface-alt": "#e6e4d9",
-  "--pele-border": "#cecdc3",
-  "--pele-accent": "#205ea6",
-  "--pele-critical": "#af3029",
-  "--pele-error": "#af3029",
-  "--pele-fg-on-dark": "#fffcf0",
-  "--pele-fg-on-light": "#100f0f",
-  "--pele-radius": "6px",
-  "--pele-series-1": "#205ea6",
-  "--pele-series-2": "#24837b",
-  "--pele-series-3": "#66800b",
-  "--pele-series-4": "#ad8301",
-  "--pele-series-5": "#bc5215",
-  "--pele-series-6": "#af3029",
-  "--pele-series-7": "#5e409d",
-  "--pele-series-8": "#a02f6f"
-};
-var FLEXOKI_DARK = {
-  "--pele-bg": "#100f0f",
-  "--pele-fg": "#cecdc3",
-  "--pele-muted": "#878580",
-  "--pele-line": "#cecdc3",
-  "--pele-surface": "#1c1b1a",
-  "--pele-surface-alt": "#282726",
-  "--pele-border": "#403e3c",
-  "--pele-accent": "#4385be",
-  "--pele-critical": "#d14d41",
-  "--pele-error": "#d14d41",
-  "--pele-fg-on-dark": "#fffcf0",
-  "--pele-fg-on-light": "#100f0f",
-  "--pele-radius": "6px",
-  "--pele-series-1": "#4385be",
-  "--pele-series-2": "#3aa99f",
-  "--pele-series-3": "#879a39",
-  "--pele-series-4": "#d0a215",
-  "--pele-series-5": "#da702c",
-  "--pele-series-6": "#d14d41",
-  "--pele-series-7": "#8b7ec8",
-  "--pele-series-8": "#ce5d97"
-};
-var GOV_LIGHT = {
-  "--pele-bg": "#ffffff",
-  "--pele-fg": "#0f2744",
-  "--pele-muted": "#415a77",
-  "--pele-line": "#1e4e8c",
-  "--pele-surface": "#f0f6ff",
-  "--pele-surface-alt": "#e0ecff",
-  "--pele-border": "#6488b8",
-  "--pele-accent": "#0f5ec7",
-  "--pele-critical": "#c92a2a",
-  "--pele-error": "#c92a2a",
-  "--pele-fg-on-dark": "#ffffff",
-  "--pele-fg-on-light": "#0f2744",
-  "--pele-radius": "4px",
-  "--pele-series-1": "#0f5ec7",
-  "--pele-series-2": "#0d9488",
-  "--pele-series-3": "#15803d",
-  "--pele-series-4": "#0284c7",
-  "--pele-series-5": "#b45309",
-  "--pele-series-6": "#c92a2a",
-  "--pele-series-7": "#4338ca",
-  "--pele-series-8": "#0f766e"
-};
-var GOV_DARK = {
-  "--pele-bg": "#0b1526",
-  "--pele-fg": "#e6f0ff",
-  "--pele-muted": "#94afd3",
-  "--pele-line": "#7cb3ff",
-  "--pele-surface": "#13233d",
-  "--pele-surface-alt": "#1c3257",
-  "--pele-border": "#4772ad",
-  "--pele-accent": "#2f7de1",
-  "--pele-critical": "#f87171",
-  "--pele-error": "#f87171",
-  "--pele-fg-on-dark": "#ffffff",
-  "--pele-fg-on-light": "#0f2744",
-  "--pele-radius": "4px",
-  "--pele-series-1": "#529bff",
-  "--pele-series-2": "#2dd4bf",
-  "--pele-series-3": "#4ade80",
-  "--pele-series-4": "#38bdf8",
-  "--pele-series-5": "#fbbf24",
-  "--pele-series-6": "#f87171",
-  "--pele-series-7": "#818cf8",
-  "--pele-series-8": "#34d399"
-};
-var GITHUB_LIGHT = {
-  "--pele-bg": "#ffffff",
-  "--pele-fg": "#1f2328",
-  "--pele-muted": "#59636e",
-  "--pele-line": "#59636e",
-  "--pele-surface": "#f6f8fa",
-  "--pele-surface-alt": "#eaeef2",
-  "--pele-border": "#d1d9e0",
-  "--pele-accent": "#0969da",
-  "--pele-critical": "#cf222e",
-  "--pele-error": "#cf222e",
-  "--pele-fg-on-dark": "#ffffff",
-  "--pele-fg-on-light": "#1f2328",
-  "--pele-radius": "6px",
-  "--pele-series-1": "#0969da",
-  "--pele-series-2": "#1a7f37",
-  "--pele-series-3": "#9a6700",
-  "--pele-series-4": "#bc4c00",
-  "--pele-series-5": "#cf222e",
-  "--pele-series-6": "#8250df",
-  "--pele-series-7": "#bf3989",
-  "--pele-series-8": "#0a7f78"
-};
-var GITHUB_DARK = {
-  "--pele-bg": "#0d1117",
-  "--pele-fg": "#f0f6fc",
-  "--pele-muted": "#9198a1",
-  "--pele-line": "#9198a1",
-  "--pele-surface": "#151b23",
-  "--pele-surface-alt": "#212830",
-  "--pele-border": "#3d444d",
-  "--pele-accent": "#4493f8",
-  "--pele-critical": "#f85149",
-  "--pele-error": "#f85149",
-  "--pele-fg-on-dark": "#f0f6fc",
-  "--pele-fg-on-light": "#0d1117",
-  "--pele-radius": "6px",
-  "--pele-series-1": "#4493f8",
-  "--pele-series-2": "#3fb950",
-  "--pele-series-3": "#d29922",
-  "--pele-series-4": "#f0883e",
-  "--pele-series-5": "#f85149",
-  "--pele-series-6": "#ab7df8",
-  "--pele-series-7": "#db61a2",
-  "--pele-series-8": "#39c5cf"
-};
-var PRINT_MONO = {
-  "--pele-bg": "#ffffff",
-  "--pele-fg": "#000000",
-  "--pele-muted": "#404040",
-  "--pele-line": "#000000",
-  "--pele-surface": "#f5f5f5",
-  "--pele-surface-alt": "#e5e5e5",
-  "--pele-border": "#262626",
-  "--pele-accent": "#000000",
-  "--pele-critical": "#000000",
-  "--pele-error": "#000000",
-  "--pele-fg-on-dark": "#ffffff",
-  "--pele-fg-on-light": "#000000",
-  "--pele-radius": "2px",
-  "--pele-series-1": "#111111",
-  "--pele-series-2": "#333333",
-  "--pele-series-3": "#525252",
-  "--pele-series-4": "#6b6b6b",
-  "--pele-series-5": "#808080",
-  "--pele-series-6": "#949494",
-  "--pele-series-7": "#adadad",
-  "--pele-series-8": "#c4c4c4"
-};
-var HOST_BRIDGE_VARS = {
-  "--pele-bg": "var(--color-background-primary, var(--card, #fffcf0))",
-  "--pele-fg": "var(--color-text-primary, var(--foreground, #100f0f))",
-  "--pele-muted": "var(--color-text-secondary, var(--muted-foreground, #6f6e69))",
-  "--pele-line": "var(--color-text-primary, var(--foreground, #100f0f))",
-  "--pele-surface": "var(--color-background-secondary, var(--secondary, #f2f0e5))",
-  "--pele-surface-alt": "var(--color-background-tertiary, var(--background, #e6e4d9))",
-  "--pele-border": "var(--color-border-primary, var(--border, #cecdc3))",
-  "--pele-accent": "var(--color-ring-primary, var(--primary, #205ea6))",
-  "--pele-critical": "var(--color-text-danger, var(--destructive, #af3029))",
-  "--pele-error": "var(--color-text-danger, var(--destructive, #af3029))",
-  "--pele-fg-on-dark": "#fffcf0",
-  "--pele-fg-on-light": "#100f0f",
-  "--pele-radius": "6px",
-  "--pele-font": 'var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)',
-  "--pele-series-1": "#205ea6",
-  "--pele-series-2": "#24837b",
-  "--pele-series-3": "#66800b",
-  "--pele-series-4": "#ad8301",
-  "--pele-series-5": "#bc5215",
-  "--pele-series-6": "#af3029",
-  "--pele-series-7": "#5e409d",
-  "--pele-series-8": "#a02f6f"
-};
-function normalizeThemeMode(raw) {
-  const normalized = raw?.trim().toLowerCase();
-  if (normalized === "flexoki-light" || normalized === "light") return "flexoki-light";
-  if (normalized === "flexoki-dark" || normalized === "dark") return "flexoki-dark";
-  if (normalized === "gov" || normalized === "government" || normalized === "gov-auto" || normalized === "civic") {
-    return "gov";
-  }
-  if (normalized === "gov-light" || normalized === "government-light" || normalized === "civic-light") {
-    return "gov-light";
-  }
-  if (normalized === "gov-dark" || normalized === "government-dark" || normalized === "civic-dark") {
-    return "gov-dark";
-  }
-  if (normalized === "github" || normalized === "gh" || normalized === "primer" || normalized === "github-auto") {
-    return "github";
-  }
-  if (normalized === "github-light" || normalized === "gh-light" || normalized === "primer-light") {
-    return "github-light";
-  }
-  if (normalized === "github-dark" || normalized === "gh-dark" || normalized === "primer-dark") {
-    return "github-dark";
-  }
-  if (normalized === "print-mono" || normalized === "print" || normalized === "mono" || normalized === "grayscale" || normalized === "bw") {
-    return "print-mono";
-  }
-  if (normalized === "host") return "host";
-  return "flexoki";
-}
-function formatDeclBlock(vars) {
-  return Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join("\n");
-}
-function formatSeriesDeclBlock(vars, indent = "    ") {
-  return Array.from({ length: 8 }, (_, idx) => {
-    const key = `--pele-series-${idx + 1}`;
-    return `${indent}${key}: ${vars[key]};`;
-  }).join("\n");
-}
-function buildPrintMonoDashCss(selector) {
-  return [
-    `${selector} .pele-series:nth-of-type(2) path,`,
-    `${selector} .pele-line:nth-of-type(2) path { stroke-dasharray: 6 3; }`,
-    `${selector} .pele-series:nth-of-type(3) path,`,
-    `${selector} .pele-line:nth-of-type(3) path { stroke-dasharray: 2 3; }`,
-    `${selector} .pele-series:nth-of-type(4) path,`,
-    `${selector} .pele-line:nth-of-type(4) path { stroke-dasharray: 8 3 2 3; }`,
-    `${selector} .pele-edge:nth-of-type(2n) path:not(.pele-marker) { stroke-dasharray: 6 3; }`
-  ].join("\n");
-}
-function buildAutoThemeCss(selector, lightVars, darkVars) {
-  return [
-    `${selector} {
-${formatDeclBlock(lightVars)}
-}`,
-    `@media (prefers-color-scheme: dark) {
-  ${selector}:not([data-resolved-theme="light"]) {
-${formatDeclBlock(darkVars)}
-  }
-}`,
-    `:root.dark ${selector}:not([data-resolved-theme="light"]),
-${selector}[data-resolved-theme="dark"] {
-${formatDeclBlock(darkVars)}
-}`,
-    `:root.light ${selector}:not([data-resolved-theme="dark"]),
-${selector}[data-resolved-theme="light"] {
-${formatDeclBlock(lightVars)}
-}`
-  ].join("\n");
-}
-function buildThemeCss(selector, mode = "flexoki") {
-  if (mode === "flexoki-light") {
-    return `${selector} {
-${formatDeclBlock(FLEXOKI_LIGHT)}
-}`;
-  }
-  if (mode === "flexoki-dark") {
-    return `${selector} {
-${formatDeclBlock(FLEXOKI_DARK)}
-}`;
-  }
-  if (mode === "gov-light") {
-    return `${selector} {
-${formatDeclBlock(GOV_LIGHT)}
-}`;
-  }
-  if (mode === "gov-dark") {
-    return `${selector} {
-${formatDeclBlock(GOV_DARK)}
-}`;
-  }
-  if (mode === "gov") {
-    return buildAutoThemeCss(selector, GOV_LIGHT, GOV_DARK);
-  }
-  if (mode === "github-light") {
-    return `${selector} {
-${formatDeclBlock(GITHUB_LIGHT)}
-}`;
-  }
-  if (mode === "github-dark") {
-    return `${selector} {
-${formatDeclBlock(GITHUB_DARK)}
-}`;
-  }
-  if (mode === "github") {
-    return buildAutoThemeCss(selector, GITHUB_LIGHT, GITHUB_DARK);
-  }
-  if (mode === "print-mono") {
-    return [
-      `${selector} {
-${formatDeclBlock(PRINT_MONO)}
-}`,
-      buildPrintMonoDashCss(selector)
-    ].join("\n");
-  }
-  if (mode === "host") {
-    return [
-      `${selector} {
-${formatDeclBlock(HOST_BRIDGE_VARS)}
-}`,
-      `@media (prefers-color-scheme: dark) {
-  ${selector} {
-${formatSeriesDeclBlock(FLEXOKI_DARK)}
-  }
-}`
-    ].join("\n");
-  }
-  return buildAutoThemeCss(selector, FLEXOKI_LIGHT, FLEXOKI_DARK);
-}
-function buildInteractiveThemeCss(selector) {
-  const printSelector = `${selector}[data-theme-mode="print-mono"]`;
-  return [
-    `${selector} {
-  color-scheme: light dark;
-${formatDeclBlock(FLEXOKI_LIGHT)}
-}`,
-    `@media (prefers-color-scheme: dark) {
-  ${selector}:not([data-theme-mode]):not([data-resolved-theme="light"]),
-  ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="light"]) {
-${formatDeclBlock(FLEXOKI_DARK)}
-  }
-}`,
-    `:root.dark ${selector}:not([data-theme-mode]):not([data-resolved-theme="light"]),
-:root.dark ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="light"]),
-${selector}[data-theme-mode="flexoki"][data-resolved-theme="dark"] {
-${formatDeclBlock(FLEXOKI_DARK)}
-}`,
-    `:root.light ${selector}:not([data-theme-mode]):not([data-resolved-theme="dark"]),
-:root.light ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="dark"]),
-${selector}[data-theme-mode="flexoki"][data-resolved-theme="light"] {
-${formatDeclBlock(FLEXOKI_LIGHT)}
-}`,
-    `${selector}[data-theme-mode="flexoki-light"] {
-  color-scheme: light;
-${formatDeclBlock(FLEXOKI_LIGHT)}
-}`,
-    `${selector}[data-theme-mode="flexoki-dark"] {
-  color-scheme: dark;
-${formatDeclBlock(FLEXOKI_DARK)}
-}`,
-    `${selector}[data-theme-mode="gov"] {
-  color-scheme: light dark;
-${formatDeclBlock(GOV_LIGHT)}
-}`,
-    `@media (prefers-color-scheme: dark) {
-  ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="light"]) {
-${formatDeclBlock(GOV_DARK)}
-  }
-}`,
-    `:root.dark ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="light"]),
-${selector}[data-theme-mode="gov"][data-resolved-theme="dark"] {
-${formatDeclBlock(GOV_DARK)}
-}`,
-    `:root.light ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="dark"]),
-${selector}[data-theme-mode="gov"][data-resolved-theme="light"] {
-${formatDeclBlock(GOV_LIGHT)}
-}`,
-    `${selector}[data-theme-mode="gov-light"] {
-  color-scheme: light;
-${formatDeclBlock(GOV_LIGHT)}
-}`,
-    `${selector}[data-theme-mode="gov-dark"] {
-  color-scheme: dark;
-${formatDeclBlock(GOV_DARK)}
-}`,
-    `${selector}[data-theme-mode="github"] {
-  color-scheme: light dark;
-${formatDeclBlock(GITHUB_LIGHT)}
-}`,
-    `@media (prefers-color-scheme: dark) {
-  ${selector}[data-theme-mode="github"]:not([data-resolved-theme="light"]) {
-${formatDeclBlock(GITHUB_DARK)}
-  }
-}`,
-    `:root.dark ${selector}[data-theme-mode="github"]:not([data-resolved-theme="light"]),
-${selector}[data-theme-mode="github"][data-resolved-theme="dark"] {
-${formatDeclBlock(GITHUB_DARK)}
-}`,
-    `:root.light ${selector}[data-theme-mode="github"]:not([data-resolved-theme="dark"]),
-${selector}[data-theme-mode="github"][data-resolved-theme="light"] {
-${formatDeclBlock(GITHUB_LIGHT)}
-}`,
-    `${selector}[data-theme-mode="github-light"] {
-  color-scheme: light;
-${formatDeclBlock(GITHUB_LIGHT)}
-}`,
-    `${selector}[data-theme-mode="github-dark"] {
-  color-scheme: dark;
-${formatDeclBlock(GITHUB_DARK)}
-}`,
-    `${printSelector} {
-  color-scheme: light;
-${formatDeclBlock(PRINT_MONO)}
-}`,
-    buildPrintMonoDashCss(printSelector),
-    `${selector}[data-theme-mode="host"] {
-  color-scheme: light dark;
-${formatDeclBlock(HOST_BRIDGE_VARS)}
-}`,
-    `@media (prefers-color-scheme: dark) {
-  ${selector}[data-theme-mode="host"]:not([data-resolved-theme="light"]) {
-${formatSeriesDeclBlock(FLEXOKI_DARK)}
-  }
-}`,
-    `:root.dark ${selector}[data-theme-mode="host"]:not([data-resolved-theme="light"]),
-${selector}[data-theme-mode="host"][data-resolved-theme="dark"] {
-${formatSeriesDeclBlock(FLEXOKI_DARK, "  ")}
-}`
-  ].join("\n");
-}
-function injectStandaloneSvgTheme(svg, mode = "flexoki") {
-  const css = [
-    buildThemeCss("svg.pele", mode),
-    "svg.pele { background-color: var(--pele-bg); border-radius: 8px; }"
-  ].join("\n");
-  const styleTag = `<style>${css}</style>`;
-  const openTagEnd = svg.indexOf(">");
-  if (openTagEnd === -1) return svg;
-  return `${svg.slice(0, openTagEnd + 1)}${styleTag}${svg.slice(openTagEnd + 1)}`;
-}
-
-// src/core/platform.ts
-var import_node_fs = __toESM(require("node:fs"), 1);
-var import_node_os = __toESM(require("node:os"), 1);
-var import_node_path = __toESM(require("node:path"), 1);
-var import_node_url = require("node:url");
-var CONV_ID_RE = /^[0-9a-fA-F_-]{6,64}$/;
-function toFileUri(filePath) {
-  return (0, import_node_url.pathToFileURL)(import_node_path.default.resolve(filePath)).href;
-}
-function isValidConversationId(convId) {
-  return typeof convId === "string" && CONV_ID_RE.test(convId.trim());
-}
-function resolveAppDataDir(convId) {
-  const fromEnv = process.env.ANTIGRAVITY_APP_DATA_DIR?.trim();
-  if (fromEnv) return fromEnv;
-  const geminiRoot = import_node_path.default.join(import_node_os.default.homedir(), ".gemini");
-  const candidate = import_node_path.default.join(geminiRoot, "antigravity");
-  if (convId && isValidConversationId(convId)) {
-    const brainPath = import_node_path.default.join(candidate, "brain", convId.trim());
-    if (import_node_fs.default.existsSync(brainPath)) return candidate;
-  }
-  return candidate;
-}
-function resolveBrainDir(convId) {
-  if (!isValidConversationId(convId)) {
-    throw new Error(`Invalid conversationId: ${String(convId)}`);
-  }
-  return import_node_path.default.join(resolveAppDataDir(convId), "brain", convId.trim());
-}
-function resolvePluginDataDir() {
-  const fromEnv = process.env.PLUGIN_DATA?.trim();
-  if (fromEnv) return import_node_path.default.resolve(fromEnv);
-  return import_node_path.default.join(resolveAppDataDir(), "plugin_data", "pele-diagrams");
-}
-function resolveLegacySidecarFocusPath() {
-  return import_node_path.default.join(
-    resolveAppDataDir(),
-    "sidecar_data",
-    "antigravity-pele",
-    "pele_studio",
-    "focus.json"
-  );
-}
-function getStudioIndexPath() {
-  return import_node_path.default.join(resolvePluginDataDir(), "studio-index.json");
-}
-function slugify(text) {
-  const cleaned = text.trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 48);
-  return cleaned || "diagram";
-}
-
-// src/core/card.ts
-function normalizeCardHeight(value) {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.min(4e3, Math.max(120, Math.round(value)));
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim().toLowerCase();
-    if (!trimmed || trimmed === "auto") return "auto";
-    if (trimmed === "compact") return "compact";
-    const numeric = Number(trimmed.replace(/px$/i, ""));
-    if (Number.isFinite(numeric) && numeric > 0) {
-      return Math.min(4e3, Math.max(120, Math.round(numeric)));
-    }
-  }
-  return "auto";
-}
-function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function escapeScriptJson(obj) {
-  return JSON.stringify(obj).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
-}
-function getRuntimeScript(override) {
-  if (override) return override;
-  if ('/*! antigravity-pele | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n'.length > 0) {
-    return '/*! antigravity-pele | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n';
-  }
-  return "";
-}
-function buildCardHtml(options) {
-  const theme = normalizeThemeMode(options.theme);
-  const title = options.title?.trim() || "Mermaid Diagram";
-  const slug = slugify(title);
-  const standalone = Boolean(options.standalonePage);
-  const normalizedHeight = normalizeCardHeight(options.height);
-  const effectiveMaxHeight = typeof options.maxHeight === "number" && Number.isFinite(options.maxHeight) ? Math.min(4e3, Math.max(200, Math.round(options.maxHeight))) : standalone ? 2400 : 1400;
-  const estStageWidth = standalone ? 960 : 620;
-  const estWidthScale = Math.min(
-    1,
-    Math.max(0.2, (estStageWidth - 24) / Math.max(1, options.rendered.width))
-  );
-  const estNaturalHeight = Math.ceil(options.rendered.height * estWidthScale + 28);
-  let heightMode;
-  let fixedHeight;
-  let canvasHeight;
-  if (typeof normalizedHeight === "number") {
-    heightMode = "fixed";
-    fixedHeight = normalizedHeight;
-    canvasHeight = normalizedHeight;
-  } else if (normalizedHeight === "compact") {
-    heightMode = "compact";
-    canvasHeight = Math.min(416, Math.max(140, estNaturalHeight));
-  } else {
-    heightMode = "auto";
-    canvasHeight = Math.min(effectiveMaxHeight, Math.max(120, estNaturalHeight));
-  }
-  const metaJson = escapeScriptJson({
-    title,
-    slug,
-    diagramType: options.rendered.type,
-    mermaidType: options.rendered.mermaidType,
-    width: options.rendered.width,
-    height: options.rendered.height,
-    theme,
-    heightMode,
-    ...fixedHeight !== void 0 ? { fixedHeight } : {},
-    maxHeight: effectiveMaxHeight,
-    sourceHash: options.sourceHash ?? ""
-  });
-  const runtimeJs = getRuntimeScript(options.runtimeJsOverride);
-  const themeCss = buildInteractiveThemeCss("#pele-card");
-  const bodyClass = standalone ? "pele-body is-standalone" : "pele-body is-inline";
-  const sel = (val) => theme === val ? " selected" : "";
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>${escapeHtml(title)}</title>
-  <style>
-    ${standalone ? ":root { color-scheme: light dark; }" : ""}
-    ${themeCss}
-    * { box-sizing: border-box; }
-    .pele-body {
-      margin: 0;
-      padding: ${standalone ? "20px" : "4px"};
-      background: ${standalone ? "var(--pele-surface, #f2f0e5)" : "transparent"};
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 13px;
-      line-height: 1.4;
-      color: var(--pele-fg);
-      -webkit-font-smoothing: antialiased;
-    }
-    ${standalone ? `.pele-body.is-standalone:has(#pele-card[data-theme-mode^="gov"]) {
-      background: #f0f6ff;
-    }
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="github"]) {
-      background: #f6f8fa;
-    }
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode="print-mono"]) {
-      background: #f5f5f5;
-    }
-    .pele-body.is-standalone:has(#pele-card[data-resolved-theme="dark"]),
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode="flexoki-dark"]) {
-      background: #1c1b1a;
-    }
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="gov"][data-resolved-theme="dark"]),
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode="gov-dark"]) {
-      background: #0b1526;
-    }
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="github"][data-resolved-theme="dark"]),
-    .pele-body.is-standalone:has(#pele-card[data-theme-mode="github-dark"]) {
-      background: #0d1117;
-    }` : ""}
-    .pele-card {
-      ${standalone ? "max-width: 1120px; margin: 0 auto;" : ""}
-      background: var(--pele-bg);
-      color: var(--pele-fg);
-      accent-color: var(--pele-accent);
-      border: 1px solid var(--pele-border);
-      border-radius: 10px;
-      box-shadow: 0 1px 3px rgba(16, 15, 15, 0.08);
-    }
-    .pele-card:fullscreen {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      margin: 0;
-      border-radius: 0;
-      border: none;
-    }
-    .pele-card:fullscreen .pele-workspace {
-      flex: 1;
-      min-height: 0;
-      border-radius: 0;
-    }
-    .pele-header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 40px;
-      padding: 4px 10px;
-      background: var(--pele-surface);
-      border-bottom: 1px solid var(--pele-border);
-      border-radius: 9px 9px 0 0;
-      flex-wrap: wrap;
-    }
-    .pele-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .pele-title {
-      font-weight: 600;
-      font-size: 13px;
-      color: var(--pele-fg);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 240px;
-    }
-    .pele-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 7px;
-      font-size: 12px;
-      font-weight: 500;
-      border-radius: 999px;
-      background: var(--pele-surface-alt);
-      color: var(--pele-accent);
-      border: 1px solid var(--pele-border);
-      white-space: nowrap;
-    }
-    .pele-card[data-resolved-theme="dark"] .pele-badge {
-      color: var(--pele-series-1, var(--pele-accent));
-    }
-    .pele-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      position: relative;
-    }
-    [role="toolbar"] {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-    [role="group"] {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-    }
-    [role="separator"] {
-      width: 1px;
-      height: 16px;
-      background: var(--pele-border);
-      margin: 0 2px;
-    }
-    .pele-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-inline-size: 26px;
-      min-block-size: 26px;
-      padding: 2px 7px;
-      font-size: 12px;
-      font-weight: 500;
-      line-height: 1.2;
-      color: var(--pele-fg);
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    @media (hover: hover) {
-      .pele-btn:hover {
-        background: var(--pele-surface-alt);
-        border-color: var(--pele-border);
-      }
-    }
-    .pele-btn:focus-visible {
-      outline: 2px solid var(--pele-accent);
-      outline-offset: 1px;
-    }
-    .pele-btn[aria-pressed="true"] {
-      background: var(--pele-accent);
-      color: var(--pele-fg-on-dark);
-      border-color: var(--pele-accent);
-    }
-    .pele-btn[data-copied] {
-      color: var(--pele-series-3, #66800b);
-      border-color: var(--pele-series-3, #66800b);
-    }
-    .pele-btn[data-failed] {
-      color: var(--pele-critical, #af3029);
-      border-color: var(--pele-critical, #af3029);
-    }
-    .pele-select {
-      min-block-size: 26px;
-      padding: 2px 6px;
-      font-size: 12px;
-      font-weight: 500;
-      line-height: 1.2;
-      color: var(--pele-fg);
-      background: var(--pele-bg);
-      border: 1px solid var(--pele-border);
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    @media (hover: hover) {
-      .pele-select:hover {
-        background: var(--pele-surface-alt);
-      }
-    }
-    .pele-select:focus-visible {
-      outline: 2px solid var(--pele-accent);
-      outline-offset: 1px;
-    }
-    .tip {
-      font-size: 12px;
-      color: var(--pele-muted);
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .tip:not(:empty) {
-      opacity: 1;
-    }
-    .pele-workspace {
-      display: grid;
-      grid-template-columns: 1fr;
-      min-height: 120px;
-      height: ${canvasHeight}px;
-      border-radius: 0 0 9px 9px;
-      overflow: hidden;
-      background: var(--pele-bg);
-    }
-    .pele-card[data-view-mode="split"] .pele-workspace {
-      grid-template-columns: 1.35fr 1fr;
-    }
-    .pele-card[data-view-mode="diagram"] .pele-code-pane {
-      display: none;
-    }
-    .pele-card[data-view-mode="code"] .pele-stage {
-      display: none;
-    }
-    .pele-stage {
-      position: relative;
-      overflow: hidden;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-      background: var(--pele-bg);
-    }
-    .pele-stage.is-dragging {
-      cursor: grabbing;
-    }
-    .pele-pan-layer {
-      position: absolute;
-      top: 0;
-      left: 0;
-      transform-origin: 0 0;
-      will-change: transform;
-    }
-    .pele-pan-layer svg.pele {
-      display: block;
-      max-width: none !important;
-      height: auto;
-    }
-    .pele-code-pane {
-      margin: 0;
-      padding: 12px 14px;
-      overflow: auto;
-      background: var(--pele-surface);
-      border-left: 1px solid var(--pele-border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      color: var(--pele-fg);
-      white-space: pre;
-    }
-    .pele-card[data-view-mode="code"] .pele-code-pane {
-      border-left: none;
-    }
-  </style>
-</head>
-<body class="${bodyClass}">
-  <div id="pele-card" class="pele-card" data-view-mode="diagram" data-theme-mode="${theme}">
-    <header class="pele-header">
-      <div class="pele-title-wrap">
-        <span class="pele-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
-        <span class="pele-badge">${escapeHtml(options.rendered.type)}</span>
-      </div>
-      <div class="pele-controls">
-        <div id="pele-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Diagram controls">
-          <div role="group" aria-label="View mode">
-            <button type="button" class="pele-btn" data-view="diagram" aria-pressed="true">\u89C6\u56FE</button>
-            <button type="button" class="pele-btn" data-view="code" aria-pressed="false">\u6E90\u7801</button>
-            <button type="button" class="pele-btn" data-view="split" aria-pressed="false">\u5206\u680F</button>
-          </div>
-          <span role="separator" aria-orientation="vertical"></span>
-          <div role="group" aria-label="Theme">
-            <select id="pele-theme-select" class="pele-select" aria-label="\u914D\u8272\u98CE\u683C" title="\u5207\u6362\u914D\u8272\u98CE\u683C">
-              <optgroup label="\u9ED8\u8BA4\u6696\u58A8 (Flexoki)">
-                <option value="flexoki"${sel("flexoki")}>\u9ED8\u8BA4\u6696\u58A8 (\u81EA\u52A8)</option>
-                <option value="flexoki-light"${sel("flexoki-light")}>\u9ED8\u8BA4\u6696\u58A8 (\u6D45\u8272)</option>
-                <option value="flexoki-dark"${sel("flexoki-dark")}>\u9ED8\u8BA4\u6696\u58A8 (\u6DF1\u8272)</option>
-              </optgroup>
-              <optgroup label="\u653F\u52A1\u6E05\u723D (Gov)">
-                <option value="gov-light"${sel("gov-light")}>\u653F\u52A1\u6E05\u723D (\u6D45\u8272)</option>
-                <option value="gov"${sel("gov")}>\u653F\u52A1\u6E05\u723D (\u81EA\u52A8)</option>
-                <option value="gov-dark"${sel("gov-dark")}>\u653F\u52A1\u6E05\u723D (\u6DF1\u8272)</option>
-              </optgroup>
-              <optgroup label="GitHub Primer">
-                <option value="github"${sel("github")}>GitHub Primer (\u81EA\u52A8)</option>
-                <option value="github-light"${sel("github-light")}>GitHub Primer (\u6D45\u8272)</option>
-                <option value="github-dark"${sel("github-dark")}>GitHub Primer (\u6DF1\u8272)</option>
-              </optgroup>
-              <option value="print-mono"${sel("print-mono")}>\u5355\u8272\u51FA\u7248 (Print Mono)</option>
-              <option value="host"${sel("host")}>\u8DDF\u968F\u5BBF\u4E3B (Host)</option>
-            </select>
-          </div>
-          <span role="separator" aria-orientation="vertical"></span>
-          <div role="group" aria-label="Zoom">
-            <button type="button" id="pele-zoom-out" class="pele-btn" aria-label="Zoom out" title="Zoom out">-</button>
-            <button type="button" id="pele-zoom-reset" class="pele-btn" title="Reset zoom"><span id="pele-zoom-label">100%</span></button>
-            <button type="button" id="pele-zoom-in" class="pele-btn" aria-label="Zoom in" title="Zoom in">+</button>
-          </div>
-          <span role="separator" aria-orientation="vertical"></span>
-          <div role="group" aria-label="Height mode">
-            <button type="button" id="pele-height-toggle" class="pele-btn" aria-pressed="${heightMode === "auto" ? "true" : "false"}" title="Toggle adaptive height">\u81EA\u9002\u5E94</button>
-            <button type="button" id="pele-fullscreen-toggle" class="pele-btn" aria-pressed="false" title="Toggle fullscreen view">\u5168\u5C4F</button>
-          </div>
-          <span role="separator" aria-orientation="vertical"></span>
-          <div role="group" aria-label="Export and copy">
-            <button type="button" class="pele-btn copy-button" command="--copy" commandfor="pele-source-code" title="Copy Mermaid source">\u590D\u5236</button>
-            <button type="button" id="pele-export-svg" class="pele-btn" title="Download SVG">SVG</button>
-            <button type="button" id="pele-export-png" class="pele-btn" title="Download 2x PNG">PNG</button>
-          </div>
-        </div>
-        <span id="pele-status" class="tip" role="status"></span>
-      </div>
-    </header>
-    <div id="pele-workspace" class="pele-workspace">
-      <div id="pele-stage" class="pele-stage">
-        <div id="pele-pan-layer" class="pele-pan-layer">${options.rendered.svg}</div>
-      </div>
-      <pre class="pele-code-pane"><code id="pele-source-code">${escapeHtml(options.code)}</code></pre>
-    </div>
-  </div>
-  <script type="application/json" id="pele-card-meta">${metaJson}</script>
-  <script>${runtimeJs}</script>
-</body>
-</html>`;
-}
+var import_node_path6 = __toESM(require("node:path"), 1);
 
 // src/core/checker.ts
-var import_node_fs3 = __toESM(require("node:fs"), 1);
-var import_node_path3 = __toESM(require("node:path"), 1);
+var import_node_fs2 = __toESM(require("node:fs"), 1);
+var import_node_path2 = __toESM(require("node:path"), 1);
 
 // src/core/markdown.ts
 var import_node_crypto = __toESM(require("node:crypto"), 1);
-var import_node_fs2 = __toESM(require("node:fs"), 1);
-var import_node_path2 = __toESM(require("node:path"), 1);
+var import_node_fs = __toESM(require("node:fs"), 1);
+var import_node_path = __toESM(require("node:path"), 1);
+var HashConflictError = class extends Error {
+  code = "HASH_CONFLICT";
+  constructor(message) {
+    super(message);
+    this.name = "HashConflictError";
+  }
+};
 function hashCode(code) {
   const normalized = code.replace(/\r\n/g, "\n");
   return import_node_crypto.default.createHash("sha256").update(normalized, "utf8").digest("hex").slice(0, 16);
@@ -1074,17 +206,43 @@ function extractMermaidBlocks(markdownContent) {
   return { eol, blocks };
 }
 function writeFileAtomic(filePath, content) {
-  import_node_fs2.default.mkdirSync(import_node_path2.default.dirname(filePath), { recursive: true });
+  import_node_fs.default.mkdirSync(import_node_path.default.dirname(filePath), { recursive: true });
   const tmpPath = `${filePath}.pele-tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   try {
-    import_node_fs2.default.writeFileSync(tmpPath, content, "utf8");
-    import_node_fs2.default.renameSync(tmpPath, filePath);
+    import_node_fs.default.writeFileSync(tmpPath, content, "utf8");
+    import_node_fs.default.renameSync(tmpPath, filePath);
   } finally {
     try {
-      if (import_node_fs2.default.existsSync(tmpPath)) import_node_fs2.default.rmSync(tmpPath, { force: true });
+      if (import_node_fs.default.existsSync(tmpPath)) import_node_fs.default.rmSync(tmpPath, { force: true });
     } catch {
     }
   }
+}
+function replaceMermaidBlockInFile(filePath, blockIndex, expectedHash, newCode) {
+  const raw = import_node_fs.default.readFileSync(filePath, "utf8");
+  const { eol, blocks } = extractMermaidBlocks(raw);
+  const block = blocks[blockIndex];
+  if (!block) {
+    throw new Error(`Mermaid block #${blockIndex} not found in ${filePath}`);
+  }
+  if (block.blockHash !== expectedHash) {
+    throw new HashConflictError(
+      `Block #${blockIndex} in ${filePath} changed on disk (expected ${expectedHash}, found ${block.blockHash}).`
+    );
+  }
+  const normalizedNew = newCode.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+  const indentedBody = normalizedNew.split("\n").map((line) => line.length > 0 && block.indent ? `${block.indent}${line}` : line).join(eol);
+  const before = raw.slice(0, block.codeStartOffset);
+  const after = raw.slice(block.codeEndOffset);
+  const replacement = block.codeEndOffset === block.codeStartOffset && indentedBody.length > 0 ? `${indentedBody}${eol}` : indentedBody;
+  const updatedRaw = `${before}${replacement}${after}`;
+  writeFileAtomic(filePath, updatedRaw);
+  const reParsed = extractMermaidBlocks(updatedRaw).blocks[blockIndex];
+  return {
+    updatedHash: reParsed?.blockHash ?? hashCode(normalizedNew),
+    codeStartLine: reParsed?.codeStartLine ?? block.codeStartLine,
+    fenceEndLine: reParsed?.fenceEndLine ?? block.fenceEndLine
+  };
 }
 
 // node_modules/pele/dist/pele.js
@@ -5006,7 +4164,7 @@ function dr(e, t) {
     i ? i.push(t[n]) : e.set(r, [t[n]]);
   }
 }
-function fs3(e, t, n, r) {
+function fs2(e, t, n, r) {
   if (t === 0) return e.x;
   let i = e.y - e.h / 2, s = e.x - e.w / 2, a = t / 2, o = [s + r - 6 + a, e.x, s + e.w - r + 6 - a], c = n.get(Math.round(i));
   if (c === void 0) return o[0];
@@ -5993,7 +5151,7 @@ function Wg(e, t, n, r) {
     let q = m[ne], k = p[ne], J = q.node, te = k.x, se = k.y, re = Nt(J.cssClasses.replace(/^default\s?/, "")), P = We(J.id);
     if (k.isGroup) {
       Tn(q.style.shape) && U.push({ box: [te - k.w / 2, se - k.h / 2, te + k.w / 2, se + k.h / 2], shape: q.style.shape });
-      let de = fs3(k, q.label.width, N, Vo);
+      let de = fs2(k, q.label.width, N, Vo);
       A += `<g class="pele-cluster pele-flow${re}" data-id="${P}"><rect x="${f(te - k.w / 2)}" y="${f(se - k.h / 2)}" width="${f(k.w)}" height="${f(k.h)}"${xt(Hu(J.colorIndex ?? js.size, "0.06", q.style) + q.style.shape)}/>` + Ce(q.label, de, se - k.h / 2 + 8 + q.label.height / 2, ` class="pele-cluster-label"${Dt(q.style, "var(--_m)")}${q.style.text}`, h) + "</g>";
       continue;
     }
@@ -9490,7 +8648,7 @@ function q2(e, t, n, r, i) {
   for (let ge = 0; ge < C.length; ge++) {
     let xe = C[ge], ie = Z[ge], pe = xe.node, Re = ie.x + ee, be = ie.y + ae, Se = We(pe.id), Ne = ie.isGroup ? ie.w : xe.w, De = ie.isGroup ? ie.h : xe.h;
     if (pe.isGroup) {
-      let fe = ie.isGroup ? fs3(ie, xe.label.width, V, ti) : ie.x, _e = be - De / 2 + 8 + xe.label.height / 2, Fe = ' class="pele-cluster-label" fill="var(--_m)"', me = ie.isGroup && yc(ie, xe.label.width, fe, V);
+      let fe = ie.isGroup ? fs2(ie, xe.label.width, V, ti) : ie.x, _e = be - De / 2 + 8 + xe.label.height / 2, Fe = ' class="pele-cluster-label" fill="var(--_m)"', me = ie.isGroup && yc(ie, xe.label.width, fe, V);
       me && (le += Ec(xe.label, fe + ee, _e, Fe, Se, a.nodes, ge)), X += `<g class="pele-cluster pele-namespace" data-id="${Se}"><rect x="${f(Re - Ne / 2)}" y="${f(be - De / 2)}" width="${f(Ne)}" height="${f(De)}" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)"${ft}/>` + (me ? "" : Ce(xe.label, fe + ee, _e, Fe)) + "</g>";
       continue;
     }
@@ -10476,7 +9634,7 @@ function Ry(e, t, n, r) {
     let D = d[A], U = m[A], B = D.node, F = Nt(B.cssClasses.replace(/^default\s?/, ""));
     if (U.isGroup) {
       D.w = U.w, D.h = U.h;
-      let P = U.x - U.w / 2, ee = U.y - U.h / 2, ae = fs3(U, D.label.width, z, da);
+      let P = U.x - U.w / 2, ee = U.y - U.h / 2, ae = fs2(U, D.label.width, z, da);
       Tn(D.style.shape) && R.push({ box: [P, ee, P + U.w, ee + U.h], shape: D.style.shape }), T += `<g class="pele-cluster${F}" data-id="${We(B.id)}"><rect x="${f(P)}" y="${f(ee)}" width="${f(U.w)}" height="${f(U.h)}" fill="var(--_a)"${Dn(D.style.shape) ? "" : ' fill-opacity="0.5"'} stroke="var(--_b)"${xt(D.style.shape)}/>` + Ce(D.label, ae, ee + 8 + D.label.height / 2, ` class="pele-cluster-label"${Dt(D.style, "var(--_m)")}${D.style.text}`, u) + "</g>";
       continue;
     }
@@ -12029,7 +11187,7 @@ function lC(e, t, n, r, i, s) {
     }
     if (ne.isGroup) {
       Tn(Y.style.shape) && A.push({ box: [k - ne.w / 2, J - ne.h / 2, k + ne.w / 2, J + ne.h / 2], shape: Y.style.shape });
-      let V = fs3(ne, Y.label.width, _, a), X = J - ne.h / 2 + 8 + Y.label.height / 2, le = yc(ne, Y.label.width, V, _), de = ` class="pele-cluster-label"${le ? ' fill="var(--_m)"' : Dt(Y.style, "var(--_m)")}${Y.style.text}`;
+      let V = fs2(ne, Y.label.width, _, a), X = J - ne.h / 2 + 8 + Y.label.height / 2, le = yc(ne, Y.label.width, V, _), de = ` class="pele-cluster-label"${le ? ' fill="var(--_m)"' : Dt(Y.style, "var(--_m)")}${Y.style.text}`;
       le && (N += Ec(Y.label, V, X, de, se, S, Q, y)), g += `<g class="pele-cluster${te}" data-id="${se}"><rect x="${f(k - ne.w / 2)}" y="${f(J - ne.h / 2)}" width="${f(ne.w)}" height="${f(ne.h)}" fill="var(--_a)"${Dn(Y.style.shape) ? "" : ' fill-opacity="0.5"'} stroke="var(--_b)"${xt(Y.style.shape)}/>` + (le ? "" : Ce(Y.label, V, X, de, y)) + "</g>";
       continue;
     }
@@ -15256,7 +14414,7 @@ var is = (e) => ({ type: "terminal", value: e });
 var Is = (e) => ({ type: "nonterminal", name: e });
 var di = (e) => ({ type: "special", text: e });
 var Ur = (e) => ({ type: "optional", element: e });
-var os2 = (e, t, n = 1 / 0) => ({ type: "repetition", element: e, min: t, max: n });
+var os = (e, t, n = 1 / 0) => ({ type: "repetition", element: e, min: t, max: n });
 function ks(e) {
   return e.length === 1 ? e[0] : { type: "sequence", elements: e };
 }
@@ -15346,7 +14504,7 @@ function EI(e, t) {
       let n = e.repeat;
       if (!n) return t[0];
       let r = n.indexOf("*"), i = r === -1, s = r > 0 || i ? parseInt(n, 10) : 0, a = i ? s : r < n.length - 1 ? parseInt(n.slice(r + 1), 10) : 1 / 0;
-      return s === 0 && a === 1 ? Ur(t[0]) : os2(t[0], s, a);
+      return s === 0 && a === 1 ? Ur(t[0]) : os(t[0], s, a);
     }
     case "AbnfStringLiteral":
     case "AbnfNumVal":
@@ -15448,7 +14606,7 @@ function wI(e, t) {
       return ks(t);
     case "EbnfTerm": {
       let n = t[0], r = 1;
-      for (let i of e.postfixes) i.$type === "EbnfOptionalPostfix" ? n = Ur(n) : i.$type === "EbnfExceptionPostfix" ? n = { type: "sequence", elements: [n, is("-"), t[r++]] } : n = os2(n, i.$type === "EbnfOneOrMorePostfix" ? 1 : 0);
+      for (let i of e.postfixes) i.$type === "EbnfOptionalPostfix" ? n = Ur(n) : i.$type === "EbnfExceptionPostfix" ? n = { type: "sequence", elements: [n, is("-"), t[r++]] } : n = os(n, i.$type === "EbnfOneOrMorePostfix" ? 1 : 0);
       return n;
     }
     case "EbnfTerminal":
@@ -15462,7 +14620,7 @@ function wI(e, t) {
     case "EbnfOptional":
       return Ur(t[0]);
     case "EbnfRepetition":
-      return os2(t[0], 0);
+      return os(t[0], 0);
   }
 }
 var ux = (e) => Ls(e, wI);
@@ -15545,7 +14703,7 @@ function TI(e, t) {
     case "RailroadOptionalExpr":
       return Ur(t[0]);
     default:
-      return os2(t[0], e.$type === "RailroadOneOrMoreExpr" ? 1 : 0);
+      return os(t[0], e.$type === "RailroadOneOrMoreExpr" ? 1 : 0);
   }
 }
 var hx = (e) => Ls(e, TI);
@@ -15625,7 +14783,7 @@ function II(e, t) {
     case "PegPrefix":
       return e.operator ? di(e.operator + NI(n)) : n;
     case "PegSuffix":
-      return e.operator ? e.operator === "?" ? Ur(n) : os2(n, e.operator === "+" ? 1 : 0) : n;
+      return e.operator ? e.operator === "?" ? Ur(n) : os(n, e.operator === "+" ? 1 : 0) : n;
     case "PegLiteral":
       return is(e.value);
     case "PegIdentifier":
@@ -22717,6 +21875,431 @@ var K1 = { type: "xychart", section: "xyChart", parse(e, t, n) {
 var z1 = [ml, M0, Cy, m0, o0, zA, e0, Qb, F0, K1, NA, SE, rb, Dx, Vx, x0, q0, ES, WE, gA, OE, Fb, Ab, Sx, Gg, aS, uy, k1, By, u1, y1, VE, FA];
 Lm(...z1);
 
+// src/core/palette.ts
+var FLEXOKI_LIGHT = {
+  "--pele-bg": "#fffcf0",
+  "--pele-fg": "#100f0f",
+  "--pele-muted": "#6f6e69",
+  "--pele-line": "#100f0f",
+  "--pele-surface": "#f2f0e5",
+  "--pele-surface-alt": "#e6e4d9",
+  "--pele-border": "#cecdc3",
+  "--pele-accent": "#205ea6",
+  "--pele-critical": "#af3029",
+  "--pele-error": "#af3029",
+  "--pele-fg-on-dark": "#fffcf0",
+  "--pele-fg-on-light": "#100f0f",
+  "--pele-radius": "6px",
+  "--pele-series-1": "#205ea6",
+  "--pele-series-2": "#24837b",
+  "--pele-series-3": "#66800b",
+  "--pele-series-4": "#ad8301",
+  "--pele-series-5": "#bc5215",
+  "--pele-series-6": "#af3029",
+  "--pele-series-7": "#5e409d",
+  "--pele-series-8": "#a02f6f"
+};
+var FLEXOKI_DARK = {
+  "--pele-bg": "#100f0f",
+  "--pele-fg": "#cecdc3",
+  "--pele-muted": "#878580",
+  "--pele-line": "#cecdc3",
+  "--pele-surface": "#1c1b1a",
+  "--pele-surface-alt": "#282726",
+  "--pele-border": "#403e3c",
+  "--pele-accent": "#4385be",
+  "--pele-critical": "#d14d41",
+  "--pele-error": "#d14d41",
+  "--pele-fg-on-dark": "#fffcf0",
+  "--pele-fg-on-light": "#100f0f",
+  "--pele-radius": "6px",
+  "--pele-series-1": "#4385be",
+  "--pele-series-2": "#3aa99f",
+  "--pele-series-3": "#879a39",
+  "--pele-series-4": "#d0a215",
+  "--pele-series-5": "#da702c",
+  "--pele-series-6": "#d14d41",
+  "--pele-series-7": "#8b7ec8",
+  "--pele-series-8": "#ce5d97"
+};
+var GOV_LIGHT = {
+  "--pele-bg": "#ffffff",
+  "--pele-fg": "#0f2744",
+  "--pele-muted": "#415a77",
+  "--pele-line": "#1e4e8c",
+  "--pele-surface": "#f0f6ff",
+  "--pele-surface-alt": "#e0ecff",
+  "--pele-border": "#6488b8",
+  "--pele-accent": "#0f5ec7",
+  "--pele-critical": "#c92a2a",
+  "--pele-error": "#c92a2a",
+  "--pele-fg-on-dark": "#ffffff",
+  "--pele-fg-on-light": "#0f2744",
+  "--pele-radius": "4px",
+  "--pele-series-1": "#0f5ec7",
+  "--pele-series-2": "#0d9488",
+  "--pele-series-3": "#15803d",
+  "--pele-series-4": "#0284c7",
+  "--pele-series-5": "#b45309",
+  "--pele-series-6": "#c92a2a",
+  "--pele-series-7": "#4338ca",
+  "--pele-series-8": "#0f766e"
+};
+var GOV_DARK = {
+  "--pele-bg": "#0b1526",
+  "--pele-fg": "#e6f0ff",
+  "--pele-muted": "#94afd3",
+  "--pele-line": "#7cb3ff",
+  "--pele-surface": "#13233d",
+  "--pele-surface-alt": "#1c3257",
+  "--pele-border": "#4772ad",
+  "--pele-accent": "#2f7de1",
+  "--pele-critical": "#f87171",
+  "--pele-error": "#f87171",
+  "--pele-fg-on-dark": "#ffffff",
+  "--pele-fg-on-light": "#0f2744",
+  "--pele-radius": "4px",
+  "--pele-series-1": "#529bff",
+  "--pele-series-2": "#2dd4bf",
+  "--pele-series-3": "#4ade80",
+  "--pele-series-4": "#38bdf8",
+  "--pele-series-5": "#fbbf24",
+  "--pele-series-6": "#f87171",
+  "--pele-series-7": "#818cf8",
+  "--pele-series-8": "#34d399"
+};
+var GITHUB_LIGHT = {
+  "--pele-bg": "#ffffff",
+  "--pele-fg": "#1f2328",
+  "--pele-muted": "#59636e",
+  "--pele-line": "#59636e",
+  "--pele-surface": "#f6f8fa",
+  "--pele-surface-alt": "#eaeef2",
+  "--pele-border": "#d1d9e0",
+  "--pele-accent": "#0969da",
+  "--pele-critical": "#cf222e",
+  "--pele-error": "#cf222e",
+  "--pele-fg-on-dark": "#ffffff",
+  "--pele-fg-on-light": "#1f2328",
+  "--pele-radius": "6px",
+  "--pele-series-1": "#0969da",
+  "--pele-series-2": "#1a7f37",
+  "--pele-series-3": "#9a6700",
+  "--pele-series-4": "#bc4c00",
+  "--pele-series-5": "#cf222e",
+  "--pele-series-6": "#8250df",
+  "--pele-series-7": "#bf3989",
+  "--pele-series-8": "#0a7f78"
+};
+var GITHUB_DARK = {
+  "--pele-bg": "#0d1117",
+  "--pele-fg": "#f0f6fc",
+  "--pele-muted": "#9198a1",
+  "--pele-line": "#9198a1",
+  "--pele-surface": "#151b23",
+  "--pele-surface-alt": "#212830",
+  "--pele-border": "#3d444d",
+  "--pele-accent": "#4493f8",
+  "--pele-critical": "#f85149",
+  "--pele-error": "#f85149",
+  "--pele-fg-on-dark": "#f0f6fc",
+  "--pele-fg-on-light": "#0d1117",
+  "--pele-radius": "6px",
+  "--pele-series-1": "#4493f8",
+  "--pele-series-2": "#3fb950",
+  "--pele-series-3": "#d29922",
+  "--pele-series-4": "#f0883e",
+  "--pele-series-5": "#f85149",
+  "--pele-series-6": "#ab7df8",
+  "--pele-series-7": "#db61a2",
+  "--pele-series-8": "#39c5cf"
+};
+var PRINT_MONO = {
+  "--pele-bg": "#ffffff",
+  "--pele-fg": "#000000",
+  "--pele-muted": "#404040",
+  "--pele-line": "#000000",
+  "--pele-surface": "#f5f5f5",
+  "--pele-surface-alt": "#e5e5e5",
+  "--pele-border": "#262626",
+  "--pele-accent": "#000000",
+  "--pele-critical": "#000000",
+  "--pele-error": "#000000",
+  "--pele-fg-on-dark": "#ffffff",
+  "--pele-fg-on-light": "#000000",
+  "--pele-radius": "2px",
+  "--pele-series-1": "#111111",
+  "--pele-series-2": "#333333",
+  "--pele-series-3": "#525252",
+  "--pele-series-4": "#6b6b6b",
+  "--pele-series-5": "#808080",
+  "--pele-series-6": "#949494",
+  "--pele-series-7": "#adadad",
+  "--pele-series-8": "#c4c4c4"
+};
+var HOST_BRIDGE_VARS = {
+  "--pele-bg": "var(--color-background-primary, var(--card, #fffcf0))",
+  "--pele-fg": "var(--color-text-primary, var(--foreground, #100f0f))",
+  "--pele-muted": "var(--color-text-secondary, var(--muted-foreground, #6f6e69))",
+  "--pele-line": "var(--color-text-primary, var(--foreground, #100f0f))",
+  "--pele-surface": "var(--color-background-secondary, var(--secondary, #f2f0e5))",
+  "--pele-surface-alt": "var(--color-background-tertiary, var(--background, #e6e4d9))",
+  "--pele-border": "var(--color-border-primary, var(--border, #cecdc3))",
+  "--pele-accent": "var(--color-ring-primary, var(--primary, #205ea6))",
+  "--pele-critical": "var(--color-text-danger, var(--destructive, #af3029))",
+  "--pele-error": "var(--color-text-danger, var(--destructive, #af3029))",
+  "--pele-fg-on-dark": "#fffcf0",
+  "--pele-fg-on-light": "#100f0f",
+  "--pele-radius": "6px",
+  "--pele-font": 'var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)',
+  "--pele-series-1": "#205ea6",
+  "--pele-series-2": "#24837b",
+  "--pele-series-3": "#66800b",
+  "--pele-series-4": "#ad8301",
+  "--pele-series-5": "#bc5215",
+  "--pele-series-6": "#af3029",
+  "--pele-series-7": "#5e409d",
+  "--pele-series-8": "#a02f6f"
+};
+function normalizeThemeMode(raw) {
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === "flexoki-light" || normalized === "light") return "flexoki-light";
+  if (normalized === "flexoki-dark" || normalized === "dark") return "flexoki-dark";
+  if (normalized === "gov" || normalized === "government" || normalized === "gov-auto" || normalized === "civic") {
+    return "gov";
+  }
+  if (normalized === "gov-light" || normalized === "government-light" || normalized === "civic-light") {
+    return "gov-light";
+  }
+  if (normalized === "gov-dark" || normalized === "government-dark" || normalized === "civic-dark") {
+    return "gov-dark";
+  }
+  if (normalized === "github" || normalized === "gh" || normalized === "primer" || normalized === "github-auto") {
+    return "github";
+  }
+  if (normalized === "github-light" || normalized === "gh-light" || normalized === "primer-light") {
+    return "github-light";
+  }
+  if (normalized === "github-dark" || normalized === "gh-dark" || normalized === "primer-dark") {
+    return "github-dark";
+  }
+  if (normalized === "print-mono" || normalized === "print" || normalized === "mono" || normalized === "grayscale" || normalized === "bw") {
+    return "print-mono";
+  }
+  if (normalized === "host") return "host";
+  return "flexoki";
+}
+function formatDeclBlock(vars) {
+  return Object.entries(vars).map(([k, v]) => `  ${k}: ${v};`).join("\n");
+}
+function formatSeriesDeclBlock(vars, indent = "    ") {
+  return Array.from({ length: 8 }, (_, idx) => {
+    const key = `--pele-series-${idx + 1}`;
+    return `${indent}${key}: ${vars[key]};`;
+  }).join("\n");
+}
+function buildPrintMonoDashCss(selector) {
+  return [
+    `${selector} .pele-series:nth-of-type(2) path,`,
+    `${selector} .pele-line:nth-of-type(2) path { stroke-dasharray: 6 3; }`,
+    `${selector} .pele-series:nth-of-type(3) path,`,
+    `${selector} .pele-line:nth-of-type(3) path { stroke-dasharray: 2 3; }`,
+    `${selector} .pele-series:nth-of-type(4) path,`,
+    `${selector} .pele-line:nth-of-type(4) path { stroke-dasharray: 8 3 2 3; }`,
+    `${selector} .pele-edge:nth-of-type(2n) path:not(.pele-marker) { stroke-dasharray: 6 3; }`
+  ].join("\n");
+}
+function buildAutoThemeCss(selector, lightVars, darkVars) {
+  return [
+    `${selector} {
+${formatDeclBlock(lightVars)}
+}`,
+    `@media (prefers-color-scheme: dark) {
+  ${selector}:not([data-resolved-theme="light"]) {
+${formatDeclBlock(darkVars)}
+  }
+}`,
+    `:root.dark ${selector}:not([data-resolved-theme="light"]),
+${selector}[data-resolved-theme="dark"] {
+${formatDeclBlock(darkVars)}
+}`,
+    `:root.light ${selector}:not([data-resolved-theme="dark"]),
+${selector}[data-resolved-theme="light"] {
+${formatDeclBlock(lightVars)}
+}`
+  ].join("\n");
+}
+function buildThemeCss(selector, mode = "flexoki") {
+  if (mode === "flexoki-light") {
+    return `${selector} {
+${formatDeclBlock(FLEXOKI_LIGHT)}
+}`;
+  }
+  if (mode === "flexoki-dark") {
+    return `${selector} {
+${formatDeclBlock(FLEXOKI_DARK)}
+}`;
+  }
+  if (mode === "gov-light") {
+    return `${selector} {
+${formatDeclBlock(GOV_LIGHT)}
+}`;
+  }
+  if (mode === "gov-dark") {
+    return `${selector} {
+${formatDeclBlock(GOV_DARK)}
+}`;
+  }
+  if (mode === "gov") {
+    return buildAutoThemeCss(selector, GOV_LIGHT, GOV_DARK);
+  }
+  if (mode === "github-light") {
+    return `${selector} {
+${formatDeclBlock(GITHUB_LIGHT)}
+}`;
+  }
+  if (mode === "github-dark") {
+    return `${selector} {
+${formatDeclBlock(GITHUB_DARK)}
+}`;
+  }
+  if (mode === "github") {
+    return buildAutoThemeCss(selector, GITHUB_LIGHT, GITHUB_DARK);
+  }
+  if (mode === "print-mono") {
+    return [
+      `${selector} {
+${formatDeclBlock(PRINT_MONO)}
+}`,
+      buildPrintMonoDashCss(selector)
+    ].join("\n");
+  }
+  if (mode === "host") {
+    return [
+      `${selector} {
+${formatDeclBlock(HOST_BRIDGE_VARS)}
+}`,
+      `@media (prefers-color-scheme: dark) {
+  ${selector} {
+${formatSeriesDeclBlock(FLEXOKI_DARK)}
+  }
+}`
+    ].join("\n");
+  }
+  return buildAutoThemeCss(selector, FLEXOKI_LIGHT, FLEXOKI_DARK);
+}
+function buildInteractiveThemeCss(selector) {
+  const printSelector = `${selector}[data-theme-mode="print-mono"]`;
+  return [
+    `${selector} {
+  color-scheme: light dark;
+${formatDeclBlock(FLEXOKI_LIGHT)}
+}`,
+    `@media (prefers-color-scheme: dark) {
+  ${selector}:not([data-theme-mode]):not([data-resolved-theme="light"]),
+  ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="light"]) {
+${formatDeclBlock(FLEXOKI_DARK)}
+  }
+}`,
+    `:root.dark ${selector}:not([data-theme-mode]):not([data-resolved-theme="light"]),
+:root.dark ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="light"]),
+${selector}[data-theme-mode="flexoki"][data-resolved-theme="dark"] {
+${formatDeclBlock(FLEXOKI_DARK)}
+}`,
+    `:root.light ${selector}:not([data-theme-mode]):not([data-resolved-theme="dark"]),
+:root.light ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="dark"]),
+${selector}[data-theme-mode="flexoki"][data-resolved-theme="light"] {
+${formatDeclBlock(FLEXOKI_LIGHT)}
+}`,
+    `${selector}[data-theme-mode="flexoki-light"] {
+  color-scheme: light;
+${formatDeclBlock(FLEXOKI_LIGHT)}
+}`,
+    `${selector}[data-theme-mode="flexoki-dark"] {
+  color-scheme: dark;
+${formatDeclBlock(FLEXOKI_DARK)}
+}`,
+    `${selector}[data-theme-mode="gov"] {
+  color-scheme: light dark;
+${formatDeclBlock(GOV_LIGHT)}
+}`,
+    `@media (prefers-color-scheme: dark) {
+  ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="light"]) {
+${formatDeclBlock(GOV_DARK)}
+  }
+}`,
+    `:root.dark ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="light"]),
+${selector}[data-theme-mode="gov"][data-resolved-theme="dark"] {
+${formatDeclBlock(GOV_DARK)}
+}`,
+    `:root.light ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="dark"]),
+${selector}[data-theme-mode="gov"][data-resolved-theme="light"] {
+${formatDeclBlock(GOV_LIGHT)}
+}`,
+    `${selector}[data-theme-mode="gov-light"] {
+  color-scheme: light;
+${formatDeclBlock(GOV_LIGHT)}
+}`,
+    `${selector}[data-theme-mode="gov-dark"] {
+  color-scheme: dark;
+${formatDeclBlock(GOV_DARK)}
+}`,
+    `${selector}[data-theme-mode="github"] {
+  color-scheme: light dark;
+${formatDeclBlock(GITHUB_LIGHT)}
+}`,
+    `@media (prefers-color-scheme: dark) {
+  ${selector}[data-theme-mode="github"]:not([data-resolved-theme="light"]) {
+${formatDeclBlock(GITHUB_DARK)}
+  }
+}`,
+    `:root.dark ${selector}[data-theme-mode="github"]:not([data-resolved-theme="light"]),
+${selector}[data-theme-mode="github"][data-resolved-theme="dark"] {
+${formatDeclBlock(GITHUB_DARK)}
+}`,
+    `:root.light ${selector}[data-theme-mode="github"]:not([data-resolved-theme="dark"]),
+${selector}[data-theme-mode="github"][data-resolved-theme="light"] {
+${formatDeclBlock(GITHUB_LIGHT)}
+}`,
+    `${selector}[data-theme-mode="github-light"] {
+  color-scheme: light;
+${formatDeclBlock(GITHUB_LIGHT)}
+}`,
+    `${selector}[data-theme-mode="github-dark"] {
+  color-scheme: dark;
+${formatDeclBlock(GITHUB_DARK)}
+}`,
+    `${printSelector} {
+  color-scheme: light;
+${formatDeclBlock(PRINT_MONO)}
+}`,
+    buildPrintMonoDashCss(printSelector),
+    `${selector}[data-theme-mode="host"] {
+  color-scheme: light dark;
+${formatDeclBlock(HOST_BRIDGE_VARS)}
+}`,
+    `@media (prefers-color-scheme: dark) {
+  ${selector}[data-theme-mode="host"]:not([data-resolved-theme="light"]) {
+${formatSeriesDeclBlock(FLEXOKI_DARK)}
+  }
+}`,
+    `:root.dark ${selector}[data-theme-mode="host"]:not([data-resolved-theme="light"]),
+${selector}[data-theme-mode="host"][data-resolved-theme="dark"] {
+${formatSeriesDeclBlock(FLEXOKI_DARK, "  ")}
+}`
+  ].join("\n");
+}
+function injectStandaloneSvgTheme(svg, mode = "flexoki") {
+  const css = [
+    buildThemeCss("svg.pele", mode),
+    "svg.pele { background-color: var(--pele-bg); border-radius: 8px; }"
+  ].join("\n");
+  const styleTag = `<style>${css}</style>`;
+  const openTagEnd = svg.indexOf(">");
+  if (openTagEnd === -1) return svg;
+  return `${svg.slice(0, openTagEnd + 1)}${styleTag}${svg.slice(openTagEnd + 1)}`;
+}
+
 // src/core/renderer.ts
 var ANTIGRAVITY_NATIVE_TYPES = /* @__PURE__ */ new Set([
   "flowchart",
@@ -22848,21 +22431,21 @@ function collectTargetFiles(inputs) {
   const files = [];
   const seen = /* @__PURE__ */ new Set();
   function addFile(filePath) {
-    const abs = import_node_path3.default.resolve(filePath);
+    const abs = import_node_path2.default.resolve(filePath);
     if (seen.has(abs)) return;
     seen.add(abs);
     files.push(abs);
   }
   function walkDir(dir) {
-    const entries = import_node_fs3.default.readdirSync(dir, { withFileTypes: true });
+    const entries = import_node_fs2.default.readdirSync(dir, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (entry.name.startsWith(".") && entry.name !== ".agents") continue;
-      const full = import_node_path3.default.join(dir, entry.name);
+      const full = import_node_path2.default.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!SKIP_DIRS.has(entry.name)) walkDir(full);
       } else if (entry.isFile()) {
-        const ext = import_node_path3.default.extname(entry.name).toLowerCase();
+        const ext = import_node_path2.default.extname(entry.name).toLowerCase();
         if (ext === ".md" || ext === ".markdown" || ext === ".mmd" || ext === ".mermaid") {
           addFile(full);
         }
@@ -22870,11 +22453,11 @@ function collectTargetFiles(inputs) {
     }
   }
   for (const raw of inputs) {
-    const abs = import_node_path3.default.resolve(raw);
-    if (!import_node_fs3.default.existsSync(abs)) {
+    const abs = import_node_path2.default.resolve(raw);
+    if (!import_node_fs2.default.existsSync(abs)) {
       throw new Error(`Path not found: ${raw}`);
     }
-    const stat = import_node_fs3.default.statSync(abs);
+    const stat = import_node_fs2.default.statSync(abs);
     if (stat.isDirectory()) {
       walkDir(abs);
     } else if (stat.isFile()) {
@@ -22888,8 +22471,8 @@ function checkDiagramPaths(inputs, options = {}) {
   const diagnostics = [];
   let blocksChecked = 0;
   for (const filePath of files) {
-    const raw = import_node_fs3.default.readFileSync(filePath, "utf8");
-    const ext = import_node_path3.default.extname(filePath).toLowerCase();
+    const raw = import_node_fs2.default.readFileSync(filePath, "utf8");
+    const ext = import_node_path2.default.extname(filePath).toLowerCase();
     if (ext === ".mmd" || ext === ".mermaid") {
       blocksChecked += 1;
       const res = validateDiagram(raw, {
@@ -22924,15 +22507,141 @@ function checkDiagramPaths(inputs, options = {}) {
   };
 }
 
+// src/core/platform.ts
+var import_node_fs3 = __toESM(require("node:fs"), 1);
+var import_node_os = __toESM(require("node:os"), 1);
+var import_node_path3 = __toESM(require("node:path"), 1);
+var import_node_url = require("node:url");
+var CONV_ID_RE = /^[0-9a-fA-F_-]{6,64}$/;
+function fromFileUri(uriOrPath) {
+  if (uriOrPath.startsWith("file://")) {
+    return (0, import_node_url.fileURLToPath)(uriOrPath);
+  }
+  return import_node_path3.default.resolve(uriOrPath);
+}
+function isValidConversationId(convId) {
+  return typeof convId === "string" && CONV_ID_RE.test(convId.trim());
+}
+function resolveAppDataDir(convId) {
+  const fromEnv = process.env.ANTIGRAVITY_APP_DATA_DIR?.trim();
+  if (fromEnv) return fromEnv;
+  const geminiRoot = import_node_path3.default.join(import_node_os.default.homedir(), ".gemini");
+  const candidate = import_node_path3.default.join(geminiRoot, "antigravity");
+  if (convId && isValidConversationId(convId)) {
+    const brainPath = import_node_path3.default.join(candidate, "brain", convId.trim());
+    if (import_node_fs3.default.existsSync(brainPath)) return candidate;
+  }
+  return candidate;
+}
+function resolveBrainDir(convId) {
+  if (!isValidConversationId(convId)) {
+    throw new Error(`Invalid conversationId: ${String(convId)}`);
+  }
+  return import_node_path3.default.join(resolveAppDataDir(convId), "brain", convId.trim());
+}
+function resolvePluginDataDir() {
+  const fromEnv = process.env.PLUGIN_DATA?.trim();
+  if (fromEnv) return import_node_path3.default.resolve(fromEnv);
+  return import_node_path3.default.join(resolveAppDataDir(), "plugin_data", "pele-diagrams");
+}
+function resolveLegacySidecarFocusPath() {
+  return import_node_path3.default.join(
+    resolveAppDataDir(),
+    "sidecar_data",
+    "antigravity-pele",
+    "pele_studio",
+    "focus.json"
+  );
+}
+function getPreferencesPath() {
+  return import_node_path3.default.join(resolvePluginDataDir(), "preferences.json");
+}
+function getStudioIndexPath() {
+  return import_node_path3.default.join(resolvePluginDataDir(), "studio-index.json");
+}
+function getDraftsDir() {
+  return import_node_path3.default.join(resolvePluginDataDir(), "drafts");
+}
+function getBlobsDir() {
+  return import_node_path3.default.join(resolvePluginDataDir(), "blobs");
+}
+function realpathOrNearestParent(targetPath) {
+  const abs = import_node_path3.default.resolve(targetPath);
+  try {
+    return import_node_fs3.default.realpathSync(abs);
+  } catch {
+    const parent = import_node_path3.default.dirname(abs);
+    if (parent === abs) return abs;
+    return import_node_path3.default.join(realpathOrNearestParent(parent), import_node_path3.default.basename(abs));
+  }
+}
+function isPathInsideAllowedRoots(candidatePath, allowedRoots) {
+  if (!candidatePath || allowedRoots.length === 0) return false;
+  const resolvedTarget = realpathOrNearestParent(candidatePath);
+  for (const root of allowedRoots) {
+    if (!root) continue;
+    let resolvedRoot;
+    try {
+      resolvedRoot = import_node_fs3.default.realpathSync(import_node_path3.default.resolve(root));
+    } catch {
+      resolvedRoot = import_node_path3.default.resolve(root);
+    }
+    const rel = import_node_path3.default.relative(resolvedRoot, resolvedTarget);
+    if (rel === "" || !rel.startsWith("..") && !import_node_path3.default.isAbsolute(rel)) {
+      return true;
+    }
+  }
+  return false;
+}
+function slugify(text) {
+  const cleaned = text.trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+  return cleaned || "diagram";
+}
+
 // src/core/studio-store.ts
 var import_node_fs4 = __toESM(require("node:fs"), 1);
 var import_node_path4 = __toESM(require("node:path"), 1);
+var DRAFT_KEY_HEX_RE = /^[0-9a-f]{16}$/;
+var BLOB_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 var MAX_STUDIO_INDEX_ITEMS = 100;
 var DEFAULT_BLOB_LIMITS = {
   maxFiles: 50,
   maxTotalBytes: 100 * 1024 * 1024,
   maxAgeMs: 7 * 24 * 60 * 60 * 1e3
 };
+function defaultPreferences() {
+  return {
+    schemaVersion: 1,
+    theme: "flexoki",
+    heightMode: "auto",
+    maxHeight: 1e4,
+    pngScale: 2,
+    inspectorEnabled: true,
+    sidebarCollapsed: false,
+    updatedAt: (/* @__PURE__ */ new Date(0)).toISOString()
+  };
+}
+function normalizePreferences(raw, fallback) {
+  const heightMode = raw.heightMode === "compact" || raw.heightMode === "fixed" || raw.heightMode === "auto" ? raw.heightMode : fallback.heightMode;
+  const maxHeightRaw = typeof raw.maxHeight === "number" && Number.isFinite(raw.maxHeight) ? raw.maxHeight : fallback.maxHeight;
+  const maxHeight = Math.min(1e4, Math.max(200, Math.round(maxHeightRaw)));
+  const pngScale = raw.pngScale === 1 || raw.pngScale === 2 || raw.pngScale === 3 ? raw.pngScale : fallback.pngScale;
+  const fixedHeight = typeof raw.fixedHeight === "number" && Number.isFinite(raw.fixedHeight) ? Math.min(1e4, Math.max(120, Math.round(raw.fixedHeight))) : raw.fixedHeight === void 0 ? fallback.fixedHeight : void 0;
+  const result = {
+    schemaVersion: 1,
+    theme: raw.theme !== void 0 ? normalizeThemeMode(raw.theme) : fallback.theme,
+    heightMode,
+    maxHeight,
+    pngScale,
+    inspectorEnabled: typeof raw.inspectorEnabled === "boolean" ? raw.inspectorEnabled : fallback.inspectorEnabled,
+    sidebarCollapsed: typeof raw.sidebarCollapsed === "boolean" ? raw.sidebarCollapsed : fallback.sidebarCollapsed,
+    updatedAt: typeof raw.updatedAt === "string" && raw.updatedAt ? raw.updatedAt : fallback.updatedAt
+  };
+  if (fixedHeight !== void 0) {
+    result.fixedHeight = fixedHeight;
+  }
+  return result;
+}
 function isValidStudioItem(value) {
   if (!value || typeof value !== "object") return false;
   const item = value;
@@ -22945,10 +22654,34 @@ function normalizeStudioItem(item) {
     updatedAt: typeof item.updatedAt === "string" && item.updatedAt.length > 0 ? item.updatedAt : (/* @__PURE__ */ new Date()).toISOString()
   };
 }
+function resolveSafeChildPath(dir, filename) {
+  const baseDir = import_node_path4.default.resolve(dir);
+  const targetPath = import_node_path4.default.resolve(baseDir, filename);
+  const rel = import_node_path4.default.relative(baseDir, targetPath);
+  if (!rel || rel.startsWith("..") || import_node_path4.default.isAbsolute(rel)) {
+    throw new Error(`Resolved path escapes storage directory: ${filename}`);
+  }
+  return targetPath;
+}
+function assertValidDraftKey(draftKey) {
+  if (typeof draftKey !== "string" || !DRAFT_KEY_HEX_RE.test(draftKey)) {
+    throw new Error(`Invalid draft key (expected 16 lowercase hex chars): ${String(draftKey)}`);
+  }
+  return draftKey;
+}
+function assertValidBlobId(itemId) {
+  if (typeof itemId !== "string" || !BLOB_ID_RE.test(itemId)) {
+    throw new Error(`Invalid blob itemId (expected ${BLOB_ID_RE.source}): ${String(itemId)}`);
+  }
+  return itemId;
+}
 function getConversationStorePath(convId) {
   if (!isValidConversationId(convId)) return null;
   const brainDir = resolveBrainDir(convId);
   return import_node_path4.default.join(brainDir, "scratch", "pele_studio", "items.json");
+}
+function getGlobalFocusPath() {
+  return getStudioIndexPath();
 }
 function readStudioStore(storePath) {
   if (!storePath) return { items: [] };
@@ -23075,13 +22808,646 @@ function upsertStudioItem(convId, item, focus = true) {
   writeFileAtomic(indexPath, JSON.stringify(nextIndex, null, 2));
   return fullItem;
 }
+function readPreferences(prefsPath = getPreferencesPath()) {
+  const defaults = defaultPreferences();
+  try {
+    if (!import_node_fs4.default.existsSync(prefsPath)) return defaults;
+    const parsed = JSON.parse(import_node_fs4.default.readFileSync(prefsPath, "utf8"));
+    if (!parsed || typeof parsed !== "object") return defaults;
+    return normalizePreferences(parsed, defaults);
+  } catch {
+    return defaults;
+  }
+}
+function writePreferences(patch, prefsPath = getPreferencesPath()) {
+  const current = readPreferences(prefsPath);
+  const next = normalizePreferences(
+    {
+      ...patch,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    },
+    current
+  );
+  writeFileAtomic(prefsPath, JSON.stringify(next, null, 2));
+  return next;
+}
+function saveDraft(draftKey, code, draftsDir = getDraftsDir()) {
+  const key = assertValidDraftKey(draftKey);
+  const mmdPath = resolveSafeChildPath(draftsDir, `${key}.mmd`);
+  const metaPath = resolveSafeChildPath(draftsDir, `${key}.meta.json`);
+  const normalizedCode = code.replace(/\r\n/g, "\n");
+  writeFileAtomic(mmdPath, normalizedCode);
+  writeFileAtomic(
+    metaPath,
+    JSON.stringify(
+      {
+        draftKey: key,
+        codeHash: hashCode(normalizedCode),
+        bytes: Buffer.byteLength(normalizedCode, "utf8"),
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      },
+      null,
+      2
+    )
+  );
+  return mmdPath;
+}
+function readDraft(draftKey, draftsDir = getDraftsDir()) {
+  const key = assertValidDraftKey(draftKey);
+  const mmdPath = resolveSafeChildPath(draftsDir, `${key}.mmd`);
+  try {
+    if (!import_node_fs4.default.existsSync(mmdPath)) return null;
+    return import_node_fs4.default.readFileSync(mmdPath, "utf8");
+  } catch {
+    return null;
+  }
+}
+function listDraftHashes(draftsDir = getDraftsDir()) {
+  try {
+    if (!import_node_fs4.default.existsSync(draftsDir)) return [];
+    return import_node_fs4.default.readdirSync(draftsDir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".mmd")).map((entry) => entry.name.slice(0, -4)).filter((stem) => DRAFT_KEY_HEX_RE.test(stem)).sort();
+  } catch {
+    return [];
+  }
+}
+function deleteDraft(draftKey, draftsDir = getDraftsDir()) {
+  const key = assertValidDraftKey(draftKey);
+  const mmdPath = resolveSafeChildPath(draftsDir, `${key}.mmd`);
+  const metaPath = resolveSafeChildPath(draftsDir, `${key}.meta.json`);
+  let deleted = false;
+  for (const target of [mmdPath, metaPath]) {
+    if (import_node_fs4.default.existsSync(target)) {
+      import_node_fs4.default.rmSync(target, { force: true });
+      deleted = true;
+    }
+  }
+  return deleted;
+}
+function writeBlob(itemId, payload, blobsDir = getBlobsDir()) {
+  const id2 = assertValidBlobId(itemId);
+  const blobPath = resolveSafeChildPath(blobsDir, `${id2}.json`);
+  writeFileAtomic(blobPath, JSON.stringify(payload));
+  return blobPath;
+}
+function readBlob(itemId, blobsDir = getBlobsDir()) {
+  const id2 = assertValidBlobId(itemId);
+  const blobPath = resolveSafeChildPath(blobsDir, `${id2}.json`);
+  try {
+    if (!import_node_fs4.default.existsSync(blobPath)) return null;
+    return JSON.parse(import_node_fs4.default.readFileSync(blobPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function pruneBlobs(blobsDir = getBlobsDir(), limits = {}) {
+  const maxFiles = limits.maxFiles ?? DEFAULT_BLOB_LIMITS.maxFiles;
+  const maxTotalBytes = limits.maxTotalBytes ?? DEFAULT_BLOB_LIMITS.maxTotalBytes;
+  const maxAgeMs = limits.maxAgeMs ?? DEFAULT_BLOB_LIMITS.maxAgeMs;
+  if (!import_node_fs4.default.existsSync(blobsDir)) return 0;
+  const now = Date.now();
+  const entries = [];
+  for (const dirent of import_node_fs4.default.readdirSync(blobsDir, { withFileTypes: true })) {
+    if (!dirent.isFile() || !dirent.name.endsWith(".json")) continue;
+    const filePath = resolveSafeChildPath(blobsDir, dirent.name);
+    try {
+      const stat = import_node_fs4.default.statSync(filePath);
+      entries.push({
+        filePath,
+        name: dirent.name,
+        size: stat.size,
+        mtimeMs: stat.mtimeMs
+      });
+    } catch {
+    }
+  }
+  let removed = 0;
+  const fresh = [];
+  for (const entry of entries) {
+    if (now - entry.mtimeMs > maxAgeMs) {
+      import_node_fs4.default.rmSync(entry.filePath, { force: true });
+      removed += 1;
+    } else {
+      fresh.push(entry);
+    }
+  }
+  fresh.sort((a, b) => b.mtimeMs !== a.mtimeMs ? b.mtimeMs - a.mtimeMs : b.name.localeCompare(a.name));
+  let totalBytes = fresh.reduce((sum, entry) => sum + entry.size, 0);
+  while (fresh.length > 0 && (fresh.length > maxFiles || totalBytes > maxTotalBytes)) {
+    const oldest = fresh.pop();
+    import_node_fs4.default.rmSync(oldest.filePath, { force: true });
+    totalBytes -= oldest.size;
+    removed += 1;
+  }
+  return removed;
+}
 
-// src/mcp/worker.ts
-var STUDIO_PILL = "[Pele Studio](sidecar://antigravity-pele/pele_studio/)";
+// src/preview/studio-ops.ts
+var import_node_crypto2 = __toESM(require("node:crypto"), 1);
+var import_node_fs5 = __toESM(require("node:fs"), 1);
+var import_node_path5 = __toESM(require("node:path"), 1);
+
+// src/core/card.ts
+function normalizeCardHeight(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.min(4e3, Math.max(120, Math.round(value)));
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed || trimmed === "auto") return "auto";
+    if (trimmed === "compact") return "compact";
+    const numeric = Number(trimmed.replace(/px$/i, ""));
+    if (Number.isFinite(numeric) && numeric > 0) {
+      return Math.min(4e3, Math.max(120, Math.round(numeric)));
+    }
+  }
+  return "auto";
+}
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function escapeScriptJson(obj) {
+  return JSON.stringify(obj).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+}
+function getRuntimeScript(override) {
+  if (override) return override;
+  if ('/*! pele-diagrams | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n'.length > 0) {
+    return '/*! pele-diagrams | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n';
+  }
+  return "";
+}
+function buildCardHtml(options) {
+  const theme = normalizeThemeMode(options.theme);
+  const title = options.title?.trim() || "Mermaid Diagram";
+  const slug = slugify(title);
+  const standalone = Boolean(options.standalonePage);
+  const normalizedHeight = normalizeCardHeight(options.height);
+  const effectiveMaxHeight = typeof options.maxHeight === "number" && Number.isFinite(options.maxHeight) ? Math.min(4e3, Math.max(200, Math.round(options.maxHeight))) : standalone ? 2400 : 1400;
+  const estStageWidth = standalone ? 960 : 620;
+  const estWidthScale = Math.min(
+    1,
+    Math.max(0.2, (estStageWidth - 24) / Math.max(1, options.rendered.width))
+  );
+  const estNaturalHeight = Math.ceil(options.rendered.height * estWidthScale + 28);
+  let heightMode;
+  let fixedHeight;
+  let canvasHeight;
+  if (typeof normalizedHeight === "number") {
+    heightMode = "fixed";
+    fixedHeight = normalizedHeight;
+    canvasHeight = normalizedHeight;
+  } else if (normalizedHeight === "compact") {
+    heightMode = "compact";
+    canvasHeight = Math.min(416, Math.max(140, estNaturalHeight));
+  } else {
+    heightMode = "auto";
+    canvasHeight = Math.min(effectiveMaxHeight, Math.max(120, estNaturalHeight));
+  }
+  const metaJson = escapeScriptJson({
+    title,
+    slug,
+    diagramType: options.rendered.type,
+    mermaidType: options.rendered.mermaidType,
+    width: options.rendered.width,
+    height: options.rendered.height,
+    theme,
+    heightMode,
+    ...fixedHeight !== void 0 ? { fixedHeight } : {},
+    maxHeight: effectiveMaxHeight,
+    sourceHash: options.sourceHash ?? ""
+  });
+  const runtimeJs = getRuntimeScript(options.runtimeJsOverride);
+  const themeCss = buildInteractiveThemeCss("#pele-card");
+  const bodyClass = standalone ? "pele-body is-standalone" : "pele-body is-inline";
+  const sel = (val) => theme === val ? " selected" : "";
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>${escapeHtml(title)}</title>
+  <style>
+    ${standalone ? ":root { color-scheme: light dark; }" : ""}
+    ${themeCss}
+    * { box-sizing: border-box; }
+    .pele-body {
+      margin: 0;
+      padding: ${standalone ? "20px" : "4px"};
+      background: ${standalone ? "var(--pele-surface, #f2f0e5)" : "transparent"};
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--pele-fg);
+      -webkit-font-smoothing: antialiased;
+    }
+    ${standalone ? `.pele-body.is-standalone:has(#pele-card[data-theme-mode^="gov"]) {
+      background: #f0f6ff;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="github"]) {
+      background: #f6f8fa;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode="print-mono"]) {
+      background: #f5f5f5;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-resolved-theme="dark"]),
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode="flexoki-dark"]) {
+      background: #1c1b1a;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="gov"][data-resolved-theme="dark"]),
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode="gov-dark"]) {
+      background: #0b1526;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="github"][data-resolved-theme="dark"]),
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode="github-dark"]) {
+      background: #0d1117;
+    }` : ""}
+    .pele-card {
+      ${standalone ? "max-width: 1120px; margin: 0 auto;" : ""}
+      background: var(--pele-bg);
+      color: var(--pele-fg);
+      accent-color: var(--pele-accent);
+      border: 1px solid var(--pele-border);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(16, 15, 15, 0.08);
+    }
+    .pele-card:fullscreen {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      margin: 0;
+      border-radius: 0;
+      border: none;
+    }
+    .pele-card:fullscreen .pele-workspace {
+      flex: 1;
+      min-height: 0;
+      border-radius: 0;
+    }
+    .pele-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 40px;
+      padding: 4px 10px;
+      background: var(--pele-surface);
+      border-bottom: 1px solid var(--pele-border);
+      border-radius: 9px 9px 0 0;
+      flex-wrap: wrap;
+    }
+    .pele-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pele-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--pele-fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+    .pele-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 999px;
+      background: var(--pele-surface-alt);
+      color: var(--pele-accent);
+      border: 1px solid var(--pele-border);
+      white-space: nowrap;
+    }
+    .pele-card[data-resolved-theme="dark"] .pele-badge {
+      color: var(--pele-series-1, var(--pele-accent));
+    }
+    .pele-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+    }
+    [role="toolbar"] {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    [role="group"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    [role="separator"] {
+      width: 1px;
+      height: 16px;
+      background: var(--pele-border);
+      margin: 0 2px;
+    }
+    .pele-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 26px;
+      min-block-size: 26px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--pele-fg);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    @media (hover: hover) {
+      .pele-btn:hover {
+        background: var(--pele-surface-alt);
+        border-color: var(--pele-border);
+      }
+    }
+    .pele-btn:focus-visible {
+      outline: 2px solid var(--pele-accent);
+      outline-offset: 1px;
+    }
+    .pele-btn[aria-pressed="true"] {
+      background: var(--pele-accent);
+      color: var(--pele-fg-on-dark);
+      border-color: var(--pele-accent);
+    }
+    .pele-btn[data-copied] {
+      color: var(--pele-series-3, #66800b);
+      border-color: var(--pele-series-3, #66800b);
+    }
+    .pele-btn[data-failed] {
+      color: var(--pele-critical, #af3029);
+      border-color: var(--pele-critical, #af3029);
+    }
+    .pele-select {
+      min-block-size: 26px;
+      padding: 2px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--pele-fg);
+      background: var(--pele-bg);
+      border: 1px solid var(--pele-border);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    @media (hover: hover) {
+      .pele-select:hover {
+        background: var(--pele-surface-alt);
+      }
+    }
+    .pele-select:focus-visible {
+      outline: 2px solid var(--pele-accent);
+      outline-offset: 1px;
+    }
+    .tip {
+      font-size: 12px;
+      color: var(--pele-muted);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .tip:not(:empty) {
+      opacity: 1;
+    }
+    .pele-workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: 120px;
+      height: ${canvasHeight}px;
+      border-radius: 0 0 9px 9px;
+      overflow: hidden;
+      background: var(--pele-bg);
+    }
+    .pele-card[data-view-mode="split"] .pele-workspace {
+      grid-template-columns: 1.35fr 1fr;
+    }
+    .pele-card[data-view-mode="diagram"] .pele-code-pane {
+      display: none;
+    }
+    .pele-card[data-view-mode="code"] .pele-stage {
+      display: none;
+    }
+    .pele-stage {
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      background: var(--pele-bg);
+    }
+    .pele-stage.is-dragging {
+      cursor: grabbing;
+    }
+    .pele-pan-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .pele-pan-layer svg.pele {
+      display: block;
+      max-width: none !important;
+      height: auto;
+    }
+    .pele-code-pane {
+      margin: 0;
+      padding: 12px 14px;
+      overflow: auto;
+      background: var(--pele-surface);
+      border-left: 1px solid var(--pele-border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--pele-fg);
+      white-space: pre;
+    }
+    .pele-card[data-view-mode="code"] .pele-code-pane {
+      border-left: none;
+    }
+  </style>
+</head>
+<body class="${bodyClass}">
+  <div id="pele-card" class="pele-card" data-view-mode="diagram" data-theme-mode="${theme}">
+    <header class="pele-header">
+      <div class="pele-title-wrap">
+        <span class="pele-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
+        <span class="pele-badge">${escapeHtml(options.rendered.type)}</span>
+      </div>
+      <div class="pele-controls">
+        <div id="pele-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Diagram controls">
+          <div role="group" aria-label="View mode">
+            <button type="button" class="pele-btn" data-view="diagram" aria-pressed="true">\u89C6\u56FE</button>
+            <button type="button" class="pele-btn" data-view="code" aria-pressed="false">\u6E90\u7801</button>
+            <button type="button" class="pele-btn" data-view="split" aria-pressed="false">\u5206\u680F</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Theme">
+            <select id="pele-theme-select" class="pele-select" aria-label="\u914D\u8272\u98CE\u683C" title="\u5207\u6362\u914D\u8272\u98CE\u683C">
+              <optgroup label="\u9ED8\u8BA4\u6696\u58A8 (Flexoki)">
+                <option value="flexoki"${sel("flexoki")}>\u9ED8\u8BA4\u6696\u58A8 (\u81EA\u52A8)</option>
+                <option value="flexoki-light"${sel("flexoki-light")}>\u9ED8\u8BA4\u6696\u58A8 (\u6D45\u8272)</option>
+                <option value="flexoki-dark"${sel("flexoki-dark")}>\u9ED8\u8BA4\u6696\u58A8 (\u6DF1\u8272)</option>
+              </optgroup>
+              <optgroup label="\u653F\u52A1\u6E05\u723D (Gov)">
+                <option value="gov-light"${sel("gov-light")}>\u653F\u52A1\u6E05\u723D (\u6D45\u8272)</option>
+                <option value="gov"${sel("gov")}>\u653F\u52A1\u6E05\u723D (\u81EA\u52A8)</option>
+                <option value="gov-dark"${sel("gov-dark")}>\u653F\u52A1\u6E05\u723D (\u6DF1\u8272)</option>
+              </optgroup>
+              <optgroup label="GitHub Primer">
+                <option value="github"${sel("github")}>GitHub Primer (\u81EA\u52A8)</option>
+                <option value="github-light"${sel("github-light")}>GitHub Primer (\u6D45\u8272)</option>
+                <option value="github-dark"${sel("github-dark")}>GitHub Primer (\u6DF1\u8272)</option>
+              </optgroup>
+              <option value="print-mono"${sel("print-mono")}>\u5355\u8272\u51FA\u7248 (Print Mono)</option>
+              <option value="host"${sel("host")}>\u8DDF\u968F\u5BBF\u4E3B (Host)</option>
+            </select>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Zoom">
+            <button type="button" id="pele-zoom-out" class="pele-btn" aria-label="Zoom out" title="Zoom out">-</button>
+            <button type="button" id="pele-zoom-reset" class="pele-btn" title="Reset zoom"><span id="pele-zoom-label">100%</span></button>
+            <button type="button" id="pele-zoom-in" class="pele-btn" aria-label="Zoom in" title="Zoom in">+</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Height mode">
+            <button type="button" id="pele-height-toggle" class="pele-btn" aria-pressed="${heightMode === "auto" ? "true" : "false"}" title="Toggle adaptive height">\u81EA\u9002\u5E94</button>
+            <button type="button" id="pele-fullscreen-toggle" class="pele-btn" aria-pressed="false" title="Toggle fullscreen view">\u5168\u5C4F</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Export and copy">
+            <button type="button" class="pele-btn copy-button" command="--copy" commandfor="pele-source-code" title="Copy Mermaid source">\u590D\u5236</button>
+            <button type="button" id="pele-export-svg" class="pele-btn" title="Download SVG">SVG</button>
+            <button type="button" id="pele-export-png" class="pele-btn" title="Download 2x PNG">PNG</button>
+          </div>
+        </div>
+        <span id="pele-status" class="tip" role="status"></span>
+      </div>
+    </header>
+    <div id="pele-workspace" class="pele-workspace">
+      <div id="pele-stage" class="pele-stage">
+        <div id="pele-pan-layer" class="pele-pan-layer">${options.rendered.svg}</div>
+      </div>
+      <pre class="pele-code-pane"><code id="pele-source-code">${escapeHtml(options.code)}</code></pre>
+    </div>
+  </div>
+  <script type="application/json" id="pele-card-meta">${metaJson}</script>
+  <script>${runtimeJs}</script>
+</body>
+</html>`;
+}
+
+// src/core/upgrader.ts
+function parseCardHtml(html, fallbackTitle = "Mermaid Diagram") {
+  if (!html.includes('id="pele-card-meta"') || !html.includes('id="pele-source-code"')) {
+    return null;
+  }
+  const metaMatch = /<script\s+type="application\/json"\s+id="pele-card-meta">([\s\S]*?)<\/script>/i.exec(html);
+  const codeMatch = /<code\s+id="pele-source-code">([\s\S]*?)<\/code>/i.exec(html);
+  if (!metaMatch || !codeMatch) return null;
+  try {
+    const meta = JSON.parse(metaMatch[1]);
+    const decodedCode = codeMatch[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\r\n/g, "\n");
+    const height = meta.heightMode === "fixed" && typeof meta.fixedHeight === "number" ? normalizeCardHeight(meta.fixedHeight) : meta.heightMode === "compact" ? "compact" : "auto";
+    return {
+      title: meta.title?.trim() || fallbackTitle,
+      code: decodedCode,
+      theme: normalizeThemeMode(meta.theme),
+      standalonePage: /<body[^>]*\bis-standalone\b/i.test(html),
+      height,
+      heightMode: meta.heightMode,
+      fixedHeight: meta.fixedHeight,
+      maxHeight: typeof meta.maxHeight === "number" && Number.isFinite(meta.maxHeight) ? meta.maxHeight : void 0,
+      sourceHash: meta.sourceHash || hashCode(decodedCode),
+      diagramType: meta.diagramType
+    };
+  } catch {
+    return null;
+  }
+}
+
+// src/mcp/schemas.ts
+var UI_CARD_URI = "ui://pele/card.html";
+var UI_STUDIO_URI = "ui://pele/studio.html";
+var UI_FILE_VIEWER_URI = "ui://pele/file-viewer.html";
+var MCP_APP_MIME_TYPE = "text/html;profile=mcp-app";
+var MCP_APPS_SCHEMA_VERSION = 1;
+var MAX_INLINE_RESULT_BYTES = 800 * 1024;
+var MAX_UI_RESOURCE_BYTES = 10 * 1024 * 1024;
+var MCP_INLINE_MAX_HEIGHT = 1e4;
+var APP_INTERNAL_DESC_PREFIX = "[App-Internal RPC \u2014 do not call directly from model]";
+var UI_RESOURCE_FILES = {
+  [UI_CARD_URI]: "card.html",
+  [UI_STUDIO_URI]: "studio.html",
+  [UI_FILE_VIEWER_URI]: "file-viewer.html"
+};
+var THEME_MODES = [
+  "flexoki",
+  "flexoki-light",
+  "flexoki-dark",
+  "gov",
+  "gov-light",
+  "gov-dark",
+  "github",
+  "github-light",
+  "github-dark",
+  "print-mono",
+  "host"
+];
+var LEGACY_TOOL_ALIASES = {
+  pele_open_in_studio: "pele_open_studio"
+};
+var RESOURCES = [
+  {
+    uri: UI_CARD_URI,
+    name: "Pele Inline Card",
+    description: "Zero-engine inline interactive diagram card (unclipped up to 10,000px height).",
+    mimeType: MCP_APP_MIME_TYPE,
+    _meta: {
+      ui: { prefersBorder: false },
+      "com.google.antigravity/ui": { scrollable: false }
+    }
+  },
+  {
+    uri: UI_STUDIO_URI,
+    name: "Pele Studio",
+    description: "Full interactive Mermaid 12.1 & Pele extended diagram workbench.",
+    mimeType: MCP_APP_MIME_TYPE,
+    _meta: {
+      ui: { prefersBorder: false }
+    }
+  },
+  {
+    uri: UI_FILE_VIEWER_URI,
+    name: "Pele Diagram Editor",
+    description: "Native .mmd and .mermaid file viewer and editor.",
+    mimeType: MCP_APP_MIME_TYPE,
+    _meta: {
+      ui: { prefersBorder: false }
+    }
+  }
+];
 var TOOLS = [
   {
     name: "pele_render_card",
-    description: "Render any of the 33 Mermaid 12.1 & Pele extended diagram types into a persistent-header Flexoki HTML card artifact and return an inline <agent-embed> tag.",
+    description: "Render any of the 33 Mermaid 12.1 & Pele extended diagram types into an inline interactive MCP App card (`ui://pele/card.html`) with unclipped height up to 10,000px. On non-UI hosts (e.g. CLI), returns a concise text summary.",
     inputSchema: {
       type: "object",
       properties: {
@@ -23093,30 +23459,137 @@ var TOOLS = [
           type: "string",
           description: "Human-readable diagram title shown in the card header."
         },
-        outputPath: {
-          type: "string",
-          description: "Optional absolute target .html artifact path. Defaults to the active conversation artifact directory."
-        },
         theme: {
           type: "string",
-          enum: ["flexoki", "flexoki-light", "flexoki-dark", "gov", "gov-light", "gov-dark", "host"],
-          description: 'Color palette preset (default: flexoki). Also supports Government Clean crisp palettes ("gov-light", "gov", "gov-dark"), plus an interactive theme selector right in the card toolbar.'
+          enum: [...THEME_MODES],
+          description: 'Color palette preset (5 families, 11 modes; default: "host" in MCP App hosts, "flexoki" otherwise).'
         },
         height: {
           type: "string",
-          description: 'Card container height: "auto" (default, adapts to diagram height so portrait/vertical charts use full height), "compact" (<= 416px), or a pixel height string such as "680".'
+          description: 'Card height mode: "auto" (default), "compact" (<= 416px), or a pixel height string such as "680".'
         },
         maxHeight: {
           type: "number",
-          description: 'Maximum stage height in pixels when height is "auto" (default: 1400).'
+          minimum: 200,
+          maximum: MCP_INLINE_MAX_HEIGHT,
+          description: `Maximum inline card height in pixels when height is "auto" (default: ${MCP_INLINE_MAX_HEIGHT}).`
+        },
+        sourceFile: {
+          type: "string",
+          description: "Optional workspace source file path associated with this diagram."
+        },
+        blockIndex: {
+          type: "integer",
+          minimum: 0,
+          description: "Optional zero-based Mermaid fence index within sourceFile."
+        },
+        outputPath: {
+          type: "string",
+          description: "Deprecated legacy option retained for backward compatibility; ignored for inline MCP App rendering."
         }
       },
       required: ["code"]
+    },
+    _meta: {
+      ui: {
+        resourceUri: UI_CARD_URI,
+        visibility: ["model", "app"]
+      }
+    }
+  },
+  {
+    name: "pele_open_studio",
+    description: "Open Pele Studio (`ui://pele/studio.html`) in the side pane or global view, optionally focused on a Markdown/Mermaid file block, draft key, or raw source snippet. All parameters are optional so manual launches pass {}.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: {
+          type: "string",
+          description: "Optional path to an existing .md, .mmd, or .mermaid file to focus."
+        },
+        blockIndex: {
+          type: "integer",
+          minimum: 0,
+          description: "Optional zero-based Mermaid fence index within filePath."
+        },
+        code: {
+          type: "string",
+          description: "Optional Mermaid draft source when opening without a file."
+        },
+        title: {
+          type: "string",
+          description: "Optional display title for the focused item."
+        },
+        theme: {
+          type: "string",
+          enum: [...THEME_MODES],
+          description: "Optional initial color palette preset."
+        },
+        itemId: {
+          type: "string",
+          description: "Optional stored item or blob identifier to focus."
+        },
+        draftKey: {
+          type: "string",
+          description: "Optional draft key (raw string or 16-char lowercase hex) to restore."
+        }
+      }
+    },
+    _meta: {
+      ui: {
+        resourceUri: UI_STUDIO_URI,
+        visibility: ["model", "app"]
+      },
+      "com.google.antigravity/ui": {
+        entrypoints: [
+          {
+            type: "aux_pane",
+            title: "Pele Studio",
+            hideFloatingComposer: true
+          },
+          {
+            type: "global",
+            title: "Pele Studio"
+          }
+        ]
+      }
+    }
+  },
+  {
+    name: "pele_file_viewer",
+    description: "Open a standalone .mmd or .mermaid file inside the Pele Diagram Editor (`ui://pele/file-viewer.html`).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: {
+          type: "object",
+          description: "Optional opaque host file descriptor supplied by file entrypoints.",
+          properties: {
+            name: { type: "string" },
+            resourceUri: { type: "string" },
+            uri: { type: "string" }
+          }
+        }
+      }
+    },
+    _meta: {
+      ui: {
+        resourceUri: UI_FILE_VIEWER_URI
+      },
+      "com.google.antigravity/ui": {
+        entrypoints: [
+          {
+            type: "file",
+            title: "Pele Diagram Editor",
+            extensions: [".mmd", ".mermaid"]
+          }
+        ]
+      }
     }
   },
   {
     name: "pele_render_artifact_svg",
-    description: "Render a Mermaid or Pele extended diagram into a standalone Light/Dark adaptive .svg file (Flexoki or Government Clean) for embedding inside session .md artifacts.",
+    description: "Render a Mermaid or Pele extended diagram into a standalone Light/Dark adaptive .svg file (Flexoki, Government Clean, GitHub Primer, or Print Mono) for embedding inside session .md artifacts.",
     inputSchema: {
       type: "object",
       properties: {
@@ -23134,8 +23607,8 @@ var TOOLS = [
         },
         theme: {
           type: "string",
-          enum: ["flexoki", "flexoki-light", "flexoki-dark", "gov", "gov-light", "gov-dark", "host"],
-          description: 'Color palette preset (default: flexoki). Also supports Government Clean palettes ("gov", "gov-light", "gov-dark").'
+          enum: [...THEME_MODES],
+          description: "Color palette preset (default: flexoki)."
         }
       },
       required: ["code"]
@@ -23143,7 +23616,7 @@ var TOOLS = [
   },
   {
     name: "pele_check_markdown",
-    description: "Validate all Mermaid fenced blocks in one or more .md / .mmd files or directories with exact file line/column diagnostics.",
+    description: "Validate all Mermaid fenced blocks in one or more .md / .mmd / .mermaid files or directories with exact file line/column diagnostics.",
     inputSchema: {
       type: "object",
       properties: {
@@ -23161,27 +23634,1174 @@ var TOOLS = [
     }
   },
   {
-    name: "pele_open_in_studio",
-    description: "Load a Markdown/Mermaid file or draft Mermaid source into Pele Studio (sidecar AUX_PANE) and return a clickable sidecar:// pill link.",
+    name: "pele_app_get_state",
+    description: `${APP_INTERNAL_DESC_PREFIX} Return ETag-aware Studio tree state, saved drafts, preferences, and workspace roots.`,
     inputSchema: {
       type: "object",
       properties: {
-        filePath: {
+        conversationId: { type: "string" },
+        workspaceRoots: { type: "array", items: { type: "string" } },
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        clientEtag: { type: "string" },
+        includeDrafts: { type: "boolean" }
+      }
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_get_item",
+    description: `${APP_INTERNAL_DESC_PREFIX} Fetch a diagram item or oversized blob payload by itemId or filePath/blockIndex.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        itemId: { type: "string" },
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        kind: {
           type: "string",
-          description: "Path to an existing .md or .mmd file to focus in Pele Studio."
+          enum: ["blob", "markdown-block", "mmd-file", "card-artifact", "draft"]
         },
-        code: {
+        includeEntityMap: { type: "boolean" },
+        workspaceRoots: { type: "array", items: { type: "string" } },
+        conversationId: { type: "string" }
+      }
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_save_block",
+    description: `${APP_INTERNAL_DESC_PREFIX} Atomically write edited diagram source back to disk using 4-gate safety (root containment, syntax check, 16-char SHA-256 optimistic lock, EOL-preserving atomic rename).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        kind: {
           type: "string",
-          description: "Optional Mermaid draft source when opening without a file."
+          enum: ["markdown-block", "mmd-file", "card-artifact"]
         },
-        title: {
-          type: "string",
-          description: "Optional display title for the focused item."
+        expectedHash: { type: "string" },
+        newCode: { type: "string" },
+        title: { type: "string" },
+        theme: { type: "string", enum: [...THEME_MODES] },
+        workspaceRoots: { type: "array", items: { type: "string" } },
+        conversationId: { type: "string" },
+        clearDraftKey: { type: "string" }
+      },
+      required: ["filePath", "expectedHash", "newCode"]
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_save_draft",
+    description: `${APP_INTERNAL_DESC_PREFIX} Persist or clear an editor draft under PLUGIN_DATA/drafts/ (debounced at 300ms; replaces localStorage).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        draftKey: { type: "string" },
+        code: { type: "string" },
+        title: { type: "string" },
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        baseHash: { type: "string" },
+        theme: { type: "string", enum: [...THEME_MODES] },
+        clear: { type: "boolean" }
+      },
+      required: ["draftKey", "code"]
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_set_pref",
+    description: `${APP_INTERNAL_DESC_PREFIX} Persist user UI preferences under PLUGIN_DATA/preferences.json.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        theme: { type: "string", enum: [...THEME_MODES] },
+        heightMode: { type: "string", enum: ["auto", "compact", "fixed"] },
+        fixedHeight: { type: "number", minimum: 120, maximum: MCP_INLINE_MAX_HEIGHT },
+        maxHeight: { type: "number", minimum: 200, maximum: MCP_INLINE_MAX_HEIGHT },
+        pngScale: { type: "number", enum: [1, 2, 3] },
+        inspectorEnabled: { type: "boolean" },
+        sidebarCollapsed: { type: "boolean" }
+      }
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  }
+];
+
+// src/preview/studio-ops.ts
+var SKIP_DIRS2 = /* @__PURE__ */ new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  ".test-dist",
+  ".next",
+  ".turbo",
+  "coverage"
+]);
+function makeAppError(code, status, error, extra = {}) {
+  return {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: false,
+    code,
+    status,
+    error,
+    ...extra
+  };
+}
+function normalizeDraftKey(rawKey) {
+  const trimmed = rawKey.trim();
+  if (!trimmed) {
+    throw new Error("draftKey must be a non-empty string.");
+  }
+  if (DRAFT_KEY_HEX_RE.test(trimmed)) {
+    return trimmed;
+  }
+  return hashCode(trimmed);
+}
+function resolvePathOrUri(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("file://")) {
+    return fromFileUri(trimmed);
+  }
+  return import_node_path5.default.resolve(trimmed);
+}
+function inferSaveKind(filePath) {
+  const ext = import_node_path5.default.extname(filePath).toLowerCase();
+  if (ext === ".mmd" || ext === ".mermaid") return "mmd-file";
+  if (ext === ".html" || ext === ".htm") return "card-artifact";
+  return "markdown-block";
+}
+function collectAllowedRoots(workspaceRoots, conversationId) {
+  const roots = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (candidate) => {
+    if (!candidate) return;
+    const resolved = import_node_path5.default.resolve(candidate);
+    if (!seen.has(resolved)) {
+      seen.add(resolved);
+      roots.push(resolved);
+    }
+  };
+  for (const root of workspaceRoots) {
+    add(root);
+  }
+  const appData = resolveAppDataDir(conversationId);
+  add(import_node_path5.default.join(appData, "brain"));
+  if (conversationId && isValidConversationId(conversationId)) {
+    add(resolveBrainDir(conversationId));
+  }
+  return roots;
+}
+function readEffectivePreferences(hostSupportsUi = false) {
+  const prefsPath = getPreferencesPath();
+  if (!import_node_fs5.default.existsSync(prefsPath) && hostSupportsUi) {
+    return { ...readPreferences(prefsPath), theme: "host" };
+  }
+  return readPreferences(prefsPath);
+}
+function writeEffectivePreferences(patch, hostSupportsUi = false) {
+  const prefsPath = getPreferencesPath();
+  if (!import_node_fs5.default.existsSync(prefsPath) && hostSupportsUi && patch.theme === void 0) {
+    return writePreferences({ theme: "host", ...patch }, prefsPath);
+  }
+  return writePreferences(patch, prefsPath);
+}
+function walkDiagramFiles(rootPath, maxFiles = 200, maxDepth = 5) {
+  const results = [];
+  if (!rootPath || !import_node_fs5.default.existsSync(rootPath)) return results;
+  const stat = import_node_fs5.default.statSync(rootPath);
+  if (stat.isFile()) {
+    const ext = import_node_path5.default.extname(rootPath).toLowerCase();
+    if (ext === ".md" || ext === ".markdown" || ext === ".mmd" || ext === ".mermaid") {
+      return [import_node_path5.default.resolve(rootPath)];
+    }
+    return results;
+  }
+  function visit(dir, depth) {
+    if (depth > maxDepth || results.length >= maxFiles) return;
+    let entries;
+    try {
+      entries = import_node_fs5.default.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (results.length >= maxFiles) return;
+      if (entry.name.startsWith(".") && entry.name !== ".agents") continue;
+      const full = import_node_path5.default.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS2.has(entry.name)) visit(full, depth + 1);
+      } else if (entry.isFile()) {
+        const ext = import_node_path5.default.extname(entry.name).toLowerCase();
+        if (ext === ".md" || ext === ".markdown" || ext === ".mmd" || ext === ".mermaid") {
+          results.push(full);
         }
       }
     }
   }
-];
+  visit(import_node_path5.default.resolve(rootPath), 0);
+  return results;
+}
+function parseCardArtifact(filePath) {
+  try {
+    const html = import_node_fs5.default.readFileSync(filePath, "utf8");
+    const parsed = parseCardHtml(html, import_node_path5.default.basename(filePath, ".html"));
+    if (!parsed) return null;
+    return {
+      id: `card:${filePath}`,
+      kind: "card-artifact",
+      title: parsed.title,
+      filePath,
+      code: parsed.code,
+      diagramType: parsed.diagramType,
+      sourceHash: parsed.sourceHash,
+      updatedAt: import_node_fs5.default.statSync(filePath).mtime.toISOString(),
+      standalonePage: parsed.standalonePage,
+      heightMode: parsed.heightMode,
+      fixedHeight: parsed.fixedHeight,
+      maxHeight: parsed.maxHeight
+    };
+  } catch {
+    return null;
+  }
+}
+function collectMarkdownItems(filePath, source, displayBase) {
+  const rel = displayBase ? import_node_path5.default.relative(displayBase, filePath) || import_node_path5.default.basename(filePath) : import_node_path5.default.basename(filePath);
+  const ext = import_node_path5.default.extname(filePath).toLowerCase();
+  try {
+    const raw = import_node_fs5.default.readFileSync(filePath, "utf8");
+    if (ext === ".mmd" || ext === ".mermaid") {
+      const normalized = raw.replace(/\r\n/g, "\n");
+      return [
+        {
+          id: `${source}:mmd:${filePath}`,
+          source,
+          kind: "mmd-file",
+          title: import_node_path5.default.basename(filePath),
+          filePath,
+          code: normalized,
+          sourceHash: hashCode(normalized),
+          subtitle: rel,
+          canSave: true
+        }
+      ];
+    }
+    const { blocks } = extractMermaidBlocks(raw);
+    return blocks.map((b) => ({
+      id: `${source}:md:${filePath}#${b.index}`,
+      source,
+      kind: "markdown-block",
+      title: b.title,
+      filePath,
+      blockIndex: b.index,
+      code: b.code,
+      sourceHash: b.blockHash,
+      subtitle: `${rel}:${b.codeStartLine}`,
+      canSave: true
+    }));
+  } catch {
+    return [];
+  }
+}
+function readDraftMeta(draftKey) {
+  const metaPath = import_node_path5.default.join(getDraftsDir(), `${draftKey}.meta.json`);
+  try {
+    if (!import_node_fs5.default.existsSync(metaPath)) return null;
+    const parsed = JSON.parse(import_node_fs5.default.readFileSync(metaPath, "utf8"));
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      draftKey,
+      codeHash: typeof parsed.codeHash === "string" ? parsed.codeHash : void 0,
+      bytes: typeof parsed.bytes === "number" && Number.isFinite(parsed.bytes) ? parsed.bytes : void 0,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : void 0,
+      title: typeof parsed.title === "string" ? parsed.title : void 0,
+      filePath: typeof parsed.filePath === "string" ? parsed.filePath : void 0,
+      blockIndex: typeof parsed.blockIndex === "number" && Number.isInteger(parsed.blockIndex) && parsed.blockIndex >= 0 ? parsed.blockIndex : void 0,
+      baseHash: typeof parsed.baseHash === "string" ? parsed.baseHash : void 0,
+      theme: typeof parsed.theme === "string" ? normalizeThemeMode(parsed.theme) : void 0
+    };
+  } catch {
+    return null;
+  }
+}
+function listDraftSummaries(includeCode = false) {
+  const keys = listDraftHashes();
+  const summaries = [];
+  for (const draftKey of keys) {
+    const code = readDraft(draftKey);
+    if (code === null) continue;
+    const meta = readDraftMeta(draftKey);
+    const bytes = meta?.bytes ?? Buffer.byteLength(code, "utf8");
+    const sourceHash = meta?.codeHash || hashCode(code);
+    const updatedAt = meta?.updatedAt ?? (/* @__PURE__ */ new Date(0)).toISOString();
+    summaries.push({
+      draftKey,
+      ...meta?.filePath ? { filePath: meta.filePath } : {},
+      ...meta?.blockIndex !== void 0 ? { blockIndex: meta.blockIndex } : {},
+      ...meta?.title ? { title: meta.title } : {},
+      ...meta?.baseHash ? { baseHash: meta.baseHash } : {},
+      sourceHash,
+      ...meta?.theme ? { theme: meta.theme } : {},
+      updatedAt,
+      bytes,
+      ...includeCode ? { code } : {}
+    });
+  }
+  summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.draftKey.localeCompare(b.draftKey));
+  return summaries;
+}
+function saveDraftRecord(req) {
+  const draftKey = normalizeDraftKey(req.draftKey);
+  if (req.clear) {
+    const cleared = deleteDraft(draftKey);
+    return {
+      schemaVersion: MCP_APPS_SCHEMA_VERSION,
+      ok: true,
+      draftKey,
+      sourceHash: hashCode(""),
+      savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      bytes: 0,
+      cleared
+    };
+  }
+  const normalizedCode = req.code.replace(/\r\n/g, "\n");
+  saveDraft(draftKey, normalizedCode);
+  const existingMeta = readDraftMeta(draftKey);
+  const savedAt = existingMeta?.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString();
+  const sourceHash = existingMeta?.codeHash ?? hashCode(normalizedCode);
+  const bytes = existingMeta?.bytes ?? Buffer.byteLength(normalizedCode, "utf8");
+  const hasExtraMeta = req.title !== void 0 || req.filePath !== void 0 || req.blockIndex !== void 0 || req.baseHash !== void 0 || req.theme !== void 0;
+  if (hasExtraMeta) {
+    const mergedMeta = {
+      draftKey,
+      codeHash: sourceHash,
+      bytes,
+      updatedAt: savedAt,
+      ...req.title !== void 0 ? { title: req.title } : existingMeta?.title ? { title: existingMeta.title } : {},
+      ...req.filePath !== void 0 ? { filePath: req.filePath } : existingMeta?.filePath ? { filePath: existingMeta.filePath } : {},
+      ...req.blockIndex !== void 0 ? { blockIndex: req.blockIndex } : existingMeta?.blockIndex !== void 0 ? { blockIndex: existingMeta.blockIndex } : {},
+      ...req.baseHash !== void 0 ? { baseHash: req.baseHash } : existingMeta?.baseHash ? { baseHash: existingMeta.baseHash } : {},
+      ...req.theme !== void 0 ? { theme: normalizeThemeMode(req.theme) } : existingMeta?.theme ? { theme: existingMeta.theme } : {}
+    };
+    const metaPath = import_node_path5.default.join(getDraftsDir(), `${draftKey}.meta.json`);
+    writeFileAtomic(metaPath, JSON.stringify(mergedMeta, null, 2));
+  }
+  return {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: true,
+    draftKey,
+    sourceHash,
+    savedAt,
+    bytes,
+    cleared: false
+  };
+}
+function persistOversizedBlob(record) {
+  const blobPath = writeBlob(record.itemId, record);
+  pruneBlobs(void 0, DEFAULT_BLOB_LIMITS);
+  return blobPath;
+}
+function buildWorkspaceStateSnapshot(params) {
+  const items = [];
+  const seenCardPaths = /* @__PURE__ */ new Set();
+  let focusedId;
+  const convStorePath = getConversationStorePath(params.conversationId);
+  const convStore = readStudioStore(convStorePath);
+  const globalStore = readStudioStore(getGlobalFocusPath());
+  focusedId = convStore.focusedId || globalStore.focusedId;
+  for (const rec of [...convStore.items, ...globalStore.items]) {
+    if (rec.filePath) {
+      const dedupeKey = `${rec.kind}:${rec.filePath}:${rec.blockIndex ?? ""}`;
+      if (seenCardPaths.has(dedupeKey)) continue;
+      seenCardPaths.add(dedupeKey);
+    }
+    if (rec.kind === "card-artifact" && rec.filePath && import_node_fs5.default.existsSync(rec.filePath)) {
+      const parsed = parseCardArtifact(rec.filePath);
+      if (parsed) {
+        items.push({
+          id: rec.id,
+          source: "conversation",
+          kind: "card-artifact",
+          title: parsed.title,
+          filePath: rec.filePath,
+          code: parsed.code,
+          sourceHash: parsed.sourceHash,
+          diagramType: parsed.diagramType,
+          subtitle: import_node_path5.default.basename(rec.filePath),
+          canSave: true,
+          updatedAt: parsed.updatedAt
+        });
+        continue;
+      }
+    }
+    items.push({
+      id: rec.id,
+      source: "conversation",
+      kind: rec.kind,
+      title: rec.title,
+      filePath: rec.filePath,
+      blockIndex: rec.blockIndex,
+      code: rec.code,
+      sourceHash: rec.sourceHash,
+      diagramType: rec.diagramType,
+      subtitle: rec.filePath ? import_node_path5.default.basename(rec.filePath) : "Session Draft",
+      canSave: Boolean(
+        rec.filePath && (rec.kind === "markdown-block" || rec.kind === "mmd-file" || rec.kind === "card-artifact")
+      ),
+      updatedAt: rec.updatedAt
+    });
+  }
+  if (params.conversationId && isValidConversationId(params.conversationId)) {
+    const brainDir = resolveBrainDir(params.conversationId);
+    if (import_node_fs5.default.existsSync(brainDir)) {
+      for (const entry of import_node_fs5.default.readdirSync(brainDir, { withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const full = import_node_path5.default.join(brainDir, entry.name);
+        if (entry.name.endsWith(".html") && entry.name.startsWith("pele-")) {
+          if (seenCardPaths.has(`card-artifact:${full}:`)) continue;
+          const parsed = parseCardArtifact(full);
+          if (parsed) {
+            seenCardPaths.add(`card-artifact:${full}:`);
+            items.push({
+              id: parsed.id,
+              source: "conversation",
+              kind: "card-artifact",
+              title: parsed.title,
+              filePath: full,
+              code: parsed.code,
+              sourceHash: parsed.sourceHash,
+              diagramType: parsed.diagramType,
+              subtitle: entry.name,
+              canSave: true,
+              updatedAt: parsed.updatedAt
+            });
+          }
+        } else if (entry.name.endsWith(".md")) {
+          items.push(...collectMarkdownItems(full, "conversation", brainDir));
+        }
+      }
+    }
+  }
+  for (const root of params.workspaceRoots) {
+    const resolvedRoot = resolvePathOrUri(root);
+    if (!resolvedRoot) continue;
+    const baseForRel = import_node_fs5.default.existsSync(resolvedRoot) && import_node_fs5.default.statSync(resolvedRoot).isFile() ? import_node_path5.default.dirname(resolvedRoot) : resolvedRoot;
+    const files = walkDiagramFiles(resolvedRoot);
+    for (const file of files) {
+      items.push(...collectMarkdownItems(file, "workspace", baseForRel));
+    }
+  }
+  if (params.focusFilePath) {
+    const targetPath = resolvePathOrUri(params.focusFilePath);
+    const matched = items.find(
+      (item) => item.filePath && import_node_path5.default.resolve(item.filePath) === targetPath && (params.focusBlockIndex === void 0 || item.blockIndex === params.focusBlockIndex)
+    );
+    if (matched) {
+      focusedId = matched.id;
+    }
+  }
+  const includeDrafts = params.includeDrafts !== false;
+  const drafts = includeDrafts ? listDraftSummaries(false) : [];
+  const preferences = readEffectivePreferences(params.hostSupportsUi);
+  const digestSource = JSON.stringify({
+    watchBump: params.watchBump ?? 0,
+    focusedId,
+    items: items.map((i) => [i.id, i.sourceHash, i.title]),
+    drafts: drafts.map((d) => [d.draftKey, d.sourceHash, d.updatedAt]),
+    prefUpdatedAt: preferences.updatedAt,
+    prefTheme: preferences.theme
+  });
+  const etag = import_node_crypto2.default.createHash("sha1").update(digestSource).digest("hex").slice(0, 16);
+  if (params.clientEtag && params.clientEtag === etag) {
+    return {
+      unchanged: true,
+      etag,
+      focusedId,
+      items: [],
+      drafts,
+      preferences
+    };
+  }
+  return {
+    unchanged: false,
+    etag,
+    focusedId,
+    items,
+    drafts,
+    preferences
+  };
+}
+function tryRenderForItem(code, theme) {
+  try {
+    const rendered = renderDiagram(code, { theme });
+    return {
+      svg: rendered.svg,
+      width: rendered.width,
+      height: rendered.height,
+      diagramType: rendered.type,
+      mermaidType: rendered.mermaidType,
+      isNativeSupported: rendered.isNativeSupported,
+      isPeleExclusive: rendered.isPeleExclusive
+    };
+  } catch {
+    return {};
+  }
+}
+function readDiskItem(params) {
+  const filePath = resolvePathOrUri(params.filePath);
+  if (!filePath) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, "filePath must be a non-empty path.")
+    };
+  }
+  if (!isPathInsideAllowedRoots(filePath, params.allowedRoots)) {
+    return {
+      status: 403,
+      payload: makeAppError(
+        "FORBIDDEN",
+        403,
+        "Target path is outside allowed workspace or brain directories.",
+        { filePath }
+      )
+    };
+  }
+  if (!import_node_fs5.default.existsSync(filePath)) {
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `File not found: ${filePath}`, { filePath })
+    };
+  }
+  const stat = import_node_fs5.default.statSync(filePath);
+  if (!stat.isFile()) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, `Path is not a file: ${filePath}`, { filePath })
+    };
+  }
+  const kind = params.kind ?? inferSaveKind(filePath);
+  const effectiveTheme = params.theme ?? "flexoki";
+  try {
+    if (kind === "card-artifact") {
+      const parsed = parseCardArtifact(filePath);
+      if (!parsed) {
+        return {
+          status: 400,
+          payload: makeAppError(
+            "INVALID_INPUT",
+            400,
+            "Target HTML file is not a valid Pele card artifact.",
+            { filePath }
+          )
+        };
+      }
+      const rendered2 = tryRenderForItem(parsed.code, effectiveTheme);
+      return {
+        status: 200,
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          item: {
+            id: parsed.id,
+            source: "conversation",
+            kind: "card-artifact",
+            title: parsed.title,
+            filePath,
+            code: parsed.code,
+            sourceHash: parsed.sourceHash,
+            diagramType: rendered2.diagramType ?? parsed.diagramType,
+            subtitle: import_node_path5.default.basename(filePath),
+            canSave: true,
+            updatedAt: parsed.updatedAt,
+            ...rendered2,
+            theme: effectiveTheme,
+            heightMode: parsed.heightMode,
+            fixedHeight: parsed.fixedHeight,
+            maxHeight: parsed.maxHeight
+          }
+        }
+      };
+    }
+    const raw = import_node_fs5.default.readFileSync(filePath, "utf8");
+    const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+    if (kind === "mmd-file") {
+      const normalized = raw.replace(/\r\n/g, "\n");
+      const rendered2 = tryRenderForItem(normalized, effectiveTheme);
+      return {
+        status: 200,
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          item: {
+            id: `workspace:mmd:${filePath}`,
+            source: "workspace",
+            kind: "mmd-file",
+            title: import_node_path5.default.basename(filePath),
+            filePath,
+            code: normalized,
+            sourceHash: hashCode(normalized),
+            subtitle: import_node_path5.default.basename(filePath),
+            canSave: true,
+            updatedAt: stat.mtime.toISOString(),
+            ...rendered2,
+            theme: effectiveTheme,
+            eol
+          }
+        }
+      };
+    }
+    const blockIndex = params.blockIndex ?? 0;
+    if (!Number.isInteger(blockIndex) || blockIndex < 0) {
+      return {
+        status: 400,
+        payload: makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.", {
+          filePath
+        })
+      };
+    }
+    const { blocks } = extractMermaidBlocks(raw);
+    const block = blocks[blockIndex];
+    if (!block) {
+      return {
+        status: 404,
+        payload: makeAppError(
+          "NOT_FOUND",
+          404,
+          `Mermaid block #${blockIndex} not found in ${filePath}`,
+          { filePath, blockIndex }
+        )
+      };
+    }
+    const rendered = tryRenderForItem(block.code, effectiveTheme);
+    return {
+      status: 200,
+      payload: {
+        schemaVersion: MCP_APPS_SCHEMA_VERSION,
+        ok: true,
+        item: {
+          id: `workspace:md:${filePath}#${block.index}`,
+          source: "workspace",
+          kind: "markdown-block",
+          title: block.title,
+          filePath,
+          blockIndex: block.index,
+          code: block.code,
+          sourceHash: block.blockHash,
+          subtitle: `${import_node_path5.default.basename(filePath)}:${block.codeStartLine}`,
+          canSave: true,
+          updatedAt: stat.mtime.toISOString(),
+          ...rendered,
+          theme: effectiveTheme,
+          eol
+        }
+      }
+    };
+  } catch (err) {
+    return {
+      status: 500,
+      payload: makeAppError(
+        "IO_ERROR",
+        500,
+        err instanceof Error ? err.message : String(err),
+        { filePath }
+      )
+    };
+  }
+}
+function readBlobItem(itemId) {
+  if (!BLOB_ID_RE.test(itemId)) {
+    return {
+      status: 400,
+      payload: makeAppError(
+        "INVALID_INPUT",
+        400,
+        `Invalid blob itemId (expected ${BLOB_ID_RE.source}).`
+      )
+    };
+  }
+  const blobsDir = getBlobsDir();
+  const blobPath = import_node_path5.default.join(blobsDir, `${itemId}.json`);
+  if (!isPathInsideAllowedRoots(blobPath, [blobsDir])) {
+    return {
+      status: 403,
+      payload: makeAppError("FORBIDDEN", 403, "Blob path escapes PLUGIN_DATA/blobs directory.")
+    };
+  }
+  if (!import_node_fs5.default.existsSync(blobPath)) {
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `Blob item not found: ${itemId}`)
+    };
+  }
+  let stat;
+  try {
+    stat = import_node_fs5.default.statSync(blobPath);
+  } catch (err) {
+    return {
+      status: 500,
+      payload: makeAppError("IO_ERROR", 500, err instanceof Error ? err.message : String(err))
+    };
+  }
+  const record = readBlob(itemId, blobsDir);
+  if (!record || !record.payload) {
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `Blob item unreadable or missing: ${itemId}`)
+    };
+  }
+  const createdAtMs = Date.parse(record.createdAt);
+  const now = Date.now();
+  const expiredByCreatedAt = !Number.isFinite(createdAtMs) || now - createdAtMs > DEFAULT_BLOB_LIMITS.maxAgeMs;
+  const expiredByMtime = now - stat.mtimeMs > DEFAULT_BLOB_LIMITS.maxAgeMs;
+  if (expiredByCreatedAt || expiredByMtime) {
+    return {
+      status: 410,
+      payload: makeAppError("EXPIRED", 410, `Blob item expired: ${itemId}`)
+    };
+  }
+  const p = record.payload;
+  return {
+    status: 200,
+    payload: {
+      schemaVersion: MCP_APPS_SCHEMA_VERSION,
+      ok: true,
+      item: {
+        id: p.itemId,
+        source: p.sourceFile ? "workspace" : "conversation",
+        kind: p.sourceFile ? p.blockIndex !== void 0 ? "markdown-block" : "mmd-file" : "draft",
+        title: p.title,
+        filePath: p.sourceFile,
+        blockIndex: p.blockIndex,
+        code: p.code,
+        sourceHash: p.sourceHash,
+        diagramType: p.diagramType,
+        subtitle: p.sourceFile ? import_node_path5.default.basename(p.sourceFile) : "Inline Card",
+        canSave: Boolean(p.sourceFile),
+        updatedAt: record.createdAt,
+        svg: p.svg,
+        width: p.width,
+        height: p.height,
+        mermaidType: p.mermaidType,
+        slug: p.slug,
+        isNativeSupported: p.isNativeSupported,
+        isPeleExclusive: p.isPeleExclusive,
+        theme: p.theme,
+        heightMode: p.heightMode,
+        fixedHeight: p.fixedHeight,
+        maxHeight: p.maxHeight,
+        entityMap: p.entityMap
+      }
+    }
+  };
+}
+function getItemPayload(req, allowedRoots, conversationId, hostSupportsUi = false) {
+  const effectiveTheme = readEffectivePreferences(hostSupportsUi).theme;
+  if (req.kind === "blob") {
+    if (!req.itemId || typeof req.itemId !== "string") {
+      return {
+        status: 400,
+        payload: makeAppError("INVALID_INPUT", 400, 'itemId is required for kind="blob".')
+      };
+    }
+    return readBlobItem(req.itemId);
+  }
+  if (req.kind === "draft") {
+    if (!req.itemId || typeof req.itemId !== "string") {
+      return {
+        status: 400,
+        payload: makeAppError("INVALID_INPUT", 400, 'itemId is required for kind="draft".')
+      };
+    }
+    const rawKey = req.itemId.startsWith("draft:") ? req.itemId.slice("draft:".length) : req.itemId;
+    let draftKey;
+    try {
+      draftKey = normalizeDraftKey(rawKey);
+    } catch (err) {
+      return {
+        status: 400,
+        payload: makeAppError("INVALID_INPUT", 400, err instanceof Error ? err.message : String(err))
+      };
+    }
+    const code = readDraft(draftKey);
+    if (code !== null) {
+      const meta = readDraftMeta(draftKey);
+      const theme = meta?.theme ?? effectiveTheme;
+      const rendered = tryRenderForItem(code, theme);
+      return {
+        status: 200,
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          item: {
+            id: `draft:${draftKey}`,
+            source: "draft",
+            kind: "draft",
+            title: meta?.title || "Draft Diagram",
+            filePath: meta?.filePath,
+            blockIndex: meta?.blockIndex,
+            code,
+            sourceHash: meta?.codeHash || hashCode(code),
+            diagramType: rendered.diagramType,
+            subtitle: meta?.filePath ? `Draft: ${import_node_path5.default.basename(meta.filePath)}` : "Draft",
+            canSave: Boolean(meta?.filePath),
+            updatedAt: meta?.updatedAt,
+            ...rendered,
+            theme
+          }
+        }
+      };
+    }
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `Draft not found: ${draftKey}`)
+    };
+  }
+  if (req.filePath && typeof req.filePath === "string" && req.filePath.trim()) {
+    return readDiskItem({
+      filePath: req.filePath,
+      blockIndex: req.blockIndex,
+      kind: req.kind,
+      allowedRoots,
+      theme: effectiveTheme
+    });
+  }
+  if (req.itemId && typeof req.itemId === "string" && req.itemId.trim()) {
+    const itemId = req.itemId.trim();
+    if (BLOB_ID_RE.test(itemId)) {
+      const blobRes = readBlobItem(itemId);
+      if (blobRes.status !== 404) {
+        return blobRes;
+      }
+    }
+    if (itemId.startsWith("draft:")) {
+      return getItemPayload(
+        { ...req, kind: "draft", itemId },
+        allowedRoots,
+        conversationId,
+        hostSupportsUi
+      );
+    }
+    const convStore = readStudioStore(getConversationStorePath(conversationId));
+    const globalStore = readStudioStore(getGlobalFocusPath());
+    const found = [...convStore.items, ...globalStore.items].find((rec) => rec.id === itemId);
+    if (found) {
+      const rendered = tryRenderForItem(found.code, effectiveTheme);
+      return {
+        status: 200,
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          item: {
+            id: found.id,
+            source: found.kind === "draft" ? "draft" : "conversation",
+            kind: found.kind,
+            title: found.title,
+            filePath: found.filePath,
+            blockIndex: found.blockIndex,
+            code: found.code,
+            sourceHash: found.sourceHash,
+            diagramType: rendered.diagramType ?? found.diagramType,
+            subtitle: found.filePath ? import_node_path5.default.basename(found.filePath) : "Session Draft",
+            canSave: Boolean(
+              found.filePath && (found.kind === "markdown-block" || found.kind === "mmd-file" || found.kind === "card-artifact")
+            ),
+            updatedAt: found.updatedAt,
+            ...rendered,
+            theme: effectiveTheme
+          }
+        }
+      };
+    }
+    if (!BLOB_ID_RE.test(itemId)) {
+      return {
+        status: 400,
+        payload: makeAppError(
+          "INVALID_INPUT",
+          400,
+          `Invalid itemId format (expected ${BLOB_ID_RE.source}).`
+        )
+      };
+    }
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `Item not found: ${itemId}`)
+    };
+  }
+  return {
+    status: 400,
+    payload: makeAppError("INVALID_INPUT", 400, "Either itemId or filePath is required.")
+  };
+}
+function saveDiagramWithFourGates(req, allowedRoots) {
+  const filePath = typeof req.filePath === "string" ? resolvePathOrUri(req.filePath) : "";
+  const newCode = typeof req.newCode === "string" ? req.newCode : "";
+  const expectedHash = typeof req.expectedHash === "string" ? req.expectedHash.trim() : "";
+  if (!filePath || !newCode.trim()) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, "filePath and non-empty newCode are required.")
+    };
+  }
+  if (!isPathInsideAllowedRoots(filePath, allowedRoots)) {
+    return {
+      status: 403,
+      payload: makeAppError(
+        "FORBIDDEN",
+        403,
+        "Target path is outside allowed workspace or brain directories.",
+        { filePath }
+      )
+    };
+  }
+  if (!expectedHash) {
+    return {
+      status: 400,
+      payload: makeAppError(
+        "INVALID_INPUT",
+        400,
+        "expectedHash is required and must be a non-empty 16-char SHA-256 hex digest.",
+        { filePath }
+      )
+    };
+  }
+  if (!import_node_fs5.default.existsSync(filePath)) {
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `File not found: ${filePath}`, { filePath })
+    };
+  }
+  if (!import_node_fs5.default.statSync(filePath).isFile()) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, `Target path is not a file: ${filePath}`, {
+        filePath
+      })
+    };
+  }
+  const kind = req.kind ?? inferSaveKind(filePath);
+  if (kind !== "markdown-block" && kind !== "mmd-file" && kind !== "card-artifact") {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, `Unsupported save kind: ${String(kind)}`, {
+        filePath
+      })
+    };
+  }
+  if (kind === "markdown-block" && req.blockIndex !== void 0 && (!Number.isInteger(req.blockIndex) || req.blockIndex < 0)) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.", {
+        filePath
+      })
+    };
+  }
+  const validation = validateDiagram(newCode, { filePath });
+  if (!validation.valid) {
+    return {
+      status: 400,
+      payload: makeAppError(
+        "SYNTAX_ERROR",
+        400,
+        validation.diagnostics[0]?.message || "Diagram syntax validation failed.",
+        { filePath, diagnostics: validation.diagnostics }
+      )
+    };
+  }
+  try {
+    renderDiagram(newCode);
+  } catch (err) {
+    return {
+      status: 400,
+      payload: makeAppError(
+        "SYNTAX_ERROR",
+        400,
+        err instanceof Error ? err.message : String(err),
+        { filePath }
+      )
+    };
+  }
+  const clearOptionalDraft = () => {
+    if (!req.clearDraftKey || !req.clearDraftKey.trim()) return false;
+    try {
+      return deleteDraft(normalizeDraftKey(req.clearDraftKey));
+    } catch {
+      return false;
+    }
+  };
+  try {
+    if (kind === "markdown-block") {
+      const blockIndex = req.blockIndex ?? 0;
+      const rawBefore = import_node_fs5.default.readFileSync(filePath, "utf8");
+      const existingBlock = extractMermaidBlocks(rawBefore).blocks[blockIndex];
+      if (!existingBlock) {
+        return {
+          status: 404,
+          payload: makeAppError(
+            "NOT_FOUND",
+            404,
+            `Mermaid block #${blockIndex} not found in ${filePath}`,
+            { filePath, blockIndex }
+          )
+        };
+      }
+      const res = replaceMermaidBlockInFile(filePath, blockIndex, expectedHash, newCode);
+      const draftCleared2 = clearOptionalDraft();
+      return {
+        status: 200,
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          filePath,
+          blockIndex,
+          updatedHash: res.updatedHash,
+          codeStartLine: res.codeStartLine,
+          fenceEndLine: res.fenceEndLine,
+          savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          draftCleared: draftCleared2
+        }
+      };
+    }
+    if (kind === "mmd-file") {
+      const currentRaw = import_node_fs5.default.readFileSync(filePath, "utf8");
+      const eol = currentRaw.includes("\r\n") ? "\r\n" : "\n";
+      const diskCode = currentRaw.replace(/\r\n/g, "\n");
+      const diskHash = hashCode(diskCode);
+      if (diskHash !== expectedHash) {
+        return {
+          status: 409,
+          payload: makeAppError(
+            "HASH_CONFLICT",
+            409,
+            `File changed on disk (expected ${expectedHash}, found ${diskHash}).`,
+            { filePath, diskHash, diskCode }
+          )
+        };
+      }
+      const normalized2 = newCode.replace(/\r\n/g, "\n");
+      const output = eol === "\r\n" ? normalized2.replace(/\n/g, "\r\n") : normalized2;
+      writeFileAtomic(filePath, output);
+      const draftCleared2 = clearOptionalDraft();
+      return {
+        status: 200,
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          filePath,
+          updatedHash: hashCode(normalized2),
+          savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          draftCleared: draftCleared2
+        }
+      };
+    }
+    const existing = parseCardArtifact(filePath);
+    if (!existing) {
+      return {
+        status: 400,
+        payload: makeAppError(
+          "INVALID_INPUT",
+          400,
+          "Target HTML file is not a valid Pele card artifact.",
+          { filePath }
+        )
+      };
+    }
+    if (existing.sourceHash !== expectedHash) {
+      return {
+        status: 409,
+        payload: makeAppError(
+          "HASH_CONFLICT",
+          409,
+          `Card artifact changed on disk (expected ${expectedHash}, found ${existing.sourceHash}).`,
+          { filePath, diskHash: existing.sourceHash, diskCode: existing.code }
+        )
+      };
+    }
+    const theme = normalizeThemeMode(req.theme);
+    const rendered = renderDiagram(newCode, { theme });
+    const normalized = newCode.replace(/\r\n/g, "\n");
+    const updatedHash = hashCode(normalized);
+    const preservedHeight = existing.heightMode === "fixed" && existing.fixedHeight ? existing.fixedHeight : normalizeCardHeight(existing.heightMode);
+    const html = buildCardHtml({
+      rendered,
+      code: normalized,
+      title: req.title || existing.title,
+      theme,
+      standalonePage: existing.standalonePage,
+      height: preservedHeight,
+      maxHeight: existing.maxHeight,
+      sourceHash: updatedHash
+    });
+    writeFileAtomic(filePath, html);
+    const draftCleared = clearOptionalDraft();
+    return {
+      status: 200,
+      payload: {
+        schemaVersion: MCP_APPS_SCHEMA_VERSION,
+        ok: true,
+        filePath,
+        updatedHash,
+        savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        draftCleared
+      }
+    };
+  } catch (err) {
+    if (err instanceof HashConflictError) {
+      const blockIndex = req.blockIndex ?? 0;
+      let diskHash;
+      let diskCode;
+      try {
+        const currentRaw = import_node_fs5.default.readFileSync(filePath, "utf8");
+        const currentBlock = extractMermaidBlocks(currentRaw).blocks[blockIndex];
+        if (currentBlock) {
+          diskHash = currentBlock.blockHash;
+          diskCode = currentBlock.code;
+        }
+      } catch {
+      }
+      return {
+        status: 409,
+        payload: makeAppError("HASH_CONFLICT", 409, err.message, {
+          filePath,
+          blockIndex,
+          ...diskHash !== void 0 ? { diskHash } : {},
+          ...diskCode !== void 0 ? { diskCode } : {}
+        })
+      };
+    }
+    return {
+      status: 500,
+      payload: makeAppError(
+        "IO_ERROR",
+        500,
+        err instanceof Error ? err.message : String(err),
+        { filePath }
+      )
+    };
+  }
+}
+
+// src/mcp/worker.ts
+var VALID_THEME_SET = new Set(THEME_MODES);
+function detectHostSupportsUi(params) {
+  const caps = typeof params?.capabilities === "object" && params.capabilities !== null ? params.capabilities : void 0;
+  const exts = typeof caps?.extensions === "object" && caps.extensions !== null ? caps.extensions : void 0;
+  return Boolean(exts && Object.prototype.hasOwnProperty.call(exts, "io.modelcontextprotocol/ui"));
+}
 function extractConversationId(params) {
   if (!params) return process.env.ANTIGRAVITY_CONVERSATION_ID?.trim() || void 0;
   const meta = typeof params._meta === "object" && params._meta !== null ? params._meta : void 0;
@@ -23192,12 +24812,89 @@ function extractConversationId(params) {
   if (typeof fromArgs === "string" && fromArgs.trim()) return fromArgs.trim();
   return process.env.ANTIGRAVITY_CONVERSATION_ID?.trim() || void 0;
 }
+function normalizeContext(context) {
+  if (typeof context === "string") {
+    return {
+      conversationId: context,
+      hostSupportsUi: false,
+      workspaceRoots: []
+    };
+  }
+  return {
+    conversationId: context?.conversationId,
+    hostSupportsUi: Boolean(context?.hostSupportsUi),
+    workspaceRoots: Array.isArray(context?.workspaceRoots) ? context.workspaceRoots : []
+  };
+}
+function resolveWorkspaceRoots(argRoots, sessionRoots) {
+  const cleanSessionRoots = [];
+  if (Array.isArray(sessionRoots)) {
+    for (const entry of sessionRoots) {
+      if (typeof entry !== "string" || !entry.trim()) continue;
+      try {
+        const resolved = resolvePathOrUri(entry);
+        if (resolved) cleanSessionRoots.push(resolved);
+      } catch {
+      }
+    }
+  }
+  const parsed = [];
+  if (Array.isArray(argRoots)) {
+    for (const entry of argRoots) {
+      if (typeof entry !== "string" || !entry.trim()) continue;
+      try {
+        const resolved = resolvePathOrUri(entry);
+        if (resolved) parsed.push(resolved);
+      } catch {
+      }
+    }
+  }
+  if (cleanSessionRoots.length > 0) {
+    if (parsed.length === 0) return cleanSessionRoots;
+    const clamped = parsed.filter(
+      (candidate) => isPathInsideAllowedRoots(candidate, cleanSessionRoots)
+    );
+    return clamped.length > 0 ? clamped : cleanSessionRoots;
+  }
+  return parsed;
+}
 function resolveDefaultArtifactPath(convId, title, hash6, ext) {
   const filename = `pele-${slugify(title)}-${hash6}.${ext}`;
   if (isValidConversationId(convId)) {
-    return import_node_path5.default.join(resolveBrainDir(convId), filename);
+    return import_node_path6.default.join(resolveBrainDir(convId), filename);
   }
-  return import_node_path5.default.join(import_node_os2.default.tmpdir(), "antigravity-pele", filename);
+  return import_node_path6.default.join(import_node_os2.default.tmpdir(), "pele-diagrams", filename);
+}
+function parseInlineHeight(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return {
+      heightMode: "fixed",
+      fixedHeight: Math.min(MCP_INLINE_MAX_HEIGHT, Math.max(120, Math.round(value)))
+    };
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim().toLowerCase();
+    if (trimmed === "compact") {
+      return { heightMode: "compact" };
+    }
+    if (!trimmed || trimmed === "auto") {
+      return { heightMode: "auto" };
+    }
+    const numeric = Number(trimmed.replace(/px$/i, ""));
+    if (Number.isFinite(numeric) && numeric > 0) {
+      return {
+        heightMode: "fixed",
+        fixedHeight: Math.min(MCP_INLINE_MAX_HEIGHT, Math.max(120, Math.round(numeric)))
+      };
+    }
+  }
+  return { heightMode: "auto" };
+}
+function parseInlineMaxHeight(value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.min(MCP_INLINE_MAX_HEIGHT, Math.max(200, Math.round(value)));
+  }
+  return MCP_INLINE_MAX_HEIGHT;
 }
 function textResult(data, isError = false) {
   return {
@@ -23205,61 +24902,771 @@ function textResult(data, isError = false) {
     ...isError ? { isError: true } : {}
   };
 }
-function handleToolCall(name, args, convId) {
-  if (name === "pele_render_card") {
-    const code = typeof args.code === "string" ? args.code : "";
-    if (!code.trim()) {
-      return textResult({ ok: false, error: "code must be a non-empty string" }, true);
+function structuredResult(structuredContent, text, isError = false) {
+  return {
+    content: [{ type: "text", text }],
+    structuredContent,
+    ...isError ? { isError: true } : {}
+  };
+}
+function appErrorResult(err) {
+  return structuredResult(err, JSON.stringify(err), true);
+}
+function handleResourcesList() {
+  return { resources: RESOURCES };
+}
+function readContainedFile(candidate, allowedRoot, uri, sourceLabel) {
+  if (!isPathInsideAllowedRoots(candidate, [allowedRoot])) {
+    return {
+      error: {
+        code: -32603,
+        message: `${sourceLabel} path for "${uri}" escapes allowed directory.`
+      }
+    };
+  }
+  let lstat;
+  try {
+    lstat = import_node_fs6.default.lstatSync(candidate);
+  } catch (err) {
+    const errno = err.code;
+    if (errno === "ENOENT") {
+      return { notFound: true };
     }
-    const title = typeof args.title === "string" && args.title.trim() ? args.title.trim() : "Mermaid Diagram";
-    const theme = normalizeThemeMode(typeof args.theme === "string" ? args.theme : void 0);
-    const height = normalizeCardHeight(args.height);
-    const maxHeight = typeof args.maxHeight === "number" && Number.isFinite(args.maxHeight) ? args.maxHeight : void 0;
-    const rendered = renderDiagram(code, { theme });
-    const sourceHash = hashCode(code);
-    const targetPath = typeof args.outputPath === "string" && args.outputPath.trim() ? import_node_path5.default.resolve(args.outputPath.trim()) : resolveDefaultArtifactPath(convId, title, sourceHash.slice(0, 6), "html");
-    const html = buildCardHtml({
-      rendered,
-      code: code.replace(/\r\n/g, "\n"),
-      title,
-      theme,
-      height,
-      maxHeight,
-      sourceHash
-    });
-    writeFileAtomic(targetPath, html);
-    upsertStudioItem(convId, {
-      id: `card:${targetPath}`,
-      kind: "card-artifact",
-      title,
-      filePath: targetPath,
-      code: code.replace(/\r\n/g, "\n"),
-      diagramType: rendered.type,
-      sourceHash
-    });
-    const estWidthScale = Math.min(1, Math.max(0.2, 596 / Math.max(1, rendered.width)));
-    const estimatedCardHeight = Math.ceil(rendered.height * estWidthScale + 68);
-    const isTallDiagram = height === "auto" && estimatedCardHeight > 480;
-    const fileUri = toFileUri(targetPath);
-    return textResult({
+    return {
+      error: {
+        code: -32603,
+        message: `Failed to stat ${sourceLabel} resource "${uri}": ${err instanceof Error ? err.message : String(err)}`
+      }
+    };
+  }
+  let resolvedCandidate = candidate;
+  if (lstat.isSymbolicLink()) {
+    try {
+      resolvedCandidate = import_node_fs6.default.realpathSync(candidate);
+    } catch {
+      return {
+        error: {
+          code: -32603,
+          message: `${sourceLabel} symlink for "${uri}" could not be resolved safely.`
+        }
+      };
+    }
+    if (!isPathInsideAllowedRoots(resolvedCandidate, [allowedRoot])) {
+      return {
+        error: {
+          code: -32603,
+          message: `${sourceLabel} symlink for "${uri}" escapes allowed directory.`
+        }
+      };
+    }
+  }
+  let stat;
+  try {
+    stat = import_node_fs6.default.statSync(resolvedCandidate);
+  } catch (err) {
+    return {
+      error: {
+        code: -32603,
+        message: `Failed to stat ${sourceLabel} resource "${uri}": ${err instanceof Error ? err.message : String(err)}`
+      }
+    };
+  }
+  if (!stat.isFile()) {
+    return {
+      error: {
+        code: -32603,
+        message: `${sourceLabel} resource "${uri}" is not a regular file.`
+      }
+    };
+  }
+  if (stat.size > MAX_UI_RESOURCE_BYTES) {
+    return {
+      error: {
+        code: -32603,
+        message: `UI resource "${uri}" exceeds ${MAX_UI_RESOURCE_BYTES} bytes limit.`
+      }
+    };
+  }
+  try {
+    const html = import_node_fs6.default.readFileSync(resolvedCandidate, "utf8");
+    if (!html.length) {
+      return {
+        error: {
+          code: -32603,
+          message: `UI resource "${uri}" is empty.`
+        }
+      };
+    }
+    if (Buffer.byteLength(html, "utf8") > MAX_UI_RESOURCE_BYTES) {
+      return {
+        error: {
+          code: -32603,
+          message: `UI resource "${uri}" exceeds ${MAX_UI_RESOURCE_BYTES} bytes limit.`
+        }
+      };
+    }
+    return { html };
+  } catch (err) {
+    return {
+      error: {
+        code: -32603,
+        message: `Failed to read ${sourceLabel} resource "${uri}": ${err instanceof Error ? err.message : String(err)}`
+      }
+    };
+  }
+}
+function handleResourcesRead(uri, options = {}) {
+  if (typeof uri !== "string" || !uri.trim()) {
+    return {
+      error: { code: -32602, message: "Invalid params: uri must be a non-empty string" }
+    };
+  }
+  if (!Object.prototype.hasOwnProperty.call(UI_RESOURCE_FILES, uri)) {
+    return {
+      error: { code: -32002, message: `Resource not found: ${uri}` }
+    };
+  }
+  const fileName = UI_RESOURCE_FILES[uri];
+  const resource = RESOURCES.find((r) => r.uri === uri);
+  if (!resource) {
+    return {
+      error: { code: -32002, message: `Resource not found: ${uri}` }
+    };
+  }
+  let html;
+  const devDirRaw = process.env.PELE_UI_DEV_DIR?.trim();
+  if (devDirRaw) {
+    const devDir = import_node_path6.default.resolve(devDirRaw);
+    const devCandidate = import_node_path6.default.join(devDir, fileName);
+    const devRead = readContainedFile(devCandidate, devDir, uri, "PELE_UI_DEV_DIR");
+    if (devRead.error) {
+      return { error: devRead.error };
+    }
+    if (devRead.notFound) {
+      process.stderr.write(
+        `[pele-mcp] PELE_UI_DEV_DIR missing ${fileName} at ${devCandidate}; falling back to built-in dist/ui/.
+`
+      );
+    } else {
+      html = devRead.html;
+    }
+  }
+  if (html === void 0) {
+    const workerDir = options.workerDir ?? (typeof __dirname === "string" ? __dirname : import_node_path6.default.join(process.cwd(), "dist"));
+    const uiDir = import_node_path6.default.join(workerDir, "ui");
+    const builtCandidate = import_node_path6.default.join(uiDir, fileName);
+    const builtRead = readContainedFile(builtCandidate, uiDir, uri, "dist/ui");
+    if (builtRead.error) {
+      return { error: builtRead.error };
+    }
+    if (builtRead.notFound || builtRead.html === void 0) {
+      return {
+        error: {
+          code: -32603,
+          message: `UI resource "${uri}" is not built yet at ${builtCandidate}. Run the Stage 2.2 UI build (node scripts/build.mjs --require-ui).`
+        }
+      };
+    }
+    html = builtRead.html;
+  }
+  return {
+    result: {
+      contents: [
+        {
+          uri: resource.uri,
+          mimeType: MCP_APP_MIME_TYPE,
+          text: html,
+          _meta: resource._meta
+        }
+      ]
+    }
+  };
+}
+var readUiResource = handleResourcesRead;
+function handleRenderCard(args, ctx) {
+  const code = typeof args.code === "string" ? args.code : "";
+  if (!code.trim()) {
+    return appErrorResult(makeAppError("INVALID_INPUT", 400, "code must be a non-empty string."));
+  }
+  const title = typeof args.title === "string" && args.title.trim() ? args.title.trim() : "Mermaid Diagram";
+  const slug = slugify(title);
+  const explicitTheme = typeof args.theme === "string" && args.theme.trim() ? args.theme : void 0;
+  const theme = explicitTheme ? normalizeThemeMode(explicitTheme) : readEffectivePreferences(ctx.hostSupportsUi).theme;
+  const { heightMode, fixedHeight } = parseInlineHeight(args.height);
+  const maxHeight = parseInlineMaxHeight(args.maxHeight);
+  const sourceFile = typeof args.sourceFile === "string" && args.sourceFile.trim() ? resolvePathOrUri(args.sourceFile) : void 0;
+  let blockIndex;
+  if (args.blockIndex !== void 0) {
+    if (typeof args.blockIndex !== "number" || !Number.isInteger(args.blockIndex) || args.blockIndex < 0) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.")
+      );
+    }
+    blockIndex = args.blockIndex;
+  }
+  const validation = validateDiagram(code, { filePath: sourceFile });
+  if (!validation.valid) {
+    return appErrorResult(
+      makeAppError(
+        "SYNTAX_ERROR",
+        400,
+        validation.diagnostics[0]?.message || "Diagram syntax validation failed.",
+        { filePath: sourceFile, blockIndex, diagnostics: validation.diagnostics }
+      )
+    );
+  }
+  let rendered;
+  try {
+    rendered = renderDiagram(code, { theme });
+  } catch (err) {
+    return appErrorResult(
+      makeAppError("SYNTAX_ERROR", 400, err instanceof Error ? err.message : String(err), {
+        filePath: sourceFile,
+        blockIndex
+      })
+    );
+  }
+  const normalizedCode = code.replace(/\r\n/g, "\n");
+  const sourceHash = hashCode(normalizedCode);
+  const blobHash = hashCode(
+    `${sourceHash}|${theme}|${title}|${heightMode}|${fixedHeight ?? ""}|${maxHeight}|${sourceFile ?? ""}|${blockIndex ?? ""}`
+  );
+  const itemId = `blob-${blobHash}`;
+  const fullPayload = {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: true,
+    oversized: false,
+    itemId,
+    title,
+    slug,
+    diagramType: rendered.type,
+    mermaidType: rendered.mermaidType,
+    isNativeSupported: rendered.isNativeSupported,
+    isPeleExclusive: rendered.isPeleExclusive,
+    theme,
+    heightMode,
+    ...fixedHeight !== void 0 ? { fixedHeight } : {},
+    maxHeight,
+    width: rendered.width,
+    height: rendered.height,
+    svg: rendered.svg,
+    code: normalizedCode,
+    sourceHash,
+    ...sourceFile !== void 0 ? { sourceFile } : {},
+    ...blockIndex !== void 0 ? { blockIndex } : {}
+  };
+  let contentText;
+  if (ctx.hostSupportsUi) {
+    const lines = [
+      `Rendered "${title}" (${rendered.type} / ${rendered.mermaidType}, ${rendered.width}x${rendered.height}px, theme=${theme}) in the inline interactive Pele card (${UI_CARD_URI}).`
+    ];
+    if (rendered.isPeleExclusive) {
+      lines.push(
+        "Note: This is a Pele-exclusive extended diagram type (not supported by standard GitHub Mermaid renderers)."
+      );
+    }
+    lines.push(
+      "Do not emit <agent-embed> tags, raw HTML, or duplicate fenced Mermaid code in the chat reply."
+    );
+    contentText = lines.join("\n");
+  } else {
+    const srcLines = normalizedCode.split("\n");
+    const previewLines = srcLines.slice(0, 12);
+    const lines = [
+      `Diagram: ${title}`,
+      `Type: ${rendered.type} (${rendered.mermaidType}) | Size: ${rendered.width}x${rendered.height}px | Theme: ${theme}`
+    ];
+    if (rendered.isPeleExclusive) {
+      lines.push(
+        "Note: Pele-exclusive extended diagram type (not natively supported by GitHub Mermaid)."
+      );
+    }
+    lines.push(`Source (${srcLines.length} lines):`, ...previewLines);
+    if (srcLines.length > 12) {
+      lines.push(`... (${srcLines.length - 12} more lines)`);
+    }
+    contentText = lines.join("\n");
+  }
+  const candidateResult = {
+    content: [{ type: "text", text: contentText }],
+    structuredContent: fullPayload
+  };
+  const payloadBytes = Buffer.byteLength(JSON.stringify(candidateResult), "utf8");
+  if (payloadBytes > MAX_INLINE_RESULT_BYTES) {
+    const blobRecord = {
+      schemaVersion: MCP_APPS_SCHEMA_VERSION,
+      itemId,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+      payloadBytes,
+      payload: fullPayload
+    };
+    persistOversizedBlob(blobRecord);
+    const oversizedText = ctx.hostSupportsUi ? [
+      `Rendered "${title}" (${rendered.type} / ${rendered.mermaidType}, ${rendered.width}x${rendered.height}px, theme=${theme}).`,
+      `Payload (${payloadBytes} B) exceeded the ${MAX_INLINE_RESULT_BYTES} B inline limit and was persisted as blob "${itemId}" for lazy hydration via pele_app_get_item.`,
+      "Do not emit <agent-embed> tags or raw HTML in the chat reply."
+    ].join("\n") : `${contentText}
+[Stored oversized payload ${payloadBytes} B as blob "${itemId}".]`;
+    const stubPayload = {
+      schemaVersion: MCP_APPS_SCHEMA_VERSION,
       ok: true,
+      oversized: true,
+      itemId,
+      title,
+      slug,
       diagramType: rendered.type,
       mermaidType: rendered.mermaidType,
       isNativeSupported: rendered.isNativeSupported,
       isPeleExclusive: rendered.isPeleExclusive,
+      theme,
+      heightMode,
+      ...fixedHeight !== void 0 ? { fixedHeight } : {},
+      maxHeight,
       width: rendered.width,
       height: rendered.height,
-      heightMode: typeof height === "number" ? "fixed" : height,
-      estimatedCardHeight,
-      isTallDiagram,
-      outputPath: targetPath,
-      fileUri,
-      embedTag: `<agent-embed src="${fileUri}"></agent-embed>`,
-      fullHeightLink: `[\u5168\u9AD8\u5361\u7247\u89C6\u56FE](${fileUri})`,
-      studioPill: STUDIO_PILL
-    });
+      svg: "",
+      code: "",
+      sourceHash,
+      ...sourceFile !== void 0 ? { sourceFile } : {},
+      ...blockIndex !== void 0 ? { blockIndex } : {},
+      payloadBytes
+    };
+    return structuredResult(stubPayload, oversizedText);
   }
-  if (name === "pele_render_artifact_svg") {
+  try {
+    upsertStudioItem(
+      ctx.conversationId,
+      {
+        id: `card-inline:${itemId}`,
+        kind: sourceFile ? blockIndex !== void 0 ? "markdown-block" : "mmd-file" : "draft",
+        title,
+        ...sourceFile !== void 0 ? { filePath: sourceFile } : {},
+        ...blockIndex !== void 0 ? { blockIndex } : {},
+        code: normalizedCode,
+        diagramType: rendered.type,
+        sourceHash
+      },
+      false
+    );
+  } catch {
+  }
+  return structuredResult(fullPayload, contentText);
+}
+function handleOpenStudio(args, ctx) {
+  const convId = ctx.conversationId;
+  const filePathRaw = typeof args.filePath === "string" && args.filePath.trim() ? args.filePath : void 0;
+  const filePath = filePathRaw ? resolvePathOrUri(filePathRaw) : void 0;
+  const codeArg = typeof args.code === "string" ? args.code : void 0;
+  const titleArg = typeof args.title === "string" && args.title.trim() ? args.title.trim() : void 0;
+  const themeArg = typeof args.theme === "string" && args.theme.trim() ? normalizeThemeMode(args.theme) : void 0;
+  const itemIdArg = typeof args.itemId === "string" && args.itemId.trim() ? args.itemId.trim() : void 0;
+  const draftKeyArg = typeof args.draftKey === "string" && args.draftKey.trim() ? args.draftKey.trim() : void 0;
+  let blockIndexArg;
+  if (args.blockIndex !== void 0) {
+    if (typeof args.blockIndex !== "number" || !Number.isInteger(args.blockIndex) || args.blockIndex < 0) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.")
+      );
+    }
+    blockIndexArg = args.blockIndex;
+  }
+  const baseFields = {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: true,
+    ...themeArg !== void 0 ? { theme: themeArg } : {},
+    ...convId ? { conversationId: convId } : {}
+  };
+  if (filePath) {
+    const workspaceRoots = resolveWorkspaceRoots(args.workspaceRoots, ctx.workspaceRoots);
+    const allowedRoots = workspaceRoots.length > 0 ? [
+      ...workspaceRoots,
+      ...convId && isValidConversationId(convId) ? [resolveBrainDir(convId)] : []
+    ] : [];
+    if (allowedRoots.length > 0 && !isPathInsideAllowedRoots(filePath, allowedRoots)) {
+      return appErrorResult(
+        makeAppError(
+          "FORBIDDEN",
+          403,
+          "Target path is outside allowed workspace or brain directories.",
+          { filePath }
+        )
+      );
+    }
+    if (!import_node_fs6.default.existsSync(filePath)) {
+      return appErrorResult(makeAppError("NOT_FOUND", 404, `File not found: ${filePath}`, { filePath }));
+    }
+    const raw = import_node_fs6.default.readFileSync(filePath, "utf8");
+    const ext = import_node_path6.default.extname(filePath).toLowerCase();
+    if (ext === ".mmd" || ext === ".mermaid") {
+      const normalized = raw.replace(/\r\n/g, "\n");
+      const item2 = upsertStudioItem(convId, {
+        id: `workspace:mmd:${filePath}`,
+        kind: "mmd-file",
+        title: titleArg || import_node_path6.default.basename(filePath),
+        filePath,
+        code: normalized
+      });
+      const payload3 = {
+        ...baseFields,
+        focusedId: item2.id,
+        filePath,
+        code: normalized,
+        title: item2.title
+      };
+      return structuredResult(
+        payload3,
+        `Focused "${item2.title}" in Pele Studio (${UI_STUDIO_URI}).`
+      );
+    }
+    const { blocks } = extractMermaidBlocks(raw);
+    if (blocks.length === 0) {
+      return appErrorResult(
+        makeAppError("NOT_FOUND", 404, `No Mermaid blocks found in ${filePath}`, { filePath })
+      );
+    }
+    const targetIndex = blockIndexArg ?? 0;
+    const block = blocks[targetIndex];
+    if (!block) {
+      return appErrorResult(
+        makeAppError("NOT_FOUND", 404, `Mermaid block #${targetIndex} not found in ${filePath}`, {
+          filePath,
+          blockIndex: targetIndex
+        })
+      );
+    }
+    const item = upsertStudioItem(convId, {
+      id: `workspace:md:${filePath}#${block.index}`,
+      kind: "markdown-block",
+      title: titleArg || block.title,
+      filePath,
+      blockIndex: block.index,
+      code: block.code,
+      sourceHash: block.blockHash
+    });
+    const payload2 = {
+      ...baseFields,
+      focusedId: item.id,
+      filePath,
+      blockIndex: block.index,
+      blocksFound: blocks.length,
+      code: block.code,
+      title: item.title
+    };
+    return structuredResult(
+      payload2,
+      `Focused "${item.title}" (block #${block.index} of ${blocks.length}) in Pele Studio (${UI_STUDIO_URI}).`
+    );
+  }
+  if (draftKeyArg) {
+    let draftKey;
+    try {
+      draftKey = normalizeDraftKey(draftKeyArg);
+    } catch (err) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, err instanceof Error ? err.message : String(err))
+      );
+    }
+    const draftCode = readDraft(draftKey);
+    const payload2 = {
+      ...baseFields,
+      focusedId: `draft:${draftKey}`,
+      draftKey,
+      ...draftCode !== null ? { code: draftCode } : {},
+      ...titleArg ? { title: titleArg } : {}
+    };
+    return structuredResult(
+      payload2,
+      `Opened draft "${draftKey}" in Pele Studio (${UI_STUDIO_URI}).`
+    );
+  }
+  if (itemIdArg) {
+    const payload2 = {
+      ...baseFields,
+      focusedId: itemIdArg,
+      itemId: itemIdArg,
+      ...titleArg ? { title: titleArg } : {}
+    };
+    return structuredResult(
+      payload2,
+      `Focused item "${itemIdArg}" in Pele Studio (${UI_STUDIO_URI}).`
+    );
+  }
+  if (codeArg && codeArg.trim()) {
+    const normalized = codeArg.replace(/\r\n/g, "\n");
+    const draftKey = hashCode(normalized);
+    const item = upsertStudioItem(convId, {
+      id: `draft:${draftKey}`,
+      kind: "draft",
+      title: titleArg || "Session Draft",
+      code: normalized,
+      sourceHash: draftKey
+    });
+    const payload2 = {
+      ...baseFields,
+      focusedId: item.id,
+      draftKey,
+      code: normalized,
+      title: item.title
+    };
+    return structuredResult(
+      payload2,
+      `Loaded draft "${item.title}" in Pele Studio (${UI_STUDIO_URI}).`
+    );
+  }
+  const payload = baseFields;
+  return structuredResult(payload, `Opened Pele Studio (${UI_STUDIO_URI}).`);
+}
+function handleFileViewer(args) {
+  const fileObj = typeof args.file === "object" && args.file !== null ? args.file : void 0;
+  const name = typeof fileObj?.name === "string" && fileObj.name.trim() ? fileObj.name.trim() : void 0;
+  const resourceUri = typeof fileObj?.resourceUri === "string" && fileObj.resourceUri.trim() ? fileObj.resourceUri.trim() : typeof fileObj?.uri === "string" && fileObj.uri.trim() ? fileObj.uri.trim() : void 0;
+  const payload = {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: true,
+    ...name ? { name } : {},
+    ...resourceUri ? { resourceUri } : {}
+  };
+  return structuredResult(
+    payload,
+    `Opened ${name || resourceUri || "diagram file"} in Pele Diagram Editor (${UI_FILE_VIEWER_URI}).`
+  );
+}
+function handleAppGetState(args, ctx) {
+  const convId = typeof args.conversationId === "string" && args.conversationId.trim() ? args.conversationId.trim() : ctx.conversationId;
+  const workspaceRoots = resolveWorkspaceRoots(args.workspaceRoots, ctx.workspaceRoots);
+  const clientEtag = typeof args.clientEtag === "string" ? args.clientEtag : void 0;
+  const includeDrafts = typeof args.includeDrafts === "boolean" ? args.includeDrafts : true;
+  const focusFilePath = typeof args.filePath === "string" && args.filePath.trim() ? args.filePath : void 0;
+  let focusBlockIndex;
+  if (args.blockIndex !== void 0) {
+    if (typeof args.blockIndex !== "number" || !Number.isInteger(args.blockIndex) || args.blockIndex < 0) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.")
+      );
+    }
+    focusBlockIndex = args.blockIndex;
+  }
+  const snapshot = buildWorkspaceStateSnapshot({
+    conversationId: convId,
+    workspaceRoots,
+    clientEtag,
+    includeDrafts,
+    hostSupportsUi: ctx.hostSupportsUi,
+    focusFilePath,
+    focusBlockIndex
+  });
+  const payload = {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: true,
+    unchanged: snapshot.unchanged,
+    etag: snapshot.etag,
+    ...snapshot.focusedId ? { focusedId: snapshot.focusedId } : {},
+    items: snapshot.items,
+    drafts: snapshot.drafts,
+    preferences: snapshot.preferences,
+    workspaceRoots,
+    serverVersion: "0.5.0"
+  };
+  return structuredResult(payload, JSON.stringify(payload));
+}
+function handleAppGetItem(args, ctx) {
+  const convId = typeof args.conversationId === "string" && args.conversationId.trim() ? args.conversationId.trim() : ctx.conversationId;
+  const workspaceRoots = resolveWorkspaceRoots(args.workspaceRoots, ctx.workspaceRoots);
+  const allowedRoots = collectAllowedRoots(workspaceRoots, convId);
+  const kindRaw = typeof args.kind === "string" ? args.kind : void 0;
+  const validKinds = /* @__PURE__ */ new Set(["blob", "markdown-block", "mmd-file", "card-artifact", "draft"]);
+  if (kindRaw !== void 0 && !validKinds.has(kindRaw)) {
+    return appErrorResult(makeAppError("INVALID_INPUT", 400, `Unsupported item kind: ${kindRaw}`));
+  }
+  let blockIndex;
+  if (args.blockIndex !== void 0) {
+    if (typeof args.blockIndex !== "number" || !Number.isInteger(args.blockIndex) || args.blockIndex < 0) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.")
+      );
+    }
+    blockIndex = args.blockIndex;
+  }
+  const res = getItemPayload(
+    {
+      itemId: typeof args.itemId === "string" ? args.itemId : void 0,
+      filePath: typeof args.filePath === "string" ? args.filePath : void 0,
+      blockIndex,
+      kind: kindRaw,
+      includeEntityMap: Boolean(args.includeEntityMap),
+      workspaceRoots,
+      conversationId: convId
+    },
+    allowedRoots,
+    convId,
+    ctx.hostSupportsUi
+  );
+  if (!res.payload.ok) {
+    return appErrorResult(res.payload);
+  }
+  return structuredResult(res.payload, JSON.stringify(res.payload));
+}
+function handleAppSaveBlock(args, ctx) {
+  const convId = typeof args.conversationId === "string" && args.conversationId.trim() ? args.conversationId.trim() : ctx.conversationId;
+  const workspaceRoots = resolveWorkspaceRoots(args.workspaceRoots, ctx.workspaceRoots);
+  const allowedRoots = collectAllowedRoots(workspaceRoots, convId);
+  let theme;
+  if (args.theme !== void 0) {
+    if (typeof args.theme !== "string" || !VALID_THEME_SET.has(args.theme.trim().toLowerCase())) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `Invalid theme preset: ${String(args.theme)}`)
+      );
+    }
+    theme = normalizeThemeMode(args.theme);
+  }
+  const kindRaw = typeof args.kind === "string" ? args.kind : void 0;
+  if (kindRaw !== void 0 && kindRaw !== "markdown-block" && kindRaw !== "mmd-file" && kindRaw !== "card-artifact") {
+    return appErrorResult(makeAppError("INVALID_INPUT", 400, `Unsupported save kind: ${kindRaw}`));
+  }
+  const res = saveDiagramWithFourGates(
+    {
+      filePath: typeof args.filePath === "string" ? args.filePath : "",
+      blockIndex: typeof args.blockIndex === "number" ? args.blockIndex : void 0,
+      kind: kindRaw,
+      expectedHash: typeof args.expectedHash === "string" ? args.expectedHash : "",
+      newCode: typeof args.newCode === "string" ? args.newCode : "",
+      title: typeof args.title === "string" ? args.title : void 0,
+      theme,
+      workspaceRoots,
+      conversationId: convId,
+      clearDraftKey: typeof args.clearDraftKey === "string" ? args.clearDraftKey : void 0
+    },
+    allowedRoots
+  );
+  if (!res.payload.ok) {
+    return appErrorResult(res.payload);
+  }
+  return structuredResult(res.payload, JSON.stringify(res.payload));
+}
+function handleAppSaveDraft(args) {
+  const draftKeyRaw = typeof args.draftKey === "string" ? args.draftKey : "";
+  if (!draftKeyRaw.trim()) {
+    return appErrorResult(makeAppError("INVALID_INPUT", 400, "draftKey must be a non-empty string."));
+  }
+  const clear = Boolean(args.clear);
+  if (!clear && typeof args.code !== "string") {
+    return appErrorResult(makeAppError("INVALID_INPUT", 400, "code must be a string."));
+  }
+  let blockIndex;
+  if (args.blockIndex !== void 0) {
+    if (typeof args.blockIndex !== "number" || !Number.isInteger(args.blockIndex) || args.blockIndex < 0) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.")
+      );
+    }
+    blockIndex = args.blockIndex;
+  }
+  let theme;
+  if (args.theme !== void 0) {
+    if (typeof args.theme !== "string" || !VALID_THEME_SET.has(args.theme.trim().toLowerCase())) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `Invalid theme preset: ${String(args.theme)}`)
+      );
+    }
+    theme = normalizeThemeMode(args.theme);
+  }
+  try {
+    const res = saveDraftRecord({
+      draftKey: draftKeyRaw,
+      code: typeof args.code === "string" ? args.code : "",
+      title: typeof args.title === "string" ? args.title : void 0,
+      filePath: typeof args.filePath === "string" ? args.filePath : void 0,
+      blockIndex,
+      baseHash: typeof args.baseHash === "string" ? args.baseHash : void 0,
+      theme,
+      clear
+    });
+    return structuredResult(res, JSON.stringify(res));
+  } catch (err) {
+    return appErrorResult(
+      makeAppError("IO_ERROR", 500, err instanceof Error ? err.message : String(err))
+    );
+  }
+}
+function handleAppSetPref(args, ctx) {
+  const patch = {};
+  if (args.theme !== void 0) {
+    if (typeof args.theme !== "string" || !VALID_THEME_SET.has(args.theme.trim().toLowerCase())) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `Invalid theme preset: ${String(args.theme)}`)
+      );
+    }
+    patch.theme = normalizeThemeMode(args.theme);
+  }
+  if (args.heightMode !== void 0) {
+    if (args.heightMode !== "auto" && args.heightMode !== "compact" && args.heightMode !== "fixed") {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `Invalid heightMode: ${String(args.heightMode)}`)
+      );
+    }
+    patch.heightMode = args.heightMode;
+  }
+  if (args.fixedHeight !== void 0) {
+    if (typeof args.fixedHeight !== "number" || !Number.isFinite(args.fixedHeight) || args.fixedHeight < 120 || args.fixedHeight > MCP_INLINE_MAX_HEIGHT) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `fixedHeight must be within [120, ${MCP_INLINE_MAX_HEIGHT}].`)
+      );
+    }
+    patch.fixedHeight = Math.round(args.fixedHeight);
+  }
+  if (args.maxHeight !== void 0) {
+    if (typeof args.maxHeight !== "number" || !Number.isFinite(args.maxHeight) || args.maxHeight < 200 || args.maxHeight > MCP_INLINE_MAX_HEIGHT) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `maxHeight must be within [200, ${MCP_INLINE_MAX_HEIGHT}].`)
+      );
+    }
+    patch.maxHeight = Math.round(args.maxHeight);
+  }
+  if (args.pngScale !== void 0) {
+    if (args.pngScale !== 1 && args.pngScale !== 2 && args.pngScale !== 3) {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, `pngScale must be 1, 2, or 3 (received ${String(args.pngScale)}).`)
+      );
+    }
+    patch.pngScale = args.pngScale;
+  }
+  if (args.inspectorEnabled !== void 0) {
+    if (typeof args.inspectorEnabled !== "boolean") {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "inspectorEnabled must be a boolean.")
+      );
+    }
+    patch.inspectorEnabled = args.inspectorEnabled;
+  }
+  if (args.sidebarCollapsed !== void 0) {
+    if (typeof args.sidebarCollapsed !== "boolean") {
+      return appErrorResult(
+        makeAppError("INVALID_INPUT", 400, "sidebarCollapsed must be a boolean.")
+      );
+    }
+    patch.sidebarCollapsed = args.sidebarCollapsed;
+  }
+  const preferences = writeEffectivePreferences(patch, ctx.hostSupportsUi);
+  const payload = {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: true,
+    preferences
+  };
+  return structuredResult(payload, JSON.stringify(payload));
+}
+function handleToolCall(name, args, context) {
+  const ctx = normalizeContext(context);
+  const canonicalName = Object.prototype.hasOwnProperty.call(LEGACY_TOOL_ALIASES, name) ? LEGACY_TOOL_ALIASES[name] : name;
+  if (canonicalName === "pele_render_card") {
+    return handleRenderCard(args, ctx);
+  }
+  if (canonicalName === "pele_open_studio") {
+    return handleOpenStudio(args, ctx);
+  }
+  if (canonicalName === "pele_file_viewer") {
+    return handleFileViewer(args);
+  }
+  if (canonicalName === "pele_render_artifact_svg") {
     const code = typeof args.code === "string" ? args.code : "";
     if (!code.trim()) {
       return textResult({ ok: false, error: "code must be a non-empty string" }, true);
@@ -23268,9 +25675,9 @@ function handleToolCall(name, args, convId) {
     const theme = normalizeThemeMode(typeof args.theme === "string" ? args.theme : void 0);
     const rendered = renderDiagram(code, { theme, standaloneSvg: true });
     const sourceHash = hashCode(code);
-    const targetPath = typeof args.outputPath === "string" && args.outputPath.trim() ? import_node_path5.default.resolve(args.outputPath.trim()) : resolveDefaultArtifactPath(convId, title, sourceHash.slice(0, 6), "svg");
+    const targetPath = typeof args.outputPath === "string" && args.outputPath.trim() ? import_node_path6.default.resolve(args.outputPath.trim()) : resolveDefaultArtifactPath(ctx.conversationId, title, sourceHash.slice(0, 6), "svg");
     writeFileAtomic(targetPath, rendered.themedSvg);
-    upsertStudioItem(convId, {
+    upsertStudioItem(ctx.conversationId, {
       id: `svg:${targetPath}`,
       kind: "svg-artifact",
       title,
@@ -23286,12 +25693,12 @@ function handleToolCall(name, args, convId) {
       mermaidType: rendered.mermaidType,
       width: rendered.width,
       height: rendered.height,
+      theme,
       outputPath: targetPath,
-      markdownImage: `![${title.replace(/[\[\]]/g, "")}](${posixPath})`,
-      studioPill: STUDIO_PILL
+      markdownImage: `![${title.replace(/[\[\]]/g, "")}](${posixPath})`
     });
   }
-  if (name === "pele_check_markdown") {
+  if (canonicalName === "pele_check_markdown") {
     const paths = Array.isArray(args.paths) ? args.paths.filter((p) => typeof p === "string" && p.trim().length > 0) : [];
     if (paths.length === 0) {
       return textResult({ ok: false, error: "paths must be a non-empty array of strings" }, true);
@@ -23300,64 +25707,36 @@ function handleToolCall(name, args, convId) {
     const summary = checkDiagramPaths(paths, { strictMermaid });
     return textResult(summary, !summary.ok);
   }
-  if (name === "pele_open_in_studio") {
-    const filePath = typeof args.filePath === "string" && args.filePath.trim() ? import_node_path5.default.resolve(args.filePath.trim()) : void 0;
-    const codeArg = typeof args.code === "string" ? args.code : void 0;
-    const titleArg = typeof args.title === "string" && args.title.trim() ? args.title.trim() : void 0;
-    if (filePath) {
-      if (!import_node_fs5.default.existsSync(filePath)) {
-        return textResult({ ok: false, error: `File not found: ${filePath}` }, true);
-      }
-      const raw = import_node_fs5.default.readFileSync(filePath, "utf8");
-      const ext = import_node_path5.default.extname(filePath).toLowerCase();
-      if (ext === ".mmd" || ext === ".mermaid") {
-        const item2 = upsertStudioItem(convId, {
-          id: `workspace:mmd:${filePath}`,
-          kind: "mmd-file",
-          title: titleArg || import_node_path5.default.basename(filePath),
-          filePath,
-          code: raw.replace(/\r\n/g, "\n")
-        });
-        return textResult({ ok: true, focusedId: item2.id, studioPill: STUDIO_PILL });
-      }
-      const { blocks } = extractMermaidBlocks(raw);
-      if (blocks.length === 0) {
-        return textResult({ ok: false, error: `No Mermaid blocks found in ${filePath}` }, true);
-      }
-      const first = blocks[0];
-      const item = upsertStudioItem(convId, {
-        id: `workspace:md:${filePath}#${first.index}`,
-        kind: "markdown-block",
-        title: titleArg || first.title,
-        filePath,
-        blockIndex: first.index,
-        code: first.code,
-        sourceHash: first.blockHash
-      });
-      return textResult({
-        ok: true,
-        focusedId: item.id,
-        blocksFound: blocks.length,
-        studioPill: STUDIO_PILL
-      });
-    }
-    if (codeArg && codeArg.trim()) {
-      const item = upsertStudioItem(convId, {
-        id: `draft:${hashCode(codeArg)}`,
-        kind: "draft",
-        title: titleArg || "Session Draft",
-        code: codeArg.replace(/\r\n/g, "\n")
-      });
-      return textResult({ ok: true, focusedId: item.id, studioPill: STUDIO_PILL });
-    }
-    return textResult({ ok: true, studioPill: STUDIO_PILL });
+  if (canonicalName === "pele_app_get_state") {
+    return handleAppGetState(args, ctx);
+  }
+  if (canonicalName === "pele_app_get_item") {
+    return handleAppGetItem(args, ctx);
+  }
+  if (canonicalName === "pele_app_save_block") {
+    return handleAppSaveBlock(args, ctx);
+  }
+  if (canonicalName === "pele_app_save_draft") {
+    return handleAppSaveDraft(args);
+  }
+  if (canonicalName === "pele_app_set_pref") {
+    return handleAppSetPref(args, ctx);
   }
   throw new Error(`Unknown tool: ${name}`);
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  BLOB_ID_RE,
+  DEFAULT_BLOB_LIMITS,
+  LEGACY_TOOL_ALIASES,
+  RESOURCES,
   TOOLS,
+  UI_RESOURCES,
+  detectHostSupportsUi,
   extractConversationId,
+  handleResourcesList,
+  handleResourcesRead,
   handleToolCall,
+  readUiResource,
   textResult
 });

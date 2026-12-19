@@ -1,0 +1,19 @@
+{
+  "deviceType": "DESKTOP",
+  "height": "2048",
+  "htmlCode": {
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/1205415814815624912/files/e63646a6db5b40129305c5d43eba56e9:download",
+    "mimeType": "text/html",
+    "name": "projects/1205415814815624912/files/e63646a6db5b40129305c5d43eba56e9"
+  },
+  "name": "projects/1205415814815624912/screens/dc64d2ba19374c26bdce42c47e5ece4e",
+  "screenType": "DESIGN",
+  "screenshot": {
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/1205415814815624912/files/a660c2e921a3414aaee457dd3b05a2c4:download",
+    "mimeType": "png",
+    "name": "projects/1205415814815624912/files/a660c2e921a3414aaee457dd3b05a2c4"
+  },
+  "title": "auth-handshake.mmd — Minimalist Split-Pane Code & Diagram Studio",
+  "width": "2560",
+  "id": "dc64d2ba19374c26bdce42c47e5ece4e"
+}

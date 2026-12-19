@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>MCP Apps 请求与分块时序 - Architecture Diagram</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#b5c7e9",
+            "surface-tint": "#215fa7",
+            "primary": "#004686",
+            "on-error": "#ffffff",
+            "on-primary-container": "#c3d8ff",
+            "error-container": "#ffdad6",
+            "on-background": "#1b1c16",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#004788",
+            "outline": "#727782",
+            "secondary": "#4d5f7d",
+            "surface-dim": "#dbdad0",
+            "secondary-container": "#c8dbfe",
+            "primary-container": "#205ea6",
+            "surface-variant": "#e4e3d8",
+            "surface-container-high": "#eae8de",
+            "on-tertiary-fixed": "#2f1400",
+            "on-surface-variant": "#424751",
+            "outline-variant": "#c2c6d2",
+            "inverse-primary": "#a7c8ff",
+            "on-surface": "#1b1c16",
+            "tertiary-fixed-dim": "#ffb780",
+            "tertiary-container": "#914b00",
+            "on-secondary-fixed-variant": "#354764",
+            "surface-container-low": "#f5f4e9",
+            "tertiary": "#6e3800",
+            "surface-container-highest": "#e4e3d8",
+            "surface-bright": "#fbfaef",
+            "on-tertiary-container": "#ffcdaa",
+            "on-secondary-fixed": "#071c36",
+            "inverse-surface": "#30312a",
+            "surface-container": "#f0eee4",
+            "tertiary-fixed": "#ffdcc4",
+            "inverse-on-surface": "#f2f1e6",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed-variant": "#6f3800",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#001c3b",
+            "on-tertiary": "#ffffff",
+            "surface": "#fbfaef",
+            "primary-fixed-dim": "#a7c8ff",
+            "surface-container-lowest": "#ffffff",
+            "background": "#fbfaef",
+            "secondary-fixed": "#d5e3ff",
+            "on-secondary-container": "#4e607d",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#d5e3ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Inter"],
+            "code-sm": ["JetBrains Mono"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "code-md": ["JetBrains Mono"],
+            "headline-lg-mobile": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "code-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "code-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 18;
+      font-size: 16px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface antialiased min-w-[320px] flex items-center justify-center p-6 min-h-[720px]">
+<main class="w-full max-w-[820px] min-h-[540px] bg-surface border border-outline-variant rounded-xl flex flex-col overflow-hidden">
+<!-- 1. Top Sticky Header Bar -->
+<header class="sticky top-0 z-10 w-full h-10 px-2 bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-2">
+<!-- Left Cluster (~25% max width) -->
+<div class="flex items-center gap-1.5 max-w-[25%] min-w-0">
+<h1 class="font-label-md text-label-md font-semibold text-on-surface truncate" title="MCP Apps 请求与分块时序">
+          MCP Apps 请求与分块时序
+        </h1>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container border border-outline-variant rounded-full px-2 py-0.5 shrink-0">
+          flowchart
+        </span>
+</div>
+<!-- Right Cluster (~75%): Single-row accessible toolbar -->
+<nav aria-label="Diagram toolbar" class="flex items-center gap-1.5 shrink-0">
+<!-- Segmented view toggle group -->
+<div aria-label="View mode" class="flex items-center bg-surface-container border border-outline-variant rounded-lg p-0.5" role="group">
+<button class="view-btn min-h-[26px] px-2 rounded font-label-sm text-label-sm bg-primary-container text-on-primary transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" data-view="diagram" type="button">
+            视图
+          </button>
+<button class="view-btn min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" data-view="code" type="button">
+            源码
+          </button>
+<button class="view-btn min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" data-view="split" type="button">
+            分栏
+          </button>
+</div>
+<div aria-hidden="true" class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Compact theme dropdown -->
+<button class="min-h-[26px] px-2 rounded border border-outline-variant bg-surface text-on-surface font-label-sm text-label-sm flex items-center gap-1 hover:bg-surface-container transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+<span>跟随宿主 (Host)</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<div aria-hidden="true" class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Zoom group -->
+<div aria-label="Zoom controls" class="flex items-center gap-0.5" role="group">
+<button aria-label="Zoom out" class="min-h-[26px] min-w-[26px] px-1.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" id="zoom-out" type="button">
+            -
+          </button>
+<span class="min-w-[40px] text-center font-label-sm text-label-sm text-on-surface select-none" id="zoom-value">
+            100%
+          </span>
+<button aria-label="Zoom in" class="min-h-[26px] min-w-[26px] px-1.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" id="zoom-in" type="button">
+            +
+          </button>
+</div>
+<div aria-hidden="true" class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Height & fullscreen toggles -->
+<div aria-label="Layout controls" class="flex items-center gap-0.5" role="group">
+<button aria-pressed="true" class="min-h-[26px] px-2 rounded font-label-sm text-label-sm bg-surface-container-high text-on-surface border border-outline-variant transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            自适应
+          </button>
+<button class="min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            紧凑
+          </button>
+<button class="min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            全屏
+          </button>
+</div>
+<div aria-hidden="true" class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Export & copy actions -->
+<div aria-label="Export actions" class="flex items-center gap-0.5" role="group">
+<button class="min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" id="copy-btn" type="button">
+            复制
+          </button>
+<button class="min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            SVG
+          </button>
+<button class="min-h-[26px] px-2 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            2x PNG
+          </button>
+</div>
+<!-- Inline right-aligned status chip -->
+<span class="font-label-sm text-label-sm text-on-surface-variant pl-1 whitespace-nowrap" id="status-chip">
+          已复制 · 0.6ms
+        </span>
+</nav>
+</header>
+<!-- 2. Primary Diagram Workspace Stage -->
+<section class="relative w-full min-h-[448px] flex-1 bg-surface flex items-center justify-center p-6 pb-16">
+<!-- Scalable Architecture Flowchart SVG -->
+<div class="w-full flex items-center justify-center transition-transform duration-150 origin-center" id="diagram-stage">
+<svg aria-label="MCP Apps 请求与分块时序架构图" class="w-full max-w-[740px] h-auto select-none" role="img" viewbox="0 0 760 220">
+<defs>
+<marker id="arrow-head" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="8" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6f6e69"></path>
+</marker>
+</defs>
+<!-- Edge 1: Client UI -> Bridge Queue -->
+<line marker-end="url(#arrow-head)" stroke="#727782" stroke-width="1.5" x1="148" x2="226" y1="100" y2="100"></line>
+<rect fill="#fbfaef" height="20" rx="4" width="64" x="155" y="74"></rect>
+<text fill="#424751" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle" x="187" y="88">JSON-RPC</text>
+<!-- Edge 2: Bridge Queue -> MCP Worker -->
+<line marker-end="url(#arrow-head)" stroke="#727782" stroke-width="1.5" x1="358" x2="436" y1="100" y2="100"></line>
+<rect fill="#fbfaef" height="20" rx="4" width="98" x="348" y="74"></rect>
+<text fill="#424751" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle" x="397" y="88">Chunked Stream</text>
+<!-- Edge 3: MCP Worker -> Blob Store -->
+<line marker-end="url(#arrow-head)" stroke="#727782" stroke-width="1.5" x1="564" x2="624" y1="100" y2="100"></line>
+<rect fill="#fbfaef" height="20" rx="4" width="96" x="546" y="74"></rect>
+<text fill="#424751" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle" x="594" y="88">Read/Write Blob</text>
+<!-- Node 1: Client UI -->
+<g class="diagram-node cursor-pointer" data-node="Client UI" data-source="ClientUI · src/apps/client.ts:L18">
+<rect fill="#f5f4e9" height="60" rx="8" stroke="#c2c6d2" stroke-width="1" width="126" x="20" y="70"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="83" y="96">Client UI</text>
+<text fill="#424751" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="83" y="114">Host Renderer</text>
+</g>
+<!-- Node 2: Bridge Queue (Selected by default with 2px #205ea6 ring) -->
+<g class="diagram-node cursor-pointer" data-node="Bridge Queue" data-source="BridgeQueue · src/apps/bridge.ts:L74">
+<rect fill="#fbfaef" height="60" rx="8" stroke="#205ea6" stroke-width="2" width="126" x="230" y="70"></rect>
+<text fill="#004686" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="293" y="96">Bridge Queue</text>
+<text fill="#424751" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="293" y="114">Frame Buffer</text>
+</g>
+<!-- Node 3: MCP Worker -->
+<g class="diagram-node cursor-pointer" data-node="MCP Worker" data-source="MCPWorker · src/apps/worker.ts:L142">
+<rect fill="#f5f4e9" height="60" rx="8" stroke="#c2c6d2" stroke-width="1" width="122" x="440" y="70"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="501" y="96">MCP Worker</text>
+<text fill="#424751" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="501" y="114">Isolate Runtime</text>
+</g>
+<!-- Node 4: Blob Store -->
+<g class="diagram-node cursor-pointer" data-node="Blob Store" data-source="BlobStore · src/apps/storage.ts:L53">
+<rect fill="#f5f4e9" height="60" rx="8" stroke="#c2c6d2" stroke-width="1" width="112" x="628" y="70"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="684" y="96">Blob Store</text>
+<text fill="#424751" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="684" y="114">Chunk Cache</text>
+</g>
+</svg>
+</div>
+<!-- 3. Bottom Floating Context / Inspector Pill Bar -->
+<div class="absolute bottom-[14px] left-1/2 -translate-x-1/2 h-[38px] px-3 bg-surface-container-low border border-outline-variant rounded-lg shadow-sm flex items-center gap-2.5 whitespace-nowrap">
+<span class="font-code-sm text-code-sm text-on-surface" id="inspector-node-chip">
+          BridgeQueue · src/apps/bridge.ts:L74
+        </span>
+<div aria-hidden="true" class="w-px h-4 bg-outline-variant shrink-0"></div>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded font-label-sm text-label-sm text-primary hover:bg-surface-container transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            附加到对话
+          </button>
+<button class="px-2 py-1 rounded font-label-sm text-label-sm text-primary hover:bg-surface-container transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            解释节点
+          </button>
+<button class="px-2 py-1 rounded font-label-sm text-label-sm text-primary hover:bg-surface-container transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2" type="button">
+            跳转源码
+          </button>
+</div>
+</div>
+</section>
+</main>
+<script>
+    // Segmented view toggle
+    const viewButtons = document.querySelectorAll('.view-btn');
+    viewButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        viewButtons.forEach(b => {
+          b.classList.remove('bg-primary-container', 'text-on-primary');
+          b.classList.add('text-on-surface-variant', 'hover:bg-surface-container-high', 'hover:text-on-surface');
+        });
+        btn.classList.add('bg-primary-container', 'text-on-primary');
+        btn.classList.remove('text-on-surface-variant', 'hover:bg-surface-container-high', 'hover:text-on-surface');
+      });
+    });
+
+    // Zoom controls
+    let zoomLevel = 100;
+    const zoomValueEl = document.getElementById('zoom-value');
+    const diagramStage = document.getElementById('diagram-stage');
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      if (zoomLevel < 150) {
+        zoomLevel += 25;
+        zoomValueEl.textContent = zoomLevel + '%';
+        diagramStage.style.transform = `scale(${zoomLevel / 100})`;
+      }
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      if (zoomLevel > 50) {
+        zoomLevel -= 25;
+        zoomValueEl.textContent = zoomLevel + '%';
+        diagramStage.style.transform = `scale(${zoomLevel / 100})`;
+      }
+    });
+
+    // Copy action feedback
+    const copyBtn = document.getElementById('copy-btn');
+    const statusChip = document.getElementById('status-chip');
+    copyBtn.addEventListener('click', () => {
+      statusChip.textContent = '已复制 · 0.4ms';
+      statusChip.classList.add('text-primary');
+      setTimeout(() => {
+        statusChip.classList.remove('text-primary');
+      }, 800);
+    });
+
+    // Interactive SVG node selection
+    const nodes = document.querySelectorAll('.diagram-node');
+    const inspectorChip = document.getElementById('inspector-node-chip');
+    nodes.forEach(node => {
+      node.addEventListener('click', () => {
+        nodes.forEach(n => {
+          const rect = n.querySelector('rect');
+          const title = n.querySelector('text');
+          rect.setAttribute('fill', '#f5f4e9');
+          rect.setAttribute('stroke', '#c2c6d2');
+          rect.setAttribute('stroke-width', '1');
+          title.setAttribute('fill', '#1b1c16');
+        });
+        const activeRect = node.querySelector('rect');
+        const activeTitle = node.querySelector('text');
+        activeRect.setAttribute('fill', '#fbfaef');
+        activeRect.setAttribute('stroke', '#205ea6');
+        activeRect.setAttribute('stroke-width', '2');
+        activeTitle.setAttribute('fill', '#004686');
+        inspectorChip.textContent = node.getAttribute('data-source');
+      });
+    });
+  </script>
+</body></html>

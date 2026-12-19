@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pele Studio</title>
+  <!-- __PELE_CSS__ -->
+</head>
+<body>
+  <div id="studio-app" class="pele-root pele-studio" data-view-mode="split" data-theme-mode="host">
+    <header class="pele-studio-header">
+      <div class="pele-studio-brand">
+        <button type="button" id="toggle-sidebar" class="pele-btn" aria-expanded="true" aria-controls="studio-sidebar" aria-label="折叠或展开侧栏" title="侧栏">☰</button>
+        <svg class="pele-logo" viewBox="0 0 128 128" width="20" height="20" fill="none" aria-hidden="true">
+          <rect x="14" y="14" width="100" height="100" rx="22" fill="#205ea6"/>
+          <path d="M40 44H64M64 44L88 64M64 44L88 86" stroke="#fffcf0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="26" y="34" width="22" height="20" rx="5" fill="#fffcf0"/>
+          <rect x="53" y="34" width="22" height="20" rx="5" fill="#d0a215"/>
+          <circle cx="88" cy="64" r="10" fill="#3aa99f" stroke="#fffcf0" stroke-width="3"/>
+          <rect x="76" y="77" width="24" height="18" rx="5" fill="#da702c"/>
+        </svg>
+        <span class="pele-studio-title">Pele Studio</span>
+        <span id="active-badge" class="pele-badge">swimlane</span>
+      </div>
+      <div class="pele-studio-controls">
+        <div id="studio-toolbar" class="pele-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Studio controls" aria-controls="studio-workspace">
+          <div role="group" class="pele-seg-group" aria-label="View mode">
+            <button type="button" class="pele-btn" data-view="split" aria-pressed="true">分栏</button>
+            <button type="button" class="pele-btn" data-view="preview" aria-pressed="false">预览</button>
+            <button type="button" class="pele-btn" data-view="code" aria-pressed="false">源码</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Theme">
+            <select id="theme-select" class="pele-select" aria-label="配色风格" title="切换配色风格">
+              <option value="host" selected>Host</option>
+              <optgroup label="Flexoki 暖墨">
+                <option value="flexoki">Flexoki 自动</option>
+                <option value="flexoki-light">Flexoki 浅</option>
+                <option value="flexoki-dark">Flexoki 深</option>
+              </optgroup>
+              <optgroup label="Gov 政务">
+                <option value="gov">Gov 自动</option>
+                <option value="gov-light">Gov 浅</option>
+                <option value="gov-dark">Gov 深</option>
+              </optgroup>
+              <optgroup label="GitHub Primer">
+                <option value="github">GitHub 自动</option>
+                <option value="github-light">GitHub 浅</option>
+                <option value="github-dark">GitHub 深</option>
+              </optgroup>
+              <option value="print-mono">Mono 打印</option>
+            </select>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Zoom">
+            <button type="button" id="zoom-out" class="pele-btn" aria-label="缩小" title="缩小">−</button>
+            <button type="button" id="zoom-reset" class="pele-btn" title="重置缩放"><span id="zoom-label">100%</span></button>
+            <button type="button" id="zoom-in" class="pele-btn" aria-label="放大" title="放大">+</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Editor options">
+            <button type="button" id="wrap-toggle" class="pele-btn" aria-pressed="false" title="切换自动换行">换行</button>
+            <button type="button" id="inspector-toggle" class="pele-btn" aria-pressed="true" title="切换节点检查器">检查器</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Actions">
+            <button type="button" id="copy-btn" class="pele-btn" command="--copy" commandfor="studio-editor" title="复制源码">复制</button>
+            <button type="button" id="save-btn" class="pele-btn pele-btn-primary" aria-disabled="true" title="原子写回原文件">保存回原文件</button>
+            <button type="button" id="export-svg" class="pele-btn" title="导出 SVG">SVG</button>
+            <select id="png-scale" class="pele-select" aria-label="PNG 分辨率倍率" title="PNG 导出倍率">
+              <option value="1">1x</option>
+              <option value="2" selected>2x</option>
+              <option value="3">3x</option>
+            </select>
+            <button type="button" id="export-png" class="pele-btn" title="导出 PNG">PNG</button>
+            <button type="button" id="refresh-btn" class="pele-btn" aria-label="刷新列表" title="刷新会话与工作区图表 (ETag)">刷新</button>
+          </div>
+        </div>
+        <span id="studio-status" class="pele-status tip" role="status" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <div class="pele-studio-main">
+      <div id="sidebar-backdrop" class="pele-sidebar-backdrop" aria-hidden="true"></div>
+      <aside id="studio-sidebar" class="pele-sidebar pele-scroller" aria-label="Diagrams navigator">
+        <section class="pele-sidebar-section">
+          <h2 class="pele-sidebar-heading">Scratchpad 草稿</h2>
+          <button type="button" id="scratchpad-btn" class="pele-nav-item is-active">
+            <span class="pele-nav-title">自由草稿页 (Scratchpad)</span>
+            <span class="pele-nav-sub">实时调试 33 种图表语法</span>
+          </button>
+          <div class="pele-sidebar-field">
+            <label for="template-select" class="pele-sidebar-label">快速模板 (8)</label>
+            <select id="template-select" class="pele-select">
+              <option value="">-- 插入扩展语法示例 --</option>
+              <option value="swimlane">swimlane-beta（泳道图）</option>
+              <option value="agentflow">agentflow-beta（智能体流）</option>
+              <option value="gantt">gantt（里程碑甘特图）</option>
+              <option value="mindmap">mindmap（思维导图）</option>
+              <option value="sequence">sequenceDiagram（时序图）</option>
+              <option value="railroad">railroad-ebnf-beta（铁路文法图）</option>
+              <option value="venn">venn-beta（韦恩集合图）</option>
+              <option value="cynefin">cynefin-beta（决策框架图）</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="pele-sidebar-section">
+          <h2 class="pele-sidebar-heading">
+            <span>当前对话图表</span>
+            <span id="conv-count" class="pele-count-pill">0</span>
+          </h2>
+          <div id="conv-list" class="pele-nav-list"></div>
+        </section>
+
+        <section class="pele-sidebar-section">
+          <h2 class="pele-sidebar-heading">
+            <span>工作区文档与草稿</span>
+            <span id="ws-count" class="pele-count-pill">0</span>
+          </h2>
+          <div id="ws-list" class="pele-nav-list"></div>
+        </section>
+      </aside>
+
+      <main id="studio-workspace" class="pele-studio-workspace">
+        <section class="pele-editor-pane" aria-label="Diagram source editor">
+          <div id="draft-banner" class="pele-banner" hidden>
+            <span id="draft-banner-text">发现未保存草稿，是否恢复？</span>
+            <div class="pele-banner-actions">
+              <button type="button" id="draft-restore-btn" class="pele-btn pele-btn-outline">恢复草稿</button>
+              <button type="button" id="draft-dismiss-btn" class="pele-btn">忽略草稿</button>
+            </div>
+          </div>
+          <div class="pele-pane-meta">
+            <span id="active-file-path" class="pele-pane-path">Scratchpad (内存草稿，不修改磁盘文件)</span>
+            <div class="pele-pane-meta-right">
+              <span id="dirty-indicator" class="pele-badge pele-badge-dirty hidden">● 未保存</span>
+              <span id="eol-badge" class="pele-tag-mono">LF</span>
+            </div>
+          </div>
+          <div class="pele-editor-shell">
+            <div id="studio-gutter" class="pele-gutter" aria-hidden="true"></div>
+            <div class="pele-editor-stack">
+              <div id="studio-error-highlight" class="pele-error-highlight" hidden></div>
+              <textarea id="studio-editor" class="pele-editor pele-scroller" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Mermaid source code"></textarea>
+            </div>
+          </div>
+          <div id="editor-diag" class="pele-diag-bar is-ok" role="status" aria-live="polite">
+            <span id="editor-diag-msg" class="pele-diag-msg">Ready</span>
+            <button type="button" id="editor-diag-jump" class="pele-diag-jump" hidden>跳转</button>
+          </div>
+        </section>
+
+        <div id="studio-resizer" class="pele-resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-label="调整编辑器与预览宽度"></div>
+
+        <section class="pele-preview-pane" aria-label="Live diagram preview">
+          <span id="preview-metric" class="pele-preview-badge">&lt;1ms live</span>
+          <div id="preview-stage" class="pele-studio-stage"></div>
+          <div id="pele-inspector-bar" class="pele-inspector-slot" hidden></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native modal <dialog> for 409 HASH_CONFLICT -->
+  <dialog id="hash-conflict-dialog" class="pele-dialog" aria-labelledby="conflict-title">
+    <div class="pele-dialog-inner">
+      <h1 id="conflict-title" class="pele-dialog-title">409 HASH_CONFLICT · 磁盘文件已被外部修改</h1>
+      <p class="pele-dialog-body">为防止覆盖他人或磁盘最新改动，本次写回已被拒绝。请比较版本后选择操作：</p>
+      <div class="pele-diff-grid">
+        <div class="pele-diff-card">
+          <span class="pele-diff-label">本地编辑版本</span>
+          <span id="conflict-local-hash" class="pele-diff-mono">hash: -</span>
+          <span id="conflict-local-lines" class="pele-diff-mono">- 行</span>
+        </div>
+        <div class="pele-diff-card">
+          <span class="pele-diff-label">磁盘最新版本</span>
+          <span id="conflict-disk-hash" class="pele-diff-mono">hash: -</span>
+          <span id="conflict-disk-lines" class="pele-diff-mono">- 行</span>
+        </div>
+      </div>
+      <div id="conflict-diff-note" class="pele-dialog-note">首处差异：-</div>
+      <form method="dialog" class="pele-dialog-actions">
+        <button type="submit" value="copy" class="pele-btn pele-btn-outline">复制我的修改</button>
+        <button type="submit" value="cancel" class="pele-btn pele-btn-outline">取消继续编辑</button>
+        <button type="submit" value="reload" class="pele-btn pele-btn-primary" autofocus>载入磁盘最新版本</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native modal <dialog> for dirty template/item switch confirmation -->
+  <dialog id="confirm-discard-dialog" class="pele-dialog" aria-labelledby="discard-title">
+    <div class="pele-dialog-inner">
+      <h1 id="discard-title" class="pele-dialog-title">放弃未保存修改？</h1>
+      <p id="discard-message" class="pele-dialog-body">当前文档有未保存修改，切换将替换编辑器内容。</p>
+      <form method="dialog" class="pele-dialog-actions">
+        <button type="submit" value="discard" class="pele-btn pele-btn-danger">放弃修改并继续</button>
+        <button type="submit" value="cancel" class="pele-btn pele-btn-primary" autofocus>取消</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- __PELE_JS__ -->
+</body>
+</html>

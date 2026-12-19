@@ -1,0 +1,31 @@
+[Layer 1 — Platform, Viewport & Aesthetic Archetype]
+Design a desktop embedded interactive diagram card component (DESKTOP viewport 1280x720 canvas with a centered 820x540px crisp card frame on a calm neutral subtle backdrop, engineered to expand vertically up to 10000px without internal clipping). Aesthetic archetype: "Calm Technical Documentation Card inspired by Linear, Obsidian Flexoki, and GitHub Primer" — crisp 1px borders, warm paper surface harmony (#fffcf0 primary background, #f2f0e5 subtle toolbar surface, #cecdc3 hairline border, #100f0f ink text, #6f6e69 muted label text, #205ea6 primary blue accent), zero drop-shadow bloat, high-contrast WCAG AA legibility, light mode showcase.
+
+[Layer 2 — Macro Spatial Layout & Grid Proportions]
+Single rounded container (10px border-radius, 1px hairline border, full fluid height with zero page-level 100vh assumptions):
+- Top sticky header bar: 40px fixed height, 100% width, flex space-between, 8px horizontal padding, subtle bottom 1px border. Left cluster (~25% max width): diagram title + type pill badge. Right cluster (~75%): single-row accessible toolbar with crisp 1px vertical hairline separators between control groups, plus muted status hint slot on far right.
+- Primary diagram workspace stage: full width, generous ~448px preview height (clean flat warm-paper background, no noisy dot grid), centered crisp scalable architecture flowchart SVG showing 4 connected rounded nodes (Client UI, Bridge Queue, MCP Worker, Blob Store) with labeled directional edges and one highlighted selected node ("Bridge Queue" with crisp 2px #205ea6 selection ring).
+- Bottom floating context / inspector pill bar: 38px height, centered 14px above the bottom border inside the stage (not obscuring diagram edges), clean elevated surface with 1px hairline border and subtle ambient shadow, showing selected node metadata + 3 compact action buttons.
+
+[Layer 3 — Component Hierarchy & Zero-Placeholder Domain Copy]
+Header left:
+- Title: "MCP Apps 请求与分块时序" (13px semibold, ellipsis truncation)
+- Pill badge: "flowchart" (12px medium rounded pill, subtle muted fill)
+Header right toolbar (EVERY text label, button, pill, and caption strictly >= 12px font size, minimum button height 26px):
+- Segmented view toggle group: "视图" (active solid #205ea6 accent with crisp #fffcf0 text), "源码", "分栏"
+- Thin vertical separator
+- Compact theme dropdown showing: "跟随宿主 (Host)" (hint: 5 theme families — Host, Flexoki, Gov, GitHub, Print-Mono)
+- Thin vertical separator
+- Zoom group: "-", "100%", "+"
+- Thin vertical separator
+- Height & fullscreen toggles: "自适应" (active pressed state), "紧凑", "全屏"
+- Thin vertical separator
+- Export & copy actions: "复制", "SVG", "2x PNG"
+Bottom status micro-row or inline right-aligned toolbar status chip (12px muted): "已复制 · 0.6ms"
+Bottom floating inspector context bar (visible selected-node state, all text >= 12px):
+- Selected node chip: "BridgeQueue · src/apps/bridge.ts:L74" (monospace 12px)
+- Vertical separator
+- Action buttons: "附加到对话", "解释节点", "跳转源码"
+
+[Layer 4 — Design System Token Decoupling]
+Use calm warm-paper Flexoki Light semantic tokens strictly scoped to the card container (never gradients or neon colors). Anchor every border to 1px crisp hairline strokes, keep minimum font size strictly 12px everywhere including SVG node labels, pills, zoom numbers, and toolbar controls, avoid any fixed full-viewport height assumptions, and ensure zero external font or icon CDN styling assumptions.

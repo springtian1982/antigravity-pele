@@ -1,4 +1,4 @@
-/*! antigravity-pele | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */
+/*! pele-diagrams | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -29,6 +29,11 @@ var import_node_module = require("node:module");
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
 var import_node_readline = __toESM(require("node:readline"), 1);
+var import_node_url = require("node:url");
+var SERVER_INFO = {
+  name: "pele-diagrams",
+  version: "0.5.0"
+};
 var localRequire = (0, import_node_module.createRequire)(
   typeof __filename === "string" ? __filename : import_node_path.default.join(process.cwd(), "dist", "mcp.cjs")
 );
@@ -36,21 +41,67 @@ var cachedWorker = null;
 var cachedWorkerPath = "";
 var cachedMtimeMs = -1;
 var watchedPath = null;
+var sessionContext = {
+  hostSupportsUi: false,
+  protocolVersion: "2024-11-05",
+  workspaceRoots: []
+};
+function detectHostSupportsUi(params) {
+  const caps = params.capabilities;
+  if (!caps || typeof caps !== "object") return false;
+  const exts = caps.extensions;
+  if (!exts || typeof exts !== "object") return false;
+  return Object.prototype.hasOwnProperty.call(exts, "io.modelcontextprotocol/ui");
+}
+function toLocalPath(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    if (trimmed.startsWith("file://")) {
+      return (0, import_node_url.fileURLToPath)(trimmed);
+    }
+    return import_node_path.default.resolve(trimmed);
+  } catch {
+    return null;
+  }
+}
+function extractWorkspaceRoots(params) {
+  const roots = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (value) => {
+    if (typeof value !== "string") return;
+    const local = toLocalPath(value);
+    if (!local || seen.has(local)) return;
+    seen.add(local);
+    roots.push(local);
+  };
+  add(params.rootUri);
+  add(params.rootPath);
+  if (Array.isArray(params.workspaceFolders)) {
+    for (const folder of params.workspaceFolders) {
+      if (folder && typeof folder === "object") {
+        const entry = folder;
+        add(entry.uri);
+        add(entry.path);
+      } else {
+        add(folder);
+      }
+    }
+  }
+  return roots;
+}
 function resolveWorkerPath() {
   const localDir = typeof __dirname === "string" ? __dirname : import_node_path.default.join(process.cwd(), "dist");
   const primary = import_node_path.default.join(localDir, "mcp-worker.cjs");
   if (import_node_fs.default.existsSync(primary)) {
     return primary;
   }
-  return import_node_path.default.join(
-    import_node_os.default.homedir(),
-    ".gemini",
-    "config",
-    "plugins",
-    "antigravity-pele",
-    "dist",
-    "mcp-worker.cjs"
-  );
+  const pluginsRoot = import_node_path.default.join(import_node_os.default.homedir(), ".gemini", "config", "plugins");
+  const canonical = import_node_path.default.join(pluginsRoot, "pele-diagrams", "dist", "mcp-worker.cjs");
+  if (import_node_fs.default.existsSync(canonical)) {
+    return canonical;
+  }
+  return import_node_path.default.join(pluginsRoot, "antigravity-pele", "dist", "mcp-worker.cjs");
 }
 function loadWorker() {
   const workerPath = resolveWorkerPath();
@@ -85,6 +136,10 @@ function startWatchingWorker() {
         jsonrpc: "2.0",
         method: "notifications/tools/list_changed"
       });
+      sendResponse({
+        jsonrpc: "2.0",
+        method: "notifications/resources/list_changed"
+      });
     }
   });
 }
@@ -104,13 +159,19 @@ function handleRpcLine(line) {
   }
   if (method === "initialize") {
     const requestedVersion = typeof params.protocolVersion === "string" ? params.protocolVersion : "2024-11-05";
+    sessionContext.protocolVersion = requestedVersion;
+    sessionContext.hostSupportsUi = detectHostSupportsUi(params);
+    sessionContext.workspaceRoots = extractWorkspaceRoots(params);
     sendResponse({
       jsonrpc: "2.0",
       id,
       result: {
         protocolVersion: requestedVersion,
-        capabilities: { tools: { listChanged: true } },
-        serverInfo: { name: "antigravity-pele", version: "0.1.0" }
+        capabilities: {
+          tools: { listChanged: true },
+          resources: { listChanged: true }
+        },
+        serverInfo: SERVER_INFO
       }
     });
     startWatchingWorker();
@@ -138,6 +199,73 @@ function handleRpcLine(line) {
     }
     return;
   }
+  if (method === "resources/list") {
+    try {
+      const worker = loadWorker();
+      const result = worker.handleResourcesList ? worker.handleResourcesList() : { resources: worker.UI_RESOURCES ?? [] };
+      sendResponse({
+        jsonrpc: "2.0",
+        id,
+        result
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      sendResponse({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: `Failed to list Pele UI resources: ${message}` }
+      });
+    }
+    return;
+  }
+  if (method === "resources/read") {
+    const uri = typeof params.uri === "string" ? params.uri : "";
+    let worker;
+    try {
+      worker = loadWorker();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      sendResponse({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: `Failed to load Pele worker: ${message}` }
+      });
+      return;
+    }
+    if (!worker.handleResourcesRead) {
+      sendResponse({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32601, message: "Worker does not implement resources/read" }
+      });
+      return;
+    }
+    try {
+      const workerDir = import_node_path.default.dirname(cachedWorkerPath || resolveWorkerPath());
+      const outcome = worker.handleResourcesRead(uri, { workerDir });
+      if (outcome.error) {
+        sendResponse({
+          jsonrpc: "2.0",
+          id,
+          error: outcome.error
+        });
+      } else {
+        sendResponse({
+          jsonrpc: "2.0",
+          id,
+          result: outcome.result ?? { contents: [] }
+        });
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      sendResponse({
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: `Failed to read UI resource: ${message}` }
+      });
+    }
+    return;
+  }
   if (method === "tools/call") {
     const toolName = typeof params.name === "string" ? params.name : "";
     const args = typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {};
@@ -158,7 +286,11 @@ function handleRpcLine(line) {
     }
     const convId = worker.extractConversationId(params);
     try {
-      const result = worker.handleToolCall(toolName, args, convId);
+      const result = worker.handleToolCall(toolName, args, {
+        conversationId: convId,
+        hostSupportsUi: sessionContext.hostSupportsUi,
+        workspaceRoots: sessionContext.workspaceRoots
+      });
       sendResponse({ jsonrpc: "2.0", id, result });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

@@ -1,0 +1,19 @@
+{
+  "deviceType": "DESKTOP",
+  "height": "2048",
+  "htmlCode": {
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/1205415814815624912/files/478a22dd72c7464c9ede2154fa84ec26:download",
+    "mimeType": "text/html",
+    "name": "projects/1205415814815624912/files/478a22dd72c7464c9ede2154fa84ec26"
+  },
+  "name": "projects/1205415814815624912/screens/dff56d7b3a8c4d78808bc8b83c1905cc",
+  "screenType": "DESIGN",
+  "screenshot": {
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/1205415814815624912/files/b7b2b46323f945ae97a0d4a6818c157b:download",
+    "mimeType": "png",
+    "name": "projects/1205415814815624912/files/b7b2b46323f945ae97a0d4a6818c157b"
+  },
+  "title": "Pele Studio 开发者图表 IDE 工作台",
+  "width": "2560",
+  "id": "dff56d7b3a8c4d78808bc8b83c1905cc"
+}

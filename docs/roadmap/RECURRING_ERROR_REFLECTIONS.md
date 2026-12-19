@@ -18,6 +18,10 @@
 | **P-006** | 运行时 / 启动 | 高 | `mcp_config.json` 必须保留 `"command": "node"` 以兼容内置 `agy-node` 回退 | `.agents/rules/01`、P1 校验 | 已实证固化 |
 | **P-007** | 性能 / 测试 | 中 | `1.1 MB` 单体 Node 包冷启动开销 `~215–275ms`，使 `<5ms` 子进程墙钟目标失真 | ADR-008、`wave1-foundation.test.ts:426` | 已实证固化 |
 | **P-008** | 发布 / 清单 | 中 | `.antigravity-plugin/plugin.json` 遮蔽根 `plugin.json`，字节相同也会令 `--strict` 失败 | `scripts/validate-staging.mjs`、ADR-002 | 已实证固化 |
+| **P-009** | 打包 / 体积预算 | 中 | `@modelcontextprotocol/ext-apps@2.2.0` 压缩后自带 `~225–258 KiB`（含 `zod v4` + `client`），未实测易误定 `< 150 KiB` 预算 | ADR-009、D5/D6 体积检查 | 已实证固化 |
+| **P-010** | 打包 / 字符串替换 | 高 | `String.prototype.replace(slot, str)` 展开压缩 JS 中 `$'`/`$&`/`$$`，曾静默将 `card.html` 从 `306 KB` 翻倍至 `609 KB` | `scripts/build.mjs` replacer fn、ADR-010 | 已实证固化 |
+| **P-011** | 引擎 / 体积边界 | 低 | `obsidianmd/pele@1.13.0` 硬限图表源码 `<= 50,000` 字符（但 `44,292` 字符合法大图仍可产生 `927,357` B 载荷触发分块） | `tests/mcp-apps.test.ts`、Blob 分块 | 已实证固化 |
+| **P-012** | 工具链 / Stitch API | 中 | Stitch `--new-project` 返回 `"project"` 而非 `"projectId"` 致跳过首屏导出；v1 `downloadUrl` 可返回 JSON 包裹需解包 | `docs/roadmap/ui-design/stitch_manifest.json`、P3 流程 | 已实证固化 |
 
 ---
 
@@ -127,6 +131,66 @@
   - **MUST** 在暂存校验脚本中先断言根 `plugin.json` 与 `.antigravity-plugin/plugin.json` **字节完全一致**，随后在用于 `agy plugin validate --strict` 的暂存目录中**省略重复的根 `plugin.json`**。
   - **NEVER** 将两份清单盲目一并拷贝至 Antigravity `--strict` 暂存目录，并假定内容一致即可消除告警。
 - **回归验证点**：`node scripts/validate-staging.mjs`（实测 exit `0`，`manifest: ".antigravity-plugin/plugin.json"`，`"findings": []`）、[ADR-002 §D](EXECUTION_DECISION_LOG.md)。
+
+---
+
+### P-009：未实测 `@modelcontextprotocol/ext-apps@2.2.0` 依赖体积即设定 `< 150 KiB` 单文件原始预算
+
+- **首次核验日期**：2026-12-19（Stage 2.0 `fb9a5409` 实测）
+- **受影响阶段与文件**：`P2`、`P3`、`P5`；`dist/ui/card.html`、`src/apps/bridge.ts`、`THIRD_PARTY_NOTICES.md`
+- **现象与风险**：规划阶段在未实测 SDK 打包体积的情况下将 `dist/ui/card.html` 原始上限硬定为 `< 150 KiB`，实际打包官方 `@modelcontextprotocol/ext-apps@2.2.0` 时因内置 `zod v4` 与 `@modelcontextprotocol/client` 必然超限，易诱发“为了凑字节数而违规手写 `postMessage` 桥接”的反模式。
+- **实测数据（Stage 2.0 `fb9a5409`）**：
+  - `@modelcontextprotocol/ext-apps/app-with-deps`：`257,832 B` esbuild minified（gzipped `70,866 B`；发行包 `264,627 B`）。
+  - `@modelcontextprotocol/ext-apps`（`.`）：`225,382 B` minified（`@modelcontextprotocol/client@2.6.0` `74,703 B`、`ext-apps/app.js` `36,013 B`、`@modelcontextprotocol/core@2.6.0` `12,483 B`、`zod@4.6.7` `~90+ KiB`）。
+  - 宿主上限参考：Antigravity `ui://` 资源上限为 `10 MiB`（`card.html` 占比仅约 `~3%`）。
+- **根因分析**：`@modelcontextprotocol/ext-apps@2.2.0` 依赖链静态引入完整 MCP client、core 协议层与 `zod@4.6.7` 运行时校验代码，未做 `esbuild` 实测前凭直觉估算原始字节数会严重低估单文件体积基线。
+- **强制防线**：
+  - **MUST** 在设定任何单文件 HTML / JS 产物预算前，先以目标构建器（`esbuild`）实测官方 SDK 依赖的**原始（raw）与 gzip 压缩（gzipped）双指标**，并对照真实宿主硬上限（如 `10 MiB`）显式立账（`card.html < 350 KiB` 原始 / `< 100 KiB` gzipped）。
+  - **MUST** 遵循官方 `mcp-app-development` 指引打包官方 `@modelcontextprotocol/ext-apps`；在 `src/apps/bridge.ts` 中优先使用 `addEventListener(...)`（避开标注 `@deprecated` 的 `ontoolinput`/`ontoolresult`/`onhostcontextchanged`）。
+  - **NEVER** 未经依赖体积实测就锁定 `< 150 KiB` 原始单文件预算，或为迎合拍脑袋的体积数字而手写易漂移的 `postMessage` 协议桥接。
+- **回归验证点**：[ADR-009](EXECUTION_DECISION_LOG.md)（`card.html < 350 KiB` 原始 / `< 100 KiB` gzipped，`studio.html < 1.8 MiB`，`file-viewer.html < 1.8 MiB`）、`THIRD_PARTY_NOTICES.md` 及 Wave 2/P5 D5/D6 产物体积门禁。
+
+---
+
+### P-010：`String.prototype.replace(slot, str)` 展开压缩 JS 中的 `$'` / `$&` / `$$` 导致单文件体积静默翻倍
+
+- **首次核验日期**：2026-12-19（Wave 2 `buildUiApps()` 实测）
+- **受影响阶段与文件**：`P2`、`P3`；`scripts/build.mjs`、`dist/ui/card.html`（及 `studio.html` / `file-viewer.html`）
+- **现象与风险**：使用 `template.replace('<!-- __PELE_JS__ -->', jsTag)` 注入打包后的 `@modelcontextprotocol/ext-apps` 压缩代码时，未报任何错误，但 `dist/ui/card.html` 从约 `306 KB` **静默翻倍至 `609 KB`**，并破坏内联脚本语义。
+- **根因分析**：ECMAScript 规范中，`String.prototype.replace(pattern, replacementString)` 会解释替换字符串里的特殊模式（`$&`、`$\``、`$'`、`$$`、`$n`）。压缩后的 JS（如正则或模板字面量）一旦包含 `$'` 等序列，便会把整段模板后续内容反复插入到代码中间。
+- **强制防线**：
+  - **MUST** 向 `.replace()` 传入**回调替换函数** `.replace(slot, () => str)`，彻底禁用 `$` 替换模式展开。
+  - **MUST** 在内联进 `<script>` / `<style>` 之前转义 `</script` → `<\/script` 与 `</style` → `<\/style`（大小写不敏感 `/gi`）。
+  - **NEVER** 将未经包装的动态/压缩 JS 或 CSS 源码直接作为 `.replace()` 的第 2 个字符串参数传入。
+- **回归验证点**：`scripts/build.mjs` 第 112、127、131–133 行；`node scripts/build.mjs --require-ui`（`card.html` 恢复至 `307300 B raw / 82570 B gzip`）及 [ADR-010](EXECUTION_DECISION_LOG.md)。
+
+---
+
+### P-011：`obsidianmd/pele@1.13.0` 强制限制单图源码 `50,000` 字符上限
+
+- **首次核验日期**：2026-12-19（Wave 2 `oversized` 分块测试实测）
+- **受影响阶段与文件**：`P2`、`P4`；`src/core/renderer.ts`、`tests/mcp-apps.test.ts`
+- **现象与风险**：构造超大测试图（如源码 `> 50,000` 字符）直接触发 `pele` 源码长度上限报错，无法用来验证 `> 800 KiB` `CallToolResult` 的 `blobs/` 分块路径。
+- **实测数据**：一个合法的 `44,292` 字符（400 节点 / 2,000 边）流程图可正常通过 `pele@1.13.0` 解析渲染，生成 `927,357` 字节的 `CallToolResult`（`> 819,200 B` 阈值），并被正确 stub 为 **`711` 字节**（`oversized: true`、`svg: ""`、`code: ""`）。
+- **强制防线**：
+  - **MUST** 在超大载荷分块测试中使用“源码 `< 50,000` 字符但高边密度/高节点密度”的合法图表触发 `> 800 KiB` 渲染结果。
+  - **NEVER** 误将超过 `50,000` 字符源码的解析失败归咎于 MCP 分块逻辑故障。
+- **回归验证点**：`tests/mcp-apps.test.ts`（`oversized: true` 分块往返用例）。
+
+---
+
+### P-012：Google Stitch CLI `--new-project` 返回键名差异与 v1 `downloadUrl` JSON 包裹格式
+
+- **首次核验日期**：2026-12-19（Wave 2 Stage 2.0 `stitch_ops.py` 实测，项目 `1205415814815624912`）
+- **受影响阶段与文件**：`P3`；`docs/roadmap/ui-design/`（`stitch_manifest.json` 与 3 屏导出资源）
+- **现象与风险**：
+  1. 调用 Stitch CLI `--new-project` 时响应字段为 **`"project"`** 而非 `"projectId"`，导致 `stitch_ops.py` 自动导出步骤无法识别新建项目 ID 而跳过 **Screen 1** 导出。
+  2. Stitch v1 `downloadUrl` 端点并非始终直接返回裸二进制 PNG 或 HTML，而是可能返回 **JSON 包裹体**（`{ dataString, imageMetadata? }`）；直接落盘会得到损坏的图片或 HTML 文件。
+- **强制防线**：
+  - **MUST** 在读取新建项目响应时同时兼容 `res.project` 与 `res.projectId`，并显式校验每屏 `screenshot.png`（确认 PNG 魔数 `\x89PNG\r\n\x1a\n` 及分辨率如 `2560x2048`）与 `index.html` 确实落盘。
+  - **MUST** 对 `downloadUrl` 响应检查是否为 JSON 包裹体，如包含 `dataString` 则先解包解码为原始 PNG/HTML 后再归档或送入视觉检查。
+  - **NEVER** 未校验文件魔数与体积就直接将 Stitch 导出结果当成已验证参考图。
+- **回归验证点**：[stitch_manifest.json](ui-design/stitch_manifest.json)（3 屏均完成解包核验并标注 `visuallyInspected: true`、`2560x2048`）。
 
 ---
 

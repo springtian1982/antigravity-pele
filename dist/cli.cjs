@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*!
- * antigravity-pele (https://github.com/springtian1982/antigravity-pele)
+ * pele-diagrams (https://github.com/springtian1982/antigravity-pele)
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 springtian <springtian@gmail.com>
  * Bundles pele v1.13.0 — Copyright (c) 2026 kepano (MIT) & Lucide Icons (ISC).
@@ -42,8 +42,8 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 var import_node_child_process2 = require("node:child_process");
-var import_node_fs7 = __toESM(require("node:fs"), 1);
-var import_node_path7 = __toESM(require("node:path"), 1);
+var import_node_fs8 = __toESM(require("node:fs"), 1);
+var import_node_path8 = __toESM(require("node:path"), 1);
 
 // src/core/palette.ts
 var FLEXOKI_LIGHT = {
@@ -511,8 +511,14 @@ function resolvePluginDataDir() {
   if (fromEnv) return import_node_path.default.resolve(fromEnv);
   return import_node_path.default.join(resolveAppDataDir(), "plugin_data", "pele-diagrams");
 }
+function getPreferencesPath() {
+  return import_node_path.default.join(resolvePluginDataDir(), "preferences.json");
+}
 function getStudioIndexPath() {
   return import_node_path.default.join(resolvePluginDataDir(), "studio-index.json");
+}
+function getDraftsDir() {
+  return import_node_path.default.join(resolvePluginDataDir(), "drafts");
 }
 function realpathOrNearestParent(targetPath) {
   const abs = import_node_path.default.resolve(targetPath);
@@ -595,8 +601,8 @@ function escapeScriptJson(obj) {
 }
 function getRuntimeScript(override) {
   if (override) return override;
-  if ('/*! antigravity-pele | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n'.length > 0) {
-    return '/*! antigravity-pele | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n';
+  if ('/*! pele-diagrams | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n'.length > 0) {
+    return '/*! pele-diagrams | SPDX-License-Identifier: MIT | Copyright (c) 2026 springtian <springtian@gmail.com> */\n"use strict";(()=>{function G(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="light"?"flexoki-light":e==="flexoki-dark"||e==="dark"?"flexoki-dark":e==="gov"||e==="government"||e==="gov-auto"||e==="civic"?"gov":e==="gov-light"||e==="government-light"||e==="civic-light"?"gov-light":e==="gov-dark"||e==="government-dark"||e==="civic-dark"?"gov-dark":e==="github"||e==="gh"||e==="primer"||e==="github-auto"?"github":e==="github-light"||e==="gh-light"||e==="primer-light"?"github-light":e==="github-dark"||e==="gh-dark"||e==="primer-dark"?"github-dark":e==="print-mono"||e==="print"||e==="mono"||e==="grayscale"||e==="bw"?"print-mono":e==="host"?"host":"flexoki"}function K(n){let e=n?.trim().toLowerCase();return e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono"||e==="light"?"light":e==="flexoki-dark"||e==="gov-dark"||e==="github-dark"||e==="dark"?"dark":null}var ie=["--pele-bg","--pele-fg","--pele-muted","--pele-line","--pele-surface","--pele-surface-alt","--pele-border","--pele-accent","--pele-critical","--pele-error","--pele-fg-on-dark","--pele-fg-on-light","--pele-font","--pele-font-mono","--pele-radius","--pele-series-1","--pele-series-2","--pele-series-3","--pele-series-4","--pele-series-5","--pele-series-6","--pele-series-7","--pele-series-8"];function X(n,e){let a=URL.createObjectURL(n),t=document.createElement("a");t.href=a,t.download=e,document.body.appendChild(t),t.click(),t.remove(),setTimeout(()=>URL.revokeObjectURL(a),1e3)}function oe(n){let e=n.viewBox?.baseVal;if(e&&e.width>0&&e.height>0)return{width:Math.ceil(e.width),height:Math.ceil(e.height)};let a=parseFloat(n.getAttribute("width")||""),t=parseFloat(n.getAttribute("height")||"");if(a>0&&t>0)return{width:Math.ceil(a),height:Math.ceil(t)};let l=n.getBoundingClientRect();return{width:Math.max(100,Math.ceil(l.width||600)),height:Math.max(80,Math.ceil(l.height||400))}}function Y(n,e,a){let t=n.cloneNode(!0),l=getComputedStyle(e),{width:i,height:o}=oe(n);t.setAttribute("xmlns","http://www.w3.org/2000/svg"),t.setAttribute("width",String(i)),t.setAttribute("height",String(o)),t.getAttribute("viewBox")||t.setAttribute("viewBox",`0 0 ${i} ${o}`);let s=[],c="#fffcf0";for(let d of ie){let b=l.getPropertyValue(d).trim();b&&(s.push(`${d}:${b}`),d==="--pele-bg"&&(c=b))}let f=(t.getAttribute("style")||"").replace(/^;+|;+$/g,""),p=s.join(";"),m=f&&p?`${f};${p}`:f||p;if(t.setAttribute("style",m),a){let d=document.createElementNS("http://www.w3.org/2000/svg","rect");d.setAttribute("x","0"),d.setAttribute("y","0"),d.setAttribute("width",String(i)),d.setAttribute("height",String(o)),d.setAttribute("rx","8"),d.setAttribute("fill",c),t.insertBefore(d,t.firstChild)}return{xml:new XMLSerializer().serializeToString(t),width:i,height:o}}function J(n,e,a,t=!0){let{xml:l}=Y(n,e,t),i=new Blob([l],{type:"image/svg+xml;charset=utf-8"});X(i,`${a}.svg`)}function Q(n,e,a,t=2,l=!0){let{xml:i,width:o,height:s}=Y(n,e,l),c=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(i)}`;return new Promise((f,p)=>{let m=new Image;m.onload=()=>{let y=document.createElement("canvas");y.width=Math.max(1,Math.round(o*t)),y.height=Math.max(1,Math.round(s*t));let d=y.getContext("2d");if(!d){p(new Error("Canvas 2D context unavailable"));return}d.scale(t,t),d.drawImage(m,0,0,o,s),y.toBlob(b=>{if(!b){p(new Error("PNG encoding failed"));return}X(b,`${a}-${t}x.png`),f()},"image/png")},m.onerror=()=>p(new Error("Failed to load SVG into Image for PNG export")),m.src=c})}function ae(n){let e=document.createElement("textarea");e.value=n,e.setAttribute("readonly",""),e.style.cssText="position:fixed;inset-block-start:0;opacity:0;pointer-events:none",document.body.append(e),e.select();try{return document.execCommand("copy")}finally{e.remove()}}function Z(n){let e=new WeakMap,a="";function t(i,o){let s=n||i.parentElement?.querySelector(".tip");window.clearTimeout(e.get(i)),i.removeAttribute("data-copied"),i.removeAttribute("data-failed");let c=o?"Copied":"Copy failed";c===a&&(c+="\\xA0"),a=c,s&&(s.textContent=""),i.offsetWidth,i.setAttribute(o?"data-copied":"data-failed",""),s&&requestAnimationFrame(()=>{s.textContent=c}),e.set(i,window.setTimeout(()=>{i.removeAttribute("data-copied"),i.removeAttribute("data-failed"),s&&(s.textContent="")},2e3))}async function l(i,o){let s=o instanceof HTMLInputElement||o instanceof HTMLTextAreaElement?o.value:(o.textContent||"").trim();if(s){try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s),t(i,!0);return}}catch{}t(i,ae(s))}}"CommandEvent"in window?document.addEventListener("command",i=>{let o=i;o.command==="--copy"&&o.source instanceof HTMLElement&&o.target instanceof HTMLElement&&l(o.source,o.target)},!0):document.addEventListener("click",i=>{let s=(i.target instanceof Element?i.target:null)?.closest(\'button[command="--copy"]\');if(!(s instanceof HTMLElement))return;let c=s.getAttribute("commandfor"),f=c?document.getElementById(c):null;f&&l(s,f)})}function ee(n){if("focusGroup"in HTMLElement.prototype)return;let e=()=>Array.from(n.querySelectorAll("button, select"));(()=>{e().forEach((l,i)=>{l.tabIndex=i===0?0:-1})})(),n.addEventListener("focusin",t=>{let l=e(),i=t.target;!i||!l.includes(i)||l.forEach(o=>{o.tabIndex=o===i?0:-1})}),n.addEventListener("keydown",t=>{let l=e();if(l.length===0)return;let i=document.activeElement,o=i?l.indexOf(i):-1;if(o===-1)return;let s=n.getAttribute("aria-orientation")==="vertical",c=getComputedStyle(n).direction==="rtl",f=null;if(t.key==="Home"?f=0:t.key==="End"?f=l.length-1:!s&&t.key==="ArrowRight"?f=(o+(c?-1:1)+l.length)%l.length:!s&&t.key==="ArrowLeft"?f=(o+(c?1:-1)+l.length)%l.length:s&&t.key==="ArrowDown"?f=(o+1)%l.length:s&&t.key==="ArrowUp"&&(f=(o-1+l.length)%l.length),f!==null){t.preventDefault();let p=l[f];l.forEach(m=>{m.tabIndex=m===p?0:-1}),p.focus()}})}function te(n,e,a){let t=window.matchMedia("(prefers-color-scheme: dark)"),l=()=>{if(e==="light"||e==="flexoki-light"||e==="gov-light"||e==="github-light"||e==="print-mono")return"light";if(e==="dark"||e==="flexoki-dark"||e==="gov-dark"||e==="github-dark")return"dark";let c=document.documentElement;return c.classList.contains("dark")?"dark":c.classList.contains("light")?"light":t.matches?"dark":"light"},i=()=>{let c=l();n.setAttribute("data-resolved-theme",c),a?.(c)};i();let o=()=>i();t.addEventListener("change",o);let s=new MutationObserver(()=>i());return s.observe(document.documentElement,{attributes:!0,attributeFilter:["class","style","data-theme"]}),()=>{t.removeEventListener("change",o),s.disconnect()}}(()=>{let n=document.getElementById("pele-card"),e=document.getElementById("pele-workspace"),a=document.getElementById("pele-stage"),t=document.getElementById("pele-pan-layer"),l=document.getElementById("pele-zoom-label"),i=document.getElementById("pele-toolbar"),o=document.getElementById("pele-status"),s=document.getElementById("pele-card-meta"),c=document.getElementById("pele-source-code"),f=document.getElementById("pele-height-toggle"),p=document.getElementById("pele-fullscreen-toggle"),m=document.getElementById("pele-theme-select");if(!n||!a||!t)return;let y=n.querySelector(".pele-header"),d={title:"diagram",slug:"diagram",diagramType:"flowchart",width:600,height:300,theme:"flexoki",heightMode:"auto",maxHeight:1400};try{s?.textContent&&(d=JSON.parse(s.textContent))}catch{}let b=null,P=r=>{let g=G(r);if(n.setAttribute("data-theme-mode",g),b?.(),b=null,g==="host"){n.removeAttribute("data-resolved-theme");return}b=te(n,K(g))},O=G(d.theme);m&&(m.value=O),P(O),i&&ee(i),Z(o);let A=t.querySelector("svg"),S=(d.heightMode??"auto")==="auto",V=Math.min(4e3,Math.max(200,d.maxHeight??1400)),ne=d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?d.fixedHeight:416,E=n.getAttribute("data-view-mode")||"diagram",R=e?.clientHeight||0,u=1,F=1,k=0,$=0,M=()=>{if(!e)return;if(document.fullscreenElement===n){let T=y?.offsetHeight||42,H=Math.max(200,window.innerHeight-T);e.style.height=`${H}px`,R=H;return}let r=Math.max(160,e.clientWidth||n.clientWidth||620),g=E==="split"?Math.max(120,Math.floor(r*(1.35/2.35))-24):Math.max(120,r-24),x=Math.min(1,Math.max(.2,g/Math.max(1,d.width))),v=Math.ceil(d.height*x+28),h;if(!S)d.heightMode==="fixed"&&typeof d.fixedHeight=="number"?h=ne:h=Math.min(416,Math.max(140,v));else if(E==="code"&&c){let T=Math.ceil((c.scrollHeight||c.offsetHeight||160)+28);h=Math.min(V,Math.max(120,T))}else h=Math.min(V,Math.max(120,v));Math.abs(h-R)>1&&(e.style.height=`${h}px`,R=h)},I=()=>{t.style.transform=`translate(${k.toFixed(1)}px, ${$.toFixed(1)}px) scale(${u.toFixed(4)})`,l&&(l.textContent=`${Math.round(u*100)}%`)},w=()=>{let r=Math.max(120,a.clientWidth-24),g=Math.max(120,a.clientHeight-24),x=Math.max(1,d.width),v=Math.max(1,d.height),h=Math.min(1,r/x,g/v);F=Math.max(.2,Math.min(1,h)),u=F,k=(a.clientWidth-x*u)/2,$=(a.clientHeight-v*u)/2,I()},D=r=>{let g=Math.max(.2,Math.min(4,u*r)),x=a.clientWidth/2,v=a.clientHeight/2,h=g/u;k=x-(x-k)*h,$=v-(v-$)*h,u=g,I()};M(),w();let B=n.clientWidth,W=0;new ResizeObserver(()=>{let r=n.clientWidth;if(r===B||Math.abs(r-W)<=1&&Math.abs(r-B)<=20)return;W=B,B=r;let g=Math.abs(u-F)<.02;M(),g&&E!=="code"&&w()}).observe(n);let C=!1,z=0,_=0,j=0,q=0;a.addEventListener("pointerdown",r=>{r.button===0&&(C=!0,z=r.clientX,_=r.clientY,j=k,q=$,a.setPointerCapture(r.pointerId),a.classList.add("is-dragging"))}),a.addEventListener("pointermove",r=>{C&&(k=j+(r.clientX-z),$=q+(r.clientY-_),I())});let N=r=>{if(C){C=!1,a.classList.remove("is-dragging");try{a.releasePointerCapture(r.pointerId)}catch{}}};a.addEventListener("pointerup",N),a.addEventListener("pointercancel",N),a.addEventListener("wheel",r=>{if(!r.ctrlKey&&!r.metaKey)return;r.preventDefault();let g=r.deltaY<0?1.12:1/1.12,x=a.getBoundingClientRect(),v=r.clientX-x.left,h=r.clientY-x.top,T=Math.max(.2,Math.min(4,u*g)),H=T/u;k=v-(v-k)*H,$=h-(h-$)*H,u=T,I()},{passive:!1});let U=Array.from(document.querySelectorAll("button[data-view]")),re=r=>{E=r,n.setAttribute("data-view-mode",r);for(let g of U)g.setAttribute("aria-pressed",g.dataset.view===r?"true":"false");M(),requestAnimationFrame(()=>{M(),r!=="code"&&w()})};for(let r of U)r.addEventListener("click",()=>{r.dataset.view&&re(r.dataset.view)});f?.addEventListener("click",()=>{S=!S,f.setAttribute("aria-pressed",S?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-zoom-in")?.addEventListener("click",()=>D(1.2)),document.getElementById("pele-zoom-out")?.addEventListener("click",()=>D(1/1.2)),document.getElementById("pele-zoom-reset")?.addEventListener("click",()=>w());let L=r=>{o&&(o.textContent=r)};m?.addEventListener("change",()=>{P(m.value);let r=m.selectedOptions[0]?.textContent||m.value;L(`\\u5DF2\\u5207\\u6362\\u914D\\u8272\\uFF1A${r}`)}),p?.addEventListener("click",()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}typeof n.requestFullscreen=="function"?n.requestFullscreen().catch(()=>{L("\\u5F53\\u524D\\u5185\\u5D4C\\u6846\\u9650\\u5236\\u7CFB\\u7EDF\\u5168\\u5C4F\\uFF0C\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}):L("\\u8BF7\\u70B9\\u51FB\\u5361\\u7247\\u4E0B\\u65B9\\u300C\\u5168\\u9AD8\\u5361\\u7247\\u89C6\\u56FE\\u300D\\u6216\\u6253\\u5F00 Pele Studio")}),document.addEventListener("fullscreenchange",()=>{let r=document.fullscreenElement===n;p?.setAttribute("aria-pressed",r?"true":"false"),M(),E!=="code"&&w()}),document.getElementById("pele-export-svg")?.addEventListener("click",()=>{A&&(J(A,n,d.slug||"diagram",!0),L("SVG downloaded"))}),document.getElementById("pele-export-png")?.addEventListener("click",()=>{A&&Q(A,n,d.slug||"diagram",2,!0).then(()=>L("PNG (2x) downloaded")).catch(()=>L("PNG export failed"))})})();})();\n';
   }
   return "";
 }
@@ -23153,25 +23159,78 @@ function upgradeCardArtifacts(targets, options = {}) {
   };
 }
 
-// src/sidecar/server.ts
+// src/preview/server.ts
+var import_node_crypto3 = __toESM(require("node:crypto"), 1);
+var import_node_fs7 = __toESM(require("node:fs"), 1);
+var import_node_http = __toESM(require("node:http"), 1);
+var import_node_path7 = __toESM(require("node:path"), 1);
+
+// src/preview/studio-ops.ts
 var import_node_crypto2 = __toESM(require("node:crypto"), 1);
 var import_node_fs6 = __toESM(require("node:fs"), 1);
-var import_node_http = __toESM(require("node:http"), 1);
 var import_node_path6 = __toESM(require("node:path"), 1);
-var import_node_url2 = require("node:url");
 
 // src/core/studio-store.ts
 var import_node_fs5 = __toESM(require("node:fs"), 1);
 var import_node_path5 = __toESM(require("node:path"), 1);
+var DRAFT_KEY_HEX_RE = /^[0-9a-f]{16}$/;
 var DEFAULT_BLOB_LIMITS = {
   maxFiles: 50,
   maxTotalBytes: 100 * 1024 * 1024,
   maxAgeMs: 7 * 24 * 60 * 60 * 1e3
 };
+function defaultPreferences() {
+  return {
+    schemaVersion: 1,
+    theme: "flexoki",
+    heightMode: "auto",
+    maxHeight: 1e4,
+    pngScale: 2,
+    inspectorEnabled: true,
+    sidebarCollapsed: false,
+    updatedAt: (/* @__PURE__ */ new Date(0)).toISOString()
+  };
+}
+function normalizePreferences(raw, fallback) {
+  const heightMode = raw.heightMode === "compact" || raw.heightMode === "fixed" || raw.heightMode === "auto" ? raw.heightMode : fallback.heightMode;
+  const maxHeightRaw = typeof raw.maxHeight === "number" && Number.isFinite(raw.maxHeight) ? raw.maxHeight : fallback.maxHeight;
+  const maxHeight = Math.min(1e4, Math.max(200, Math.round(maxHeightRaw)));
+  const pngScale = raw.pngScale === 1 || raw.pngScale === 2 || raw.pngScale === 3 ? raw.pngScale : fallback.pngScale;
+  const fixedHeight = typeof raw.fixedHeight === "number" && Number.isFinite(raw.fixedHeight) ? Math.min(1e4, Math.max(120, Math.round(raw.fixedHeight))) : raw.fixedHeight === void 0 ? fallback.fixedHeight : void 0;
+  const result = {
+    schemaVersion: 1,
+    theme: raw.theme !== void 0 ? normalizeThemeMode(raw.theme) : fallback.theme,
+    heightMode,
+    maxHeight,
+    pngScale,
+    inspectorEnabled: typeof raw.inspectorEnabled === "boolean" ? raw.inspectorEnabled : fallback.inspectorEnabled,
+    sidebarCollapsed: typeof raw.sidebarCollapsed === "boolean" ? raw.sidebarCollapsed : fallback.sidebarCollapsed,
+    updatedAt: typeof raw.updatedAt === "string" && raw.updatedAt ? raw.updatedAt : fallback.updatedAt
+  };
+  if (fixedHeight !== void 0) {
+    result.fixedHeight = fixedHeight;
+  }
+  return result;
+}
 function isValidStudioItem(value) {
   if (!value || typeof value !== "object") return false;
   const item = value;
   return typeof item.id === "string" && item.id.length > 0 && typeof item.title === "string" && typeof item.code === "string" && (item.kind === "card-artifact" || item.kind === "svg-artifact" || item.kind === "markdown-block" || item.kind === "mmd-file" || item.kind === "draft");
+}
+function resolveSafeChildPath(dir, filename) {
+  const baseDir = import_node_path5.default.resolve(dir);
+  const targetPath = import_node_path5.default.resolve(baseDir, filename);
+  const rel = import_node_path5.default.relative(baseDir, targetPath);
+  if (!rel || rel.startsWith("..") || import_node_path5.default.isAbsolute(rel)) {
+    throw new Error(`Resolved path escapes storage directory: ${filename}`);
+  }
+  return targetPath;
+}
+function assertValidDraftKey(draftKey) {
+  if (typeof draftKey !== "string" || !DRAFT_KEY_HEX_RE.test(draftKey)) {
+    throw new Error(`Invalid draft key (expected 16 lowercase hex chars): ${String(draftKey)}`);
+  }
+  return draftKey;
 }
 function getConversationStorePath(convId) {
   if (!isValidConversationId(convId)) return null;
@@ -23195,9 +23254,374 @@ function readStudioStore(storePath) {
     return { items: [] };
   }
 }
+function readPreferences(prefsPath = getPreferencesPath()) {
+  const defaults = defaultPreferences();
+  try {
+    if (!import_node_fs5.default.existsSync(prefsPath)) return defaults;
+    const parsed = JSON.parse(import_node_fs5.default.readFileSync(prefsPath, "utf8"));
+    if (!parsed || typeof parsed !== "object") return defaults;
+    return normalizePreferences(parsed, defaults);
+  } catch {
+    return defaults;
+  }
+}
+function readDraft(draftKey, draftsDir = getDraftsDir()) {
+  const key = assertValidDraftKey(draftKey);
+  const mmdPath = resolveSafeChildPath(draftsDir, `${key}.mmd`);
+  try {
+    if (!import_node_fs5.default.existsSync(mmdPath)) return null;
+    return import_node_fs5.default.readFileSync(mmdPath, "utf8");
+  } catch {
+    return null;
+  }
+}
+function listDraftHashes(draftsDir = getDraftsDir()) {
+  try {
+    if (!import_node_fs5.default.existsSync(draftsDir)) return [];
+    return import_node_fs5.default.readdirSync(draftsDir, { withFileTypes: true }).filter((entry) => entry.isFile() && entry.name.endsWith(".mmd")).map((entry) => entry.name.slice(0, -4)).filter((stem) => DRAFT_KEY_HEX_RE.test(stem)).sort();
+  } catch {
+    return [];
+  }
+}
+function deleteDraft(draftKey, draftsDir = getDraftsDir()) {
+  const key = assertValidDraftKey(draftKey);
+  const mmdPath = resolveSafeChildPath(draftsDir, `${key}.mmd`);
+  const metaPath = resolveSafeChildPath(draftsDir, `${key}.meta.json`);
+  let deleted = false;
+  for (const target of [mmdPath, metaPath]) {
+    if (import_node_fs5.default.existsSync(target)) {
+      import_node_fs5.default.rmSync(target, { force: true });
+      deleted = true;
+    }
+  }
+  return deleted;
+}
 
-// src/sidecar/server.ts
-var import_meta = {};
+// src/mcp/schemas.ts
+var UI_CARD_URI = "ui://pele/card.html";
+var UI_STUDIO_URI = "ui://pele/studio.html";
+var UI_FILE_VIEWER_URI = "ui://pele/file-viewer.html";
+var MCP_APPS_SCHEMA_VERSION = 1;
+var MAX_INLINE_RESULT_BYTES = 800 * 1024;
+var MAX_UI_RESOURCE_BYTES = 10 * 1024 * 1024;
+var MCP_INLINE_MAX_HEIGHT = 1e4;
+var APP_INTERNAL_DESC_PREFIX = "[App-Internal RPC \u2014 do not call directly from model]";
+var UI_RESOURCE_FILES = {
+  [UI_CARD_URI]: "card.html",
+  [UI_STUDIO_URI]: "studio.html",
+  [UI_FILE_VIEWER_URI]: "file-viewer.html"
+};
+var THEME_MODES = [
+  "flexoki",
+  "flexoki-light",
+  "flexoki-dark",
+  "gov",
+  "gov-light",
+  "gov-dark",
+  "github",
+  "github-light",
+  "github-dark",
+  "print-mono",
+  "host"
+];
+var TOOLS = [
+  {
+    name: "pele_render_card",
+    description: "Render any of the 33 Mermaid 12.1 & Pele extended diagram types into an inline interactive MCP App card (`ui://pele/card.html`) with unclipped height up to 10,000px. On non-UI hosts (e.g. CLI), returns a concise text summary.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: {
+          type: "string",
+          description: "Mermaid or Pele extended diagram source code."
+        },
+        title: {
+          type: "string",
+          description: "Human-readable diagram title shown in the card header."
+        },
+        theme: {
+          type: "string",
+          enum: [...THEME_MODES],
+          description: 'Color palette preset (5 families, 11 modes; default: "host" in MCP App hosts, "flexoki" otherwise).'
+        },
+        height: {
+          type: "string",
+          description: 'Card height mode: "auto" (default), "compact" (<= 416px), or a pixel height string such as "680".'
+        },
+        maxHeight: {
+          type: "number",
+          minimum: 200,
+          maximum: MCP_INLINE_MAX_HEIGHT,
+          description: `Maximum inline card height in pixels when height is "auto" (default: ${MCP_INLINE_MAX_HEIGHT}).`
+        },
+        sourceFile: {
+          type: "string",
+          description: "Optional workspace source file path associated with this diagram."
+        },
+        blockIndex: {
+          type: "integer",
+          minimum: 0,
+          description: "Optional zero-based Mermaid fence index within sourceFile."
+        },
+        outputPath: {
+          type: "string",
+          description: "Deprecated legacy option retained for backward compatibility; ignored for inline MCP App rendering."
+        }
+      },
+      required: ["code"]
+    },
+    _meta: {
+      ui: {
+        resourceUri: UI_CARD_URI,
+        visibility: ["model", "app"]
+      }
+    }
+  },
+  {
+    name: "pele_open_studio",
+    description: "Open Pele Studio (`ui://pele/studio.html`) in the side pane or global view, optionally focused on a Markdown/Mermaid file block, draft key, or raw source snippet. All parameters are optional so manual launches pass {}.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: {
+          type: "string",
+          description: "Optional path to an existing .md, .mmd, or .mermaid file to focus."
+        },
+        blockIndex: {
+          type: "integer",
+          minimum: 0,
+          description: "Optional zero-based Mermaid fence index within filePath."
+        },
+        code: {
+          type: "string",
+          description: "Optional Mermaid draft source when opening without a file."
+        },
+        title: {
+          type: "string",
+          description: "Optional display title for the focused item."
+        },
+        theme: {
+          type: "string",
+          enum: [...THEME_MODES],
+          description: "Optional initial color palette preset."
+        },
+        itemId: {
+          type: "string",
+          description: "Optional stored item or blob identifier to focus."
+        },
+        draftKey: {
+          type: "string",
+          description: "Optional draft key (raw string or 16-char lowercase hex) to restore."
+        }
+      }
+    },
+    _meta: {
+      ui: {
+        resourceUri: UI_STUDIO_URI,
+        visibility: ["model", "app"]
+      },
+      "com.google.antigravity/ui": {
+        entrypoints: [
+          {
+            type: "aux_pane",
+            title: "Pele Studio",
+            hideFloatingComposer: true
+          },
+          {
+            type: "global",
+            title: "Pele Studio"
+          }
+        ]
+      }
+    }
+  },
+  {
+    name: "pele_file_viewer",
+    description: "Open a standalone .mmd or .mermaid file inside the Pele Diagram Editor (`ui://pele/file-viewer.html`).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: {
+          type: "object",
+          description: "Optional opaque host file descriptor supplied by file entrypoints.",
+          properties: {
+            name: { type: "string" },
+            resourceUri: { type: "string" },
+            uri: { type: "string" }
+          }
+        }
+      }
+    },
+    _meta: {
+      ui: {
+        resourceUri: UI_FILE_VIEWER_URI
+      },
+      "com.google.antigravity/ui": {
+        entrypoints: [
+          {
+            type: "file",
+            title: "Pele Diagram Editor",
+            extensions: [".mmd", ".mermaid"]
+          }
+        ]
+      }
+    }
+  },
+  {
+    name: "pele_render_artifact_svg",
+    description: "Render a Mermaid or Pele extended diagram into a standalone Light/Dark adaptive .svg file (Flexoki, Government Clean, GitHub Primer, or Print Mono) for embedding inside session .md artifacts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: {
+          type: "string",
+          description: "Mermaid or Pele extended diagram source code."
+        },
+        title: {
+          type: "string",
+          description: "Caption/alt text and filename slug for the SVG artifact."
+        },
+        outputPath: {
+          type: "string",
+          description: "Optional absolute target .svg path. Defaults to the active conversation artifact directory."
+        },
+        theme: {
+          type: "string",
+          enum: [...THEME_MODES],
+          description: "Color palette preset (default: flexoki)."
+        }
+      },
+      required: ["code"]
+    }
+  },
+  {
+    name: "pele_check_markdown",
+    description: "Validate all Mermaid fenced blocks in one or more .md / .mmd / .mermaid files or directories with exact file line/column diagnostics.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        paths: {
+          type: "array",
+          items: { type: "string" },
+          description: "File or directory paths to scan."
+        },
+        strictMermaid: {
+          type: "boolean",
+          description: "When true, flag Pele-exclusive extended diagram types (e.g. swimlane-beta, agentflow-beta) as warnings for GitHub compatibility."
+        }
+      },
+      required: ["paths"]
+    }
+  },
+  {
+    name: "pele_app_get_state",
+    description: `${APP_INTERNAL_DESC_PREFIX} Return ETag-aware Studio tree state, saved drafts, preferences, and workspace roots.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        conversationId: { type: "string" },
+        workspaceRoots: { type: "array", items: { type: "string" } },
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        clientEtag: { type: "string" },
+        includeDrafts: { type: "boolean" }
+      }
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_get_item",
+    description: `${APP_INTERNAL_DESC_PREFIX} Fetch a diagram item or oversized blob payload by itemId or filePath/blockIndex.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        itemId: { type: "string" },
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        kind: {
+          type: "string",
+          enum: ["blob", "markdown-block", "mmd-file", "card-artifact", "draft"]
+        },
+        includeEntityMap: { type: "boolean" },
+        workspaceRoots: { type: "array", items: { type: "string" } },
+        conversationId: { type: "string" }
+      }
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_save_block",
+    description: `${APP_INTERNAL_DESC_PREFIX} Atomically write edited diagram source back to disk using 4-gate safety (root containment, syntax check, 16-char SHA-256 optimistic lock, EOL-preserving atomic rename).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        kind: {
+          type: "string",
+          enum: ["markdown-block", "mmd-file", "card-artifact"]
+        },
+        expectedHash: { type: "string" },
+        newCode: { type: "string" },
+        title: { type: "string" },
+        theme: { type: "string", enum: [...THEME_MODES] },
+        workspaceRoots: { type: "array", items: { type: "string" } },
+        conversationId: { type: "string" },
+        clearDraftKey: { type: "string" }
+      },
+      required: ["filePath", "expectedHash", "newCode"]
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_save_draft",
+    description: `${APP_INTERNAL_DESC_PREFIX} Persist or clear an editor draft under PLUGIN_DATA/drafts/ (debounced at 300ms; replaces localStorage).`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        draftKey: { type: "string" },
+        code: { type: "string" },
+        title: { type: "string" },
+        filePath: { type: "string" },
+        blockIndex: { type: "integer", minimum: 0 },
+        baseHash: { type: "string" },
+        theme: { type: "string", enum: [...THEME_MODES] },
+        clear: { type: "boolean" }
+      },
+      required: ["draftKey", "code"]
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  },
+  {
+    name: "pele_app_set_pref",
+    description: `${APP_INTERNAL_DESC_PREFIX} Persist user UI preferences under PLUGIN_DATA/preferences.json.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        theme: { type: "string", enum: [...THEME_MODES] },
+        heightMode: { type: "string", enum: ["auto", "compact", "fixed"] },
+        fixedHeight: { type: "number", minimum: 120, maximum: MCP_INLINE_MAX_HEIGHT },
+        maxHeight: { type: "number", minimum: 200, maximum: MCP_INLINE_MAX_HEIGHT },
+        pngScale: { type: "number", enum: [1, 2, 3] },
+        inspectorEnabled: { type: "boolean" },
+        sidebarCollapsed: { type: "boolean" }
+      }
+    },
+    _meta: {
+      ui: { visibility: ["app"] }
+    }
+  }
+];
+
+// src/preview/studio-ops.ts
 var SKIP_DIRS3 = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",
@@ -23207,22 +23631,67 @@ var SKIP_DIRS3 = /* @__PURE__ */ new Set([
   ".turbo",
   "coverage"
 ]);
-function resolveAssetsDir(explicit) {
-  if (explicit && import_node_fs6.default.existsSync(import_node_path6.default.join(explicit, "index.html"))) {
-    return explicit;
+function makeAppError(code, status, error, extra = {}) {
+  return {
+    schemaVersion: MCP_APPS_SCHEMA_VERSION,
+    ok: false,
+    code,
+    status,
+    error,
+    ...extra
+  };
+}
+function normalizeDraftKey(rawKey) {
+  const trimmed = rawKey.trim();
+  if (!trimmed) {
+    throw new Error("draftKey must be a non-empty string.");
   }
-  const here = typeof __dirname !== "undefined" ? __dirname : import_node_path6.default.dirname((0, import_node_url2.fileURLToPath)(import_meta.url));
-  const candidates = [
-    import_node_path6.default.resolve(here, ".."),
-    import_node_path6.default.resolve(here, "..", "sidecars", "pele_studio"),
-    import_node_path6.default.resolve(here, "..", "..", "sidecars", "pele_studio")
-  ];
-  for (const dir of candidates) {
-    if (import_node_fs6.default.existsSync(import_node_path6.default.join(dir, "index.html"))) {
-      return dir;
+  if (DRAFT_KEY_HEX_RE.test(trimmed)) {
+    return trimmed;
+  }
+  return hashCode(trimmed);
+}
+function resolvePathOrUri(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("file://")) {
+    return fromFileUri(trimmed);
+  }
+  return import_node_path6.default.resolve(trimmed);
+}
+function inferSaveKind(filePath) {
+  const ext = import_node_path6.default.extname(filePath).toLowerCase();
+  if (ext === ".mmd" || ext === ".mermaid") return "mmd-file";
+  if (ext === ".html" || ext === ".htm") return "card-artifact";
+  return "markdown-block";
+}
+function collectAllowedRoots(workspaceRoots, conversationId) {
+  const roots = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (candidate) => {
+    if (!candidate) return;
+    const resolved = import_node_path6.default.resolve(candidate);
+    if (!seen.has(resolved)) {
+      seen.add(resolved);
+      roots.push(resolved);
     }
+  };
+  for (const root of workspaceRoots) {
+    add(root);
   }
-  throw new Error(`Could not locate pele_studio UI assets from ${here}`);
+  const appData = resolveAppDataDir(conversationId);
+  add(import_node_path6.default.join(appData, "brain"));
+  if (conversationId && isValidConversationId(conversationId)) {
+    add(resolveBrainDir(conversationId));
+  }
+  return roots;
+}
+function readEffectivePreferences(hostSupportsUi = false) {
+  const prefsPath = getPreferencesPath();
+  if (!import_node_fs6.default.existsSync(prefsPath) && hostSupportsUi) {
+    return { ...readPreferences(prefsPath), theme: "host" };
+  }
+  return readPreferences(prefsPath);
 }
 function walkDiagramFiles(rootPath, maxFiles = 200, maxDepth = 5) {
   const results = [];
@@ -23322,18 +23791,66 @@ function collectMarkdownItems(filePath, source, displayBase) {
     return [];
   }
 }
-function buildStateSnapshot(params) {
+function readDraftMeta(draftKey) {
+  const metaPath = import_node_path6.default.join(getDraftsDir(), `${draftKey}.meta.json`);
+  try {
+    if (!import_node_fs6.default.existsSync(metaPath)) return null;
+    const parsed = JSON.parse(import_node_fs6.default.readFileSync(metaPath, "utf8"));
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      draftKey,
+      codeHash: typeof parsed.codeHash === "string" ? parsed.codeHash : void 0,
+      bytes: typeof parsed.bytes === "number" && Number.isFinite(parsed.bytes) ? parsed.bytes : void 0,
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : void 0,
+      title: typeof parsed.title === "string" ? parsed.title : void 0,
+      filePath: typeof parsed.filePath === "string" ? parsed.filePath : void 0,
+      blockIndex: typeof parsed.blockIndex === "number" && Number.isInteger(parsed.blockIndex) && parsed.blockIndex >= 0 ? parsed.blockIndex : void 0,
+      baseHash: typeof parsed.baseHash === "string" ? parsed.baseHash : void 0,
+      theme: typeof parsed.theme === "string" ? normalizeThemeMode(parsed.theme) : void 0
+    };
+  } catch {
+    return null;
+  }
+}
+function listDraftSummaries(includeCode = false) {
+  const keys = listDraftHashes();
+  const summaries = [];
+  for (const draftKey of keys) {
+    const code = readDraft(draftKey);
+    if (code === null) continue;
+    const meta = readDraftMeta(draftKey);
+    const bytes = meta?.bytes ?? Buffer.byteLength(code, "utf8");
+    const sourceHash = meta?.codeHash || hashCode(code);
+    const updatedAt = meta?.updatedAt ?? (/* @__PURE__ */ new Date(0)).toISOString();
+    summaries.push({
+      draftKey,
+      ...meta?.filePath ? { filePath: meta.filePath } : {},
+      ...meta?.blockIndex !== void 0 ? { blockIndex: meta.blockIndex } : {},
+      ...meta?.title ? { title: meta.title } : {},
+      ...meta?.baseHash ? { baseHash: meta.baseHash } : {},
+      sourceHash,
+      ...meta?.theme ? { theme: meta.theme } : {},
+      updatedAt,
+      bytes,
+      ...includeCode ? { code } : {}
+    });
+  }
+  summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.draftKey.localeCompare(b.draftKey));
+  return summaries;
+}
+function buildWorkspaceStateSnapshot(params) {
   const items = [];
   const seenCardPaths = /* @__PURE__ */ new Set();
   let focusedId;
-  const convStorePath = getConversationStorePath(params.convId);
+  const convStorePath = getConversationStorePath(params.conversationId);
   const convStore = readStudioStore(convStorePath);
   const globalStore = readStudioStore(getGlobalFocusPath());
   focusedId = convStore.focusedId || globalStore.focusedId;
   for (const rec of [...convStore.items, ...globalStore.items]) {
     if (rec.filePath) {
-      if (seenCardPaths.has(`${rec.kind}:${rec.filePath}:${rec.blockIndex ?? ""}`)) continue;
-      seenCardPaths.add(`${rec.kind}:${rec.filePath}:${rec.blockIndex ?? ""}`);
+      const dedupeKey = `${rec.kind}:${rec.filePath}:${rec.blockIndex ?? ""}`;
+      if (seenCardPaths.has(dedupeKey)) continue;
+      seenCardPaths.add(dedupeKey);
     }
     if (rec.kind === "card-artifact" && rec.filePath && import_node_fs6.default.existsSync(rec.filePath)) {
       const parsed = parseCardArtifact(rec.filePath);
@@ -23348,7 +23865,8 @@ function buildStateSnapshot(params) {
           sourceHash: parsed.sourceHash,
           diagramType: parsed.diagramType,
           subtitle: import_node_path6.default.basename(rec.filePath),
-          canSave: true
+          canSave: true,
+          updatedAt: parsed.updatedAt
         });
         continue;
       }
@@ -23364,11 +23882,14 @@ function buildStateSnapshot(params) {
       sourceHash: rec.sourceHash,
       diagramType: rec.diagramType,
       subtitle: rec.filePath ? import_node_path6.default.basename(rec.filePath) : "Session Draft",
-      canSave: Boolean(rec.filePath && (rec.kind === "markdown-block" || rec.kind === "mmd-file" || rec.kind === "card-artifact"))
+      canSave: Boolean(
+        rec.filePath && (rec.kind === "markdown-block" || rec.kind === "mmd-file" || rec.kind === "card-artifact")
+      ),
+      updatedAt: rec.updatedAt
     });
   }
-  if (params.convId && isValidConversationId(params.convId)) {
-    const brainDir = resolveBrainDir(params.convId);
+  if (params.conversationId && isValidConversationId(params.conversationId)) {
+    const brainDir = resolveBrainDir(params.conversationId);
     if (import_node_fs6.default.existsSync(brainDir)) {
       for (const entry of import_node_fs6.default.readdirSync(brainDir, { withFileTypes: true })) {
         if (!entry.isFile()) continue;
@@ -23388,7 +23909,8 @@ function buildStateSnapshot(params) {
               sourceHash: parsed.sourceHash,
               diagramType: parsed.diagramType,
               subtitle: entry.name,
-              canSave: true
+              canSave: true,
+              updatedAt: parsed.updatedAt
             });
           }
         } else if (entry.name.endsWith(".md")) {
@@ -23398,122 +23920,322 @@ function buildStateSnapshot(params) {
     }
   }
   for (const root of params.workspaceRoots) {
-    const baseForRel = import_node_fs6.default.existsSync(root) && import_node_fs6.default.statSync(root).isFile() ? import_node_path6.default.dirname(root) : root;
-    const files = walkDiagramFiles(root);
+    const resolvedRoot = resolvePathOrUri(root);
+    if (!resolvedRoot) continue;
+    const baseForRel = import_node_fs6.default.existsSync(resolvedRoot) && import_node_fs6.default.statSync(resolvedRoot).isFile() ? import_node_path6.default.dirname(resolvedRoot) : resolvedRoot;
+    const files = walkDiagramFiles(resolvedRoot);
     for (const file of files) {
       items.push(...collectMarkdownItems(file, "workspace", baseForRel));
     }
   }
+  if (params.focusFilePath) {
+    const targetPath = resolvePathOrUri(params.focusFilePath);
+    const matched = items.find(
+      (item) => item.filePath && import_node_path6.default.resolve(item.filePath) === targetPath && (params.focusBlockIndex === void 0 || item.blockIndex === params.focusBlockIndex)
+    );
+    if (matched) {
+      focusedId = matched.id;
+    }
+  }
+  const includeDrafts = params.includeDrafts !== false;
+  const drafts = includeDrafts ? listDraftSummaries(false) : [];
+  const preferences = readEffectivePreferences(params.hostSupportsUi);
   const digestSource = JSON.stringify({
-    watchBump: params.watchBump,
+    watchBump: params.watchBump ?? 0,
     focusedId,
-    items: items.map((i) => [i.id, i.sourceHash, i.title])
+    items: items.map((i) => [i.id, i.sourceHash, i.title]),
+    drafts: drafts.map((d) => [d.draftKey, d.sourceHash, d.updatedAt]),
+    prefUpdatedAt: preferences.updatedAt,
+    prefTheme: preferences.theme
   });
   const etag = import_node_crypto2.default.createHash("sha1").update(digestSource).digest("hex").slice(0, 16);
   if (params.clientEtag && params.clientEtag === etag) {
-    return { unchanged: true, etag, items: [] };
+    return {
+      unchanged: true,
+      etag,
+      focusedId,
+      items: [],
+      drafts,
+      preferences
+    };
   }
-  return { etag, focusedId, items };
+  return {
+    unchanged: false,
+    etag,
+    focusedId,
+    items,
+    drafts,
+    preferences
+  };
 }
-function handleSaveRequest(body, allowedRoots) {
-  const filePath = typeof body.filePath === "string" ? body.filePath : "";
-  const newCode = typeof body.newCode === "string" ? body.newCode : "";
-  const expectedHash = typeof body.expectedHash === "string" ? body.expectedHash : "";
+function saveDiagramWithFourGates(req, allowedRoots) {
+  const filePath = typeof req.filePath === "string" ? resolvePathOrUri(req.filePath) : "";
+  const newCode = typeof req.newCode === "string" ? req.newCode : "";
+  const expectedHash = typeof req.expectedHash === "string" ? req.expectedHash.trim() : "";
   if (!filePath || !newCode.trim()) {
-    return { status: 400, payload: { error: "filePath and non-empty newCode are required." } };
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, "filePath and non-empty newCode are required.")
+    };
   }
   if (!isPathInsideAllowedRoots(filePath, allowedRoots)) {
-    return { status: 403, payload: { error: "Target path is outside allowed workspace or brain directories." } };
+    return {
+      status: 403,
+      payload: makeAppError(
+        "FORBIDDEN",
+        403,
+        "Target path is outside allowed workspace or brain directories.",
+        { filePath }
+      )
+    };
+  }
+  if (!expectedHash) {
+    return {
+      status: 400,
+      payload: makeAppError(
+        "INVALID_INPUT",
+        400,
+        "expectedHash is required and must be a non-empty 16-char SHA-256 hex digest.",
+        { filePath }
+      )
+    };
   }
   if (!import_node_fs6.default.existsSync(filePath)) {
-    return { status: 404, payload: { error: `File not found: ${filePath}` } };
+    return {
+      status: 404,
+      payload: makeAppError("NOT_FOUND", 404, `File not found: ${filePath}`, { filePath })
+    };
+  }
+  if (!import_node_fs6.default.statSync(filePath).isFile()) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, `Target path is not a file: ${filePath}`, {
+        filePath
+      })
+    };
+  }
+  const kind = req.kind ?? inferSaveKind(filePath);
+  if (kind !== "markdown-block" && kind !== "mmd-file" && kind !== "card-artifact") {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, `Unsupported save kind: ${String(kind)}`, {
+        filePath
+      })
+    };
+  }
+  if (kind === "markdown-block" && req.blockIndex !== void 0 && (!Number.isInteger(req.blockIndex) || req.blockIndex < 0)) {
+    return {
+      status: 400,
+      payload: makeAppError("INVALID_INPUT", 400, "blockIndex must be a non-negative integer.", {
+        filePath
+      })
+    };
+  }
+  const validation = validateDiagram(newCode, { filePath });
+  if (!validation.valid) {
+    return {
+      status: 400,
+      payload: makeAppError(
+        "SYNTAX_ERROR",
+        400,
+        validation.diagnostics[0]?.message || "Diagram syntax validation failed.",
+        { filePath, diagnostics: validation.diagnostics }
+      )
+    };
   }
   try {
     renderDiagram(newCode);
   } catch (err) {
     return {
       status: 400,
-      payload: { error: err instanceof Error ? err.message : String(err) }
+      payload: makeAppError(
+        "SYNTAX_ERROR",
+        400,
+        err instanceof Error ? err.message : String(err),
+        { filePath }
+      )
     };
   }
+  const clearOptionalDraft = () => {
+    if (!req.clearDraftKey || !req.clearDraftKey.trim()) return false;
+    try {
+      return deleteDraft(normalizeDraftKey(req.clearDraftKey));
+    } catch {
+      return false;
+    }
+  };
   try {
-    if (body.kind === "markdown-block") {
-      const idx = typeof body.blockIndex === "number" ? body.blockIndex : 0;
-      const res = replaceMermaidBlockInFile(filePath, idx, expectedHash, newCode);
+    if (kind === "markdown-block") {
+      const blockIndex = req.blockIndex ?? 0;
+      const rawBefore = import_node_fs6.default.readFileSync(filePath, "utf8");
+      const existingBlock = extractMermaidBlocks(rawBefore).blocks[blockIndex];
+      if (!existingBlock) {
+        return {
+          status: 404,
+          payload: makeAppError(
+            "NOT_FOUND",
+            404,
+            `Mermaid block #${blockIndex} not found in ${filePath}`,
+            { filePath, blockIndex }
+          )
+        };
+      }
+      const res = replaceMermaidBlockInFile(filePath, blockIndex, expectedHash, newCode);
+      const draftCleared2 = clearOptionalDraft();
       return {
         status: 200,
         payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
           ok: true,
+          filePath,
+          blockIndex,
           updatedHash: res.updatedHash,
           codeStartLine: res.codeStartLine,
-          fenceEndLine: res.fenceEndLine
+          fenceEndLine: res.fenceEndLine,
+          savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          draftCleared: draftCleared2
         }
       };
     }
-    if (body.kind === "mmd-file") {
+    if (kind === "mmd-file") {
       const currentRaw = import_node_fs6.default.readFileSync(filePath, "utf8");
       const eol = currentRaw.includes("\r\n") ? "\r\n" : "\n";
-      const currentHash = hashCode(currentRaw);
-      if (expectedHash && currentHash !== expectedHash) {
-        throw new HashConflictError(`File changed on disk (expected ${expectedHash}, found ${currentHash}).`);
+      const diskCode = currentRaw.replace(/\r\n/g, "\n");
+      const diskHash = hashCode(diskCode);
+      if (diskHash !== expectedHash) {
+        return {
+          status: 409,
+          payload: makeAppError(
+            "HASH_CONFLICT",
+            409,
+            `File changed on disk (expected ${expectedHash}, found ${diskHash}).`,
+            { filePath, diskHash, diskCode }
+          )
+        };
       }
-      const normalized = newCode.replace(/\r\n/g, "\n");
-      const output = eol === "\r\n" ? normalized.replace(/\n/g, "\r\n") : normalized;
+      const normalized2 = newCode.replace(/\r\n/g, "\n");
+      const output = eol === "\r\n" ? normalized2.replace(/\n/g, "\r\n") : normalized2;
       writeFileAtomic(filePath, output);
+      const draftCleared2 = clearOptionalDraft();
       return {
         status: 200,
-        payload: { ok: true, updatedHash: hashCode(normalized) }
+        payload: {
+          schemaVersion: MCP_APPS_SCHEMA_VERSION,
+          ok: true,
+          filePath,
+          updatedHash: hashCode(normalized2),
+          savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          draftCleared: draftCleared2
+        }
       };
     }
-    if (body.kind === "card-artifact") {
-      const existing = parseCardArtifact(filePath);
-      if (!existing) {
-        return { status: 400, payload: { error: "Target HTML file is not a valid Pele card artifact." } };
-      }
-      if (expectedHash && existing.sourceHash !== expectedHash) {
-        throw new HashConflictError(
-          `Card artifact changed on disk (expected ${expectedHash}, found ${existing.sourceHash}).`
-        );
-      }
-      const theme = normalizeThemeMode(body.theme);
-      const rendered = renderDiagram(newCode, { theme });
-      const updatedHash = hashCode(newCode);
-      const preservedHeight = existing.heightMode === "fixed" && existing.fixedHeight ? existing.fixedHeight : normalizeCardHeight(existing.heightMode);
-      const html = buildCardHtml({
-        rendered,
-        code: newCode.replace(/\r\n/g, "\n"),
-        title: body.title || existing.title,
-        theme,
-        standalonePage: existing.standalonePage,
-        height: preservedHeight,
-        maxHeight: existing.maxHeight,
-        sourceHash: updatedHash
-      });
-      writeFileAtomic(filePath, html);
+    const existing = parseCardArtifact(filePath);
+    if (!existing) {
       return {
-        status: 200,
-        payload: { ok: true, updatedHash }
+        status: 400,
+        payload: makeAppError(
+          "INVALID_INPUT",
+          400,
+          "Target HTML file is not a valid Pele card artifact.",
+          { filePath }
+        )
       };
     }
-    return { status: 400, payload: { error: `Unsupported save kind: ${String(body.kind)}` } };
+    if (existing.sourceHash !== expectedHash) {
+      return {
+        status: 409,
+        payload: makeAppError(
+          "HASH_CONFLICT",
+          409,
+          `Card artifact changed on disk (expected ${expectedHash}, found ${existing.sourceHash}).`,
+          { filePath, diskHash: existing.sourceHash, diskCode: existing.code }
+        )
+      };
+    }
+    const theme = normalizeThemeMode(req.theme);
+    const rendered = renderDiagram(newCode, { theme });
+    const normalized = newCode.replace(/\r\n/g, "\n");
+    const updatedHash = hashCode(normalized);
+    const preservedHeight = existing.heightMode === "fixed" && existing.fixedHeight ? existing.fixedHeight : normalizeCardHeight(existing.heightMode);
+    const html = buildCardHtml({
+      rendered,
+      code: normalized,
+      title: req.title || existing.title,
+      theme,
+      standalonePage: existing.standalonePage,
+      height: preservedHeight,
+      maxHeight: existing.maxHeight,
+      sourceHash: updatedHash
+    });
+    writeFileAtomic(filePath, html);
+    const draftCleared = clearOptionalDraft();
+    return {
+      status: 200,
+      payload: {
+        schemaVersion: MCP_APPS_SCHEMA_VERSION,
+        ok: true,
+        filePath,
+        updatedHash,
+        savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        draftCleared
+      }
+    };
   } catch (err) {
     if (err instanceof HashConflictError) {
-      return { status: 409, payload: { error: err.message, code: "HASH_CONFLICT" } };
+      const blockIndex = req.blockIndex ?? 0;
+      let diskHash;
+      let diskCode;
+      try {
+        const currentRaw = import_node_fs6.default.readFileSync(filePath, "utf8");
+        const currentBlock = extractMermaidBlocks(currentRaw).blocks[blockIndex];
+        if (currentBlock) {
+          diskHash = currentBlock.blockHash;
+          diskCode = currentBlock.code;
+        }
+      } catch {
+      }
+      return {
+        status: 409,
+        payload: makeAppError("HASH_CONFLICT", 409, err.message, {
+          filePath,
+          blockIndex,
+          ...diskHash !== void 0 ? { diskHash } : {},
+          ...diskCode !== void 0 ? { diskCode } : {}
+        })
+      };
     }
     return {
       status: 500,
-      payload: { error: err instanceof Error ? err.message : String(err) }
+      payload: makeAppError(
+        "IO_ERROR",
+        500,
+        err instanceof Error ? err.message : String(err),
+        { filePath }
+      )
     };
   }
 }
-function collectAllowedRoots(workspaceRoots, convId) {
-  const roots = [...workspaceRoots];
-  const appData = resolveAppDataDir(convId);
-  roots.push(import_node_path6.default.join(appData, "brain"));
-  if (convId && isValidConversationId(convId)) {
-    roots.push(resolveBrainDir(convId));
-  }
-  return roots;
+
+// src/preview/server.ts
+var MAX_PREVIEW_BODY_BYTES = 10 * 1024 * 1024;
+function isValidToken(provided, expected) {
+  if (typeof provided !== "string" || !provided) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return import_node_crypto3.default.timingSafeEqual(a, b);
+}
+function getHeaderString(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && value.length > 0) return value[0];
+  return void 0;
+}
+function extractRequestToken(req, reqUrl) {
+  const primary = getHeaderString(req.headers["x-pele-preview-token"]);
+  if (primary !== void 0) return primary;
+  const legacy = getHeaderString(req.headers["x-sidecar-token"]);
+  if (legacy !== void 0) return legacy;
+  return reqUrl.searchParams.get("token") ?? void 0;
 }
 function parseWorkspaceQuery(raw) {
   if (!raw) return [];
@@ -23521,21 +24243,535 @@ function parseWorkspaceQuery(raw) {
     try {
       return fromFileUri(entry);
     } catch {
-      return import_node_path6.default.resolve(entry);
+      return import_node_path7.default.resolve(entry);
     }
   });
 }
+function sendJson(res, status, payload, extraHeaders = {}) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...extraHeaders
+  });
+  res.end(JSON.stringify(payload));
+}
+function readJsonBodyWithLimit(req, res, maxBytes, onReady) {
+  let totalBytes = 0;
+  let rejected = false;
+  const chunks = [];
+  req.on("data", (chunk) => {
+    if (rejected) return;
+    const buf = typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk;
+    totalBytes += buf.length;
+    if (totalBytes > maxBytes) {
+      rejected = true;
+      chunks.length = 0;
+      sendJson(
+        res,
+        413,
+        {
+          schemaVersion: 1,
+          ok: false,
+          code: "INVALID_INPUT",
+          status: 413,
+          error: `Request body exceeds ${maxBytes} bytes limit.`
+        },
+        { Connection: "close" }
+      );
+      req.resume();
+      return;
+    }
+    chunks.push(buf);
+  });
+  req.on("end", () => {
+    if (rejected) return;
+    onReady(Buffer.concat(chunks).toString("utf8"));
+  });
+}
+function loadExplicitAssets(assetsDir) {
+  if (!assetsDir) return null;
+  const indexPath = import_node_path7.default.join(assetsDir, "index.html");
+  const stylesPath = import_node_path7.default.join(assetsDir, "styles.css");
+  const uiPath = import_node_path7.default.join(assetsDir, "dist", "ui.js");
+  if (!import_node_fs7.default.existsSync(indexPath) || !import_node_fs7.default.existsSync(stylesPath) || !import_node_fs7.default.existsSync(uiPath)) {
+    return null;
+  }
+  return {
+    indexHtml: import_node_fs7.default.readFileSync(indexPath, "utf8"),
+    stylesCss: import_node_fs7.default.readFileSync(stylesPath, "utf8"),
+    uiJs: import_node_fs7.default.readFileSync(uiPath, "utf8")
+  };
+}
+function buildBuiltinIndexHtml() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pele Studio \u2014 Local Preview</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="pele-preview-body">
+  <div id="pele-preview-app" class="pele-preview" data-theme-mode="flexoki">
+    <header class="pp-header">
+      <div class="pp-brand">
+        <strong class="pp-title">Pele Studio</strong>
+        <span class="pp-badge" id="pp-active-type">preview</span>
+      </div>
+      <div role="toolbar" aria-label="Preview controls" class="pp-toolbar">
+        <select id="pp-theme" class="pp-select" aria-label="Color theme">
+          <optgroup label="Flexoki">
+            <option value="flexoki">Flexoki (Auto)</option>
+            <option value="flexoki-light">Flexoki (Light)</option>
+            <option value="flexoki-dark">Flexoki (Dark)</option>
+          </optgroup>
+          <optgroup label="Government Clean">
+            <option value="gov-light">Gov (Light)</option>
+            <option value="gov">Gov (Auto)</option>
+            <option value="gov-dark">Gov (Dark)</option>
+          </optgroup>
+          <optgroup label="GitHub Primer">
+            <option value="github">GitHub (Auto)</option>
+            <option value="github-light">GitHub (Light)</option>
+            <option value="github-dark">GitHub (Dark)</option>
+          </optgroup>
+          <option value="print-mono">Print Mono</option>
+          <option value="host">Host</option>
+        </select>
+        <button type="button" id="pp-refresh" class="pp-btn">Refresh</button>
+        <button type="button" id="pp-save" class="pp-btn pp-btn-primary" disabled>Save</button>
+      </div>
+      <span id="pp-status" class="pp-status" role="status" aria-live="polite">Ready</span>
+    </header>
+    <main class="pp-layout">
+      <aside class="pp-sidebar" aria-label="Diagrams">
+        <div class="pp-sidebar-head">Diagrams</div>
+        <ul id="pp-item-list" class="pp-item-list"></ul>
+      </aside>
+      <section class="pp-editor-pane">
+        <div id="pp-conflict" class="pp-conflict" hidden>
+          <span id="pp-conflict-msg">File changed on disk.</span>
+          <button type="button" id="pp-load-disk" class="pp-btn">Reload Disk Version</button>
+        </div>
+        <textarea id="pp-editor" class="pp-editor" spellcheck="false" aria-label="Diagram source"></textarea>
+        <pre id="pp-error" class="pp-error" hidden></pre>
+      </section>
+      <section class="pp-stage-pane" aria-label="Diagram preview">
+        <div id="pp-stage" class="pp-stage"></div>
+      </section>
+    </main>
+  </div>
+  <script src="/preload.js"></script>
+  <script src="/ui.js"></script>
+</body>
+</html>`;
+}
+function buildBuiltinStylesCss() {
+  const themeCss = buildInteractiveThemeCss(".pele-preview");
+  return `${themeCss}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pele-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--pele-bg);
+  color: var(--pele-fg);
+}
+.pp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--pele-surface);
+  border-bottom: 1px solid var(--pele-border);
+  flex-wrap: wrap;
+}
+.pp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pp-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.pp-badge {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--pele-border);
+  background: var(--pele-surface-alt);
+  color: var(--pele-accent);
+}
+.pp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pp-select, .pp-btn {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--pele-border);
+  background: var(--pele-bg);
+  color: var(--pele-fg);
+  cursor: pointer;
+}
+.pp-btn-primary {
+  background: var(--pele-accent);
+  border-color: var(--pele-accent);
+  color: var(--pele-fg-on-dark);
+}
+.pp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pp-status {
+  font-size: 12px;
+  color: var(--pele-muted);
+}
+.pp-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr 1.25fr;
+  flex: 1;
+  min-height: 0;
+}
+.pp-sidebar {
+  border-right: 1px solid var(--pele-border);
+  background: var(--pele-surface);
+  overflow: auto;
+}
+.pp-sidebar-head {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pele-muted);
+  border-bottom: 1px solid var(--pele-border);
+}
+.pp-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pp-item-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pele-fg);
+  cursor: pointer;
+  font-size: 12px;
+}
+.pp-item-btn.is-active {
+  background: var(--pele-surface-alt);
+  border-color: var(--pele-accent);
+}
+.pp-item-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--pele-muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-editor-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--pele-border);
+}
+.pp-conflict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--pele-critical);
+  background: var(--pele-surface-alt);
+  border-bottom: 1px solid var(--pele-border);
+}
+.pp-editor {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  padding: 12px;
+  resize: none;
+  outline: none;
+  background: var(--pele-bg);
+  color: var(--pele-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pp-error {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--pele-critical);
+  background: var(--pele-surface);
+  border-top: 1px solid var(--pele-border);
+  white-space: pre-wrap;
+}
+.pp-stage-pane {
+  overflow: auto;
+  padding: 16px;
+  background: var(--pele-bg);
+}
+.pp-stage svg.pele {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+@media (max-width: 900px) {
+  .pp-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 240px 1fr;
+  }
+  .pp-sidebar, .pp-editor-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--pele-border);
+  }
+}
+`;
+}
+function buildBuiltinUiJs() {
+  return `(function () {
+  const root = document.getElementById('pele-preview-app');
+  const listEl = document.getElementById('pp-item-list');
+  const editorEl = document.getElementById('pp-editor');
+  const stageEl = document.getElementById('pp-stage');
+  const errorEl = document.getElementById('pp-error');
+  const statusEl = document.getElementById('pp-status');
+  const badgeEl = document.getElementById('pp-active-type');
+  const themeEl = document.getElementById('pp-theme');
+  const refreshEl = document.getElementById('pp-refresh');
+  const saveEl = document.getElementById('pp-save');
+  const conflictEl = document.getElementById('pp-conflict');
+  const conflictMsgEl = document.getElementById('pp-conflict-msg');
+  const loadDiskEl = document.getElementById('pp-load-disk');
+
+  const api = window.pelePreview || window.sidecar;
+  let items = [];
+  let activeItem = null;
+  let lastEtag = '';
+  let dirty = false;
+  let renderTimer = null;
+  let pendingDisk = null;
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
+
+  function updateSaveButton() {
+    saveEl.disabled = !(activeItem && activeItem.canSave && dirty);
+  }
+
+  function renderList() {
+    listEl.textContent = '';
+    for (const item of items) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pp-item-btn' + (activeItem && activeItem.id === item.id ? ' is-active' : '');
+      const title = document.createElement('span');
+      title.textContent = item.title;
+      const sub = document.createElement('span');
+      sub.className = 'pp-item-sub';
+      sub.textContent = item.subtitle || item.kind;
+      btn.appendChild(title);
+      btn.appendChild(sub);
+      btn.addEventListener('click', function () {
+        selectItem(item);
+      });
+      li.appendChild(btn);
+      listEl.appendChild(li);
+    }
+  }
+
+  async function renderPreview(code) {
+    if (!code || !code.trim()) {
+      stageEl.textContent = '';
+      errorEl.hidden = true;
+      return;
+    }
+    try {
+      const res = await api.fetch('/api/render', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, theme: themeEl.value }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        errorEl.textContent = data.error || 'Render error';
+        errorEl.hidden = false;
+        return;
+      }
+      errorEl.hidden = true;
+      stageEl.innerHTML = data.svg;
+      badgeEl.textContent = data.diagramType || 'diagram';
+    } catch (err) {
+      errorEl.textContent = String(err);
+      errorEl.hidden = false;
+    }
+  }
+
+  function selectItem(item) {
+    activeItem = item;
+    dirty = false;
+    pendingDisk = null;
+    conflictEl.hidden = true;
+    editorEl.value = item.code || '';
+    updateSaveButton();
+    renderList();
+    renderPreview(editorEl.value);
+  }
+
+  async function fetchState(force) {
+    const query = force || !lastEtag ? '' : '?etag=' + encodeURIComponent(lastEtag);
+    try {
+      const res = await api.fetch('/api/state' + query);
+      const data = await res.json();
+      if (!res.ok) return;
+      lastEtag = data.etag || '';
+      if (data.unchanged) return;
+      items = Array.isArray(data.items) ? data.items : [];
+      if (!activeItem && items.length > 0) {
+        const focused = items.find(function (i) { return i.id === data.focusedId; }) || items[0];
+        selectItem(focused);
+      } else if (activeItem) {
+        const refreshed = items.find(function (i) { return i.id === activeItem.id; });
+        if (refreshed && !dirty) {
+          activeItem = refreshed;
+          editorEl.value = refreshed.code || '';
+          renderPreview(editorEl.value);
+        }
+        renderList();
+      } else {
+        renderList();
+        setStatus('No diagrams found');
+      }
+    } catch (err) {
+      setStatus('State refresh error: ' + String(err));
+    }
+  }
+
+  async function saveActive() {
+    if (!activeItem || !activeItem.canSave) return;
+    setStatus('Saving...');
+    try {
+      const res = await api.fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: activeItem.kind,
+          filePath: activeItem.filePath,
+          blockIndex: activeItem.blockIndex,
+          expectedHash: activeItem.sourceHash,
+          newCode: editorEl.value,
+          title: activeItem.title,
+          theme: themeEl.value,
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 409) {
+        pendingDisk = { hash: data.diskHash, code: data.diskCode };
+        conflictMsgEl.textContent = 'Conflict on disk (hash ' + (data.diskHash || 'unknown') + ').';
+        conflictEl.hidden = false;
+        setStatus('Conflict detected');
+        return;
+      }
+      if (!res.ok || !data.ok) {
+        errorEl.textContent = data.error || 'Save failed';
+        errorEl.hidden = false;
+        setStatus('Save failed');
+        return;
+      }
+      activeItem.sourceHash = data.updatedHash;
+      activeItem.code = editorEl.value;
+      dirty = false;
+      pendingDisk = null;
+      conflictEl.hidden = true;
+      errorEl.hidden = true;
+      updateSaveButton();
+      setStatus('Saved (' + data.updatedHash + ')');
+      fetchState(true);
+    } catch (err) {
+      setStatus('Save error: ' + String(err));
+    }
+  }
+
+  editorEl.addEventListener('input', function () {
+    dirty = true;
+    updateSaveButton();
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () {
+      renderPreview(editorEl.value);
+    }, 150);
+  });
+
+  themeEl.addEventListener('change', function () {
+    root.setAttribute('data-theme-mode', themeEl.value);
+    renderPreview(editorEl.value);
+  });
+
+  refreshEl.addEventListener('click', function () {
+    fetchState(true);
+  });
+
+  saveEl.addEventListener('click', saveActive);
+
+  loadDiskEl.addEventListener('click', function () {
+    if (!pendingDisk || !activeItem) return;
+    if (typeof pendingDisk.code === 'string') editorEl.value = pendingDisk.code;
+    if (typeof pendingDisk.hash === 'string') activeItem.sourceHash = pendingDisk.hash;
+    dirty = false;
+    pendingDisk = null;
+    conflictEl.hidden = true;
+    updateSaveButton();
+    renderPreview(editorEl.value);
+    setStatus('Loaded disk version');
+  });
+
+  window.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+      ev.preventDefault();
+      if (!saveEl.disabled) saveActive();
+    }
+  });
+
+  fetchState(true);
+  setInterval(function () {
+    fetchState(false);
+  }, 1500);
+})();`;
+}
 async function startStandalonePreviewServer(options = {}) {
-  const assetsDir = resolveAssetsDir(options.assetsDir);
-  const token = import_node_crypto2.default.randomBytes(24).toString("hex");
-  const targetAbs = options.targetPath ? import_node_path6.default.resolve(options.targetPath) : process.cwd();
+  const token = import_node_crypto3.default.randomBytes(24).toString("hex");
+  const targetAbs = options.targetPath ? import_node_path7.default.resolve(options.targetPath) : process.cwd();
   const targetUri = toFileUri(targetAbs);
   let watchBump = 0;
   const watchers = [];
-  if (options.watch !== false && import_node_fs6.default.existsSync(targetAbs)) {
+  if (options.watch !== false && import_node_fs7.default.existsSync(targetAbs)) {
     let timer;
     try {
-      const watcher = import_node_fs6.default.watch(
+      const watcher = import_node_fs7.default.watch(
         targetAbs,
         { recursive: process.platform === "win32" || process.platform === "darwin" },
         () => {
@@ -23554,12 +24790,12 @@ async function startStandalonePreviewServer(options = {}) {
   const preloadJs = `(function() {
   const TOKEN = ${JSON.stringify(token)};
   const INITIAL_URIS = [${JSON.stringify(targetUri)}];
-  window.sidecar = {
+  const client = {
     conversationId: '',
     fetch(url, init) {
       const opts = Object.assign({}, init || {});
       const headers = new Headers(opts.headers || {});
-      headers.set('x-sidecar-token', TOKEN);
+      headers.set('x-pele-preview-token', TOKEN);
       opts.headers = headers;
       return window.fetch(url, opts);
     },
@@ -23568,10 +24804,13 @@ async function startStandalonePreviewServer(options = {}) {
       return function() {};
     }
   };
+  window.pelePreview = client;
+  window.sidecar = client;
 })();`;
-  const indexHtml = import_node_fs6.default.readFileSync(import_node_path6.default.join(assetsDir, "index.html"), "utf8");
-  const stylesCss = import_node_fs6.default.readFileSync(import_node_path6.default.join(assetsDir, "styles.css"), "utf8");
-  const uiJs = import_node_fs6.default.readFileSync(import_node_path6.default.join(assetsDir, "dist", "ui.js"), "utf8");
+  const explicitAssets = loadExplicitAssets(options.assetsDir);
+  const indexHtml = explicitAssets ? explicitAssets.indexHtml : buildBuiltinIndexHtml();
+  const stylesCss = explicitAssets ? explicitAssets.stylesCss : buildBuiltinStylesCss();
+  const uiJs = explicitAssets ? explicitAssets.uiJs : buildBuiltinUiJs();
   const server = import_node_http.default.createServer((req, res) => {
     const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
     const pathname = reqUrl.pathname;
@@ -23600,39 +24839,83 @@ async function startStandalonePreviewServer(options = {}) {
       const ws2 = parseWorkspaceQuery(reqUrl.searchParams.get("workspaces") || void 0);
       const workspaceRoots = ws2.length > 0 ? ws2 : [targetAbs];
       const clientEtag = reqUrl.searchParams.get("etag") || void 0;
-      const snapshot = buildStateSnapshot({
-        convId,
+      const snapshot = buildWorkspaceStateSnapshot({
+        conversationId: convId,
         workspaceRoots,
         clientEtag,
         watchBump
       });
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify(snapshot));
+      sendJson(res, 200, snapshot);
+      return;
+    }
+    if (req.method === "POST" && pathname === "/api/render") {
+      const provided = extractRequestToken(req, reqUrl);
+      if (!isValidToken(provided, token)) {
+        sendJson(res, 401, { ok: false, error: "Unauthorized" });
+        return;
+      }
+      readJsonBodyWithLimit(req, res, MAX_PREVIEW_BODY_BYTES, (rawBody) => {
+        try {
+          const parsed = rawBody ? JSON.parse(rawBody) : {};
+          const code = typeof parsed.code === "string" ? parsed.code : "";
+          if (!code.trim()) {
+            sendJson(res, 400, { ok: false, error: "code must be a non-empty string" });
+            return;
+          }
+          const validation = validateDiagram(code);
+          if (!validation.valid) {
+            sendJson(res, 400, {
+              ok: false,
+              code: "SYNTAX_ERROR",
+              error: validation.diagnostics[0]?.message || "Diagram syntax error.",
+              diagnostics: validation.diagnostics
+            });
+            return;
+          }
+          const theme = normalizeThemeMode(typeof parsed.theme === "string" ? parsed.theme : void 0);
+          const rendered = renderDiagram(code, { theme });
+          sendJson(res, 200, {
+            ok: true,
+            svg: rendered.svg,
+            width: rendered.width,
+            height: rendered.height,
+            diagramType: rendered.type,
+            mermaidType: rendered.mermaidType
+          });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : String(err) });
+        }
+      });
       return;
     }
     if (req.method === "POST" && pathname === "/api/save") {
-      const provided = req.headers["x-sidecar-token"] || reqUrl.searchParams.get("token");
-      if (provided !== token) {
-        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ error: "Unauthorized" }));
+      const provided = extractRequestToken(req, reqUrl);
+      if (!isValidToken(provided, token)) {
+        sendJson(res, 401, { ok: false, error: "Unauthorized" });
         return;
       }
-      let rawBody = "";
-      req.on("data", (chunk) => {
-        rawBody += chunk;
-      });
-      req.on("end", () => {
+      readJsonBodyWithLimit(req, res, MAX_PREVIEW_BODY_BYTES, (rawBody) => {
         try {
           const parsed = rawBody ? JSON.parse(rawBody) : {};
-          const ws2 = Array.isArray(parsed.workspaces) ? parsed.workspaces.map((w) => fromFileUri(String(w))) : [targetAbs];
-          const allowedRoots = collectAllowedRoots(ws2, parsed.conversationId);
-          const result = handleSaveRequest(parsed, allowedRoots);
+          const allowedRoots = collectAllowedRoots([targetAbs], parsed.conversationId);
+          const result = saveDiagramWithFourGates(
+            {
+              filePath: typeof parsed.filePath === "string" ? parsed.filePath : "",
+              blockIndex: typeof parsed.blockIndex === "number" ? parsed.blockIndex : void 0,
+              kind: parsed.kind === "markdown-block" || parsed.kind === "mmd-file" || parsed.kind === "card-artifact" ? parsed.kind : void 0,
+              expectedHash: typeof parsed.expectedHash === "string" ? parsed.expectedHash : "",
+              newCode: typeof parsed.newCode === "string" ? parsed.newCode : "",
+              title: typeof parsed.title === "string" ? parsed.title : void 0,
+              theme: typeof parsed.theme === "string" ? normalizeThemeMode(parsed.theme) : void 0,
+              conversationId: typeof parsed.conversationId === "string" ? parsed.conversationId : void 0,
+              clearDraftKey: typeof parsed.clearDraftKey === "string" ? parsed.clearDraftKey : void 0
+            },
+            allowedRoots
+          );
           if (result.status === 200) watchBump += 1;
-          res.writeHead(result.status, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify(result.payload));
+          sendJson(res, result.status, result.payload);
         } catch (err) {
-          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : String(err) });
         }
       });
       return;
@@ -23660,84 +24943,6 @@ async function startStandalonePreviewServer(options = {}) {
       await new Promise((resolve) => server.close(() => resolve()));
     }
   };
-}
-async function runAntigravitySidecar() {
-  const sdkName = "sidecar_sdk";
-  const { SidecarApp, Response } = await import(sdkName);
-  const assetsDir = resolveAssetsDir();
-  const app = new SidecarApp();
-  let watchBump = 0;
-  app.page("/", () => import_node_fs6.default.readFileSync(import_node_path6.default.join(assetsDir, "index.html"), "utf8"));
-  app.api(
-    "/styles.css",
-    () => new Response(import_node_fs6.default.readFileSync(import_node_path6.default.join(assetsDir, "styles.css"), "utf8"), {
-      contentType: "text/css; charset=utf-8"
-    }),
-    "GET"
-  );
-  app.api(
-    "/ui.js",
-    () => new Response(import_node_fs6.default.readFileSync(import_node_path6.default.join(assetsDir, "dist", "ui.js"), "utf8"), {
-      contentType: "application/javascript; charset=utf-8"
-    }),
-    "GET"
-  );
-  app.api(
-    "/api/state",
-    (data) => {
-      const convId = typeof data.conversationId === "string" && data.conversationId || app.config.conversationId;
-      const workspaceRoots = parseWorkspaceQuery(
-        typeof data.workspaces === "string" ? data.workspaces : void 0
-      );
-      const clientEtag = typeof data.etag === "string" ? data.etag : void 0;
-      return buildStateSnapshot({
-        convId,
-        workspaceRoots,
-        clientEtag,
-        watchBump
-      });
-    },
-    "GET"
-  );
-  app.api(
-    "/api/save",
-    (data) => {
-      const convId = typeof data.conversationId === "string" && data.conversationId || app.config.conversationId;
-      const ws2 = Array.isArray(data.workspaces) ? data.workspaces.map((w) => fromFileUri(String(w))) : [];
-      const allowedRoots = collectAllowedRoots(ws2, convId);
-      const result = handleSaveRequest(
-        {
-          kind: typeof data.kind === "string" ? data.kind : void 0,
-          filePath: typeof data.filePath === "string" ? data.filePath : void 0,
-          blockIndex: typeof data.blockIndex === "number" ? data.blockIndex : void 0,
-          expectedHash: typeof data.expectedHash === "string" ? data.expectedHash : void 0,
-          newCode: typeof data.newCode === "string" ? data.newCode : void 0,
-          title: typeof data.title === "string" ? data.title : void 0,
-          theme: typeof data.theme === "string" ? data.theme : void 0
-        },
-        allowedRoots
-      );
-      if (result.status === 200) {
-        watchBump += 1;
-        return result.payload;
-      }
-      return new Response(JSON.stringify(result.payload), {
-        status: result.status,
-        contentType: "application/json; charset=utf-8"
-      });
-    },
-    "POST"
-  );
-  await app.run();
-}
-var isSidecarHost = Boolean(
-  process.env.ANTIGRAVITY_SIDECAR_WEB_PORT && process.env.ANTIGRAVITY_LS_ADDRESS
-);
-if (isSidecarHost) {
-  runAntigravitySidecar().catch((err) => {
-    console.error("[pele_studio] Fatal sidecar startup error:", err);
-    process.exitCode = 1;
-  });
 }
 
 // src/cli/index.ts
@@ -23824,7 +25029,7 @@ async function handleRender(args) {
     }
     source = await readAllStdin();
   } else {
-    source = import_node_fs7.default.readFileSync(import_node_path7.default.resolve(inputPath), "utf8");
+    source = import_node_fs8.default.readFileSync(import_node_path8.default.resolve(inputPath), "utf8");
   }
   const resolvedFormat = format ?? (outputPath && outputPath.toLowerCase().endsWith(".html") ? "html" : "svg");
   const theme = normalizeThemeMode(themeRaw);
@@ -23835,7 +25040,7 @@ async function handleRender(args) {
   const payload = resolvedFormat === "html" ? buildCardHtml({
     rendered,
     code: source.replace(/\r\n/g, "\n"),
-    title: title || (inputPath && inputPath !== "-" ? import_node_path7.default.basename(inputPath, import_node_path7.default.extname(inputPath)) : "Mermaid Diagram"),
+    title: title || (inputPath && inputPath !== "-" ? import_node_path8.default.basename(inputPath, import_node_path8.default.extname(inputPath)) : "Mermaid Diagram"),
     theme,
     standalonePage: true,
     height: heightOpt,
@@ -23843,7 +25048,7 @@ async function handleRender(args) {
     sourceHash: hashCode(source)
   }) : rendered.themedSvg;
   if (outputPath) {
-    writeFileAtomic(import_node_path7.default.resolve(outputPath), payload);
+    writeFileAtomic(import_node_path8.default.resolve(outputPath), payload);
   } else {
     process.stdout.write(payload);
     if (!payload.endsWith("\n")) process.stdout.write("\n");
@@ -23858,8 +25063,8 @@ function escapeWorkflowProperty(value) {
 }
 function formatDiagnosticFilePath(filePath) {
   if (!filePath) return "<input>";
-  const rel = import_node_path7.default.relative(process.cwd(), filePath);
-  const chosen = rel && !rel.startsWith("..") && !import_node_path7.default.isAbsolute(rel) ? rel : filePath;
+  const rel = import_node_path8.default.relative(process.cwd(), filePath);
+  const chosen = rel && !rel.startsWith("..") && !import_node_path8.default.isAbsolute(rel) ? rel : filePath;
   return chosen.replace(/\\/g, "/");
 }
 function handleCheck(args) {
@@ -23946,8 +25151,8 @@ function extractHookFileFromStdin(rawStdin) {
   return void 0;
 }
 function validateSingleFileDirect(filePath, strictMermaid) {
-  const raw = import_node_fs7.default.readFileSync(filePath, "utf8");
-  const ext = import_node_path7.default.extname(filePath).toLowerCase();
+  const raw = import_node_fs8.default.readFileSync(filePath, "utf8");
+  const ext = import_node_path8.default.extname(filePath).toLowerCase();
   if (ext === ".mmd" || ext === ".mermaid") {
     const res = validateDiagram(raw, {
       strictMermaid,
@@ -23996,9 +25201,9 @@ async function handleHook(args) {
     }
     return 0;
   }
-  const absPath = import_node_path7.default.resolve(targetFile);
-  const ext = import_node_path7.default.extname(absPath).toLowerCase();
-  if (!DIAGRAM_FILE_EXTS.has(ext) || !import_node_fs7.default.existsSync(absPath)) {
+  const absPath = import_node_path8.default.resolve(targetFile);
+  const ext = import_node_path8.default.extname(absPath).toLowerCase();
+  if (!DIAGRAM_FILE_EXTS.has(ext) || !import_node_fs8.default.existsSync(absPath)) {
     if (json) {
       process.stdout.write(
         `${JSON.stringify({ ok: true, skipped: true, filePath: absPath, blocksChecked: 0, diagnostics: [] })}
@@ -24008,7 +25213,7 @@ async function handleHook(args) {
     return 0;
   }
   try {
-    if (!import_node_fs7.default.statSync(absPath).isFile()) {
+    if (!import_node_fs8.default.statSync(absPath).isFile()) {
       if (json) {
         process.stdout.write(
           `${JSON.stringify({ ok: true, skipped: true, filePath: absPath, blocksChecked: 0, diagnostics: [] })}
@@ -24038,8 +25243,8 @@ async function handleHook(args) {
   return ok2 || soft ? 0 : 1;
 }
 function handleMcp(args) {
-  const mcpEntry = import_node_path7.default.join(import_node_path7.default.dirname(__filename), "mcp.cjs");
-  if (!import_node_fs7.default.existsSync(mcpEntry)) {
+  const mcpEntry = import_node_path8.default.join(import_node_path8.default.dirname(__filename), "mcp.cjs");
+  if (!import_node_fs8.default.existsSync(mcpEntry)) {
     return Promise.reject(new Error(`Missing MCP server bundle: ${mcpEntry}`));
   }
   return new Promise((resolve, reject) => {
@@ -24106,11 +25311,11 @@ function handleExtract(args) {
     }
   }
   if (!inputFile) throw new Error("extract requires an input Markdown file path.");
-  const absInput = import_node_path7.default.resolve(inputFile);
-  const raw = import_node_fs7.default.readFileSync(absInput, "utf8");
+  const absInput = import_node_path8.default.resolve(inputFile);
+  const raw = import_node_fs8.default.readFileSync(absInput, "utf8");
   const { blocks } = extractMermaidBlocks(raw);
-  const absOutDir = import_node_path7.default.resolve(outDir);
-  import_node_fs7.default.mkdirSync(absOutDir, { recursive: true });
+  const absOutDir = import_node_path8.default.resolve(outDir);
+  import_node_fs8.default.mkdirSync(absOutDir, { recursive: true });
   const theme = normalizeThemeMode(themeRaw);
   const manifest = [];
   for (const block of blocks) {
@@ -24120,7 +25325,7 @@ function handleExtract(args) {
     });
     const num = String(block.index + 1).padStart(2, "0");
     const filename = `${num}-${rendered.type}-${slugify(block.title)}.${format}`;
-    const outPath = import_node_path7.default.join(absOutDir, filename);
+    const outPath = import_node_path8.default.join(absOutDir, filename);
     const content = format === "html" ? buildCardHtml({
       rendered,
       code: block.code,
@@ -24143,7 +25348,7 @@ function handleExtract(args) {
       outputPath: outPath
     });
   }
-  const manifestPath = import_node_path7.default.join(absOutDir, "manifest.json");
+  const manifestPath = import_node_path8.default.join(absOutDir, "manifest.json");
   writeFileAtomic(manifestPath, JSON.stringify({ source: absInput, format, count: manifest.length, items: manifest }, null, 2));
   if (json) {
     process.stdout.write(`${JSON.stringify({ ok: true, outDir: absOutDir, manifestPath, items: manifest }, null, 2)}
@@ -24207,14 +25412,14 @@ function handleUpgradeCards(args) {
   let targets;
   if (explicitTargets.length > 0) {
     for (const t of explicitTargets) {
-      if (!import_node_fs7.default.existsSync(import_node_path7.default.resolve(t))) {
+      if (!import_node_fs8.default.existsSync(import_node_path8.default.resolve(t))) {
         throw new Error(`Path not found: ${t}`);
       }
     }
     targets = explicitTargets;
   } else {
-    const defaultBrainDir = import_node_path7.default.join(resolveAppDataDir(), "brain");
-    targets = import_node_fs7.default.existsSync(defaultBrainDir) ? [defaultBrainDir] : [];
+    const defaultBrainDir = import_node_path8.default.join(resolveAppDataDir(), "brain");
+    targets = import_node_fs8.default.existsSync(defaultBrainDir) ? [defaultBrainDir] : [];
   }
   const summary = upgradeCardArtifacts(targets, { dryRun });
   if (json) {

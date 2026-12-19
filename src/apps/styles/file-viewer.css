@@ -1,0 +1,338 @@
+/*
+ * Pele Diagrams MCP Apps — Native .mmd / .mermaid File Viewer (ui://pele/file-viewer.html)
+ * SPDX-License-Identifier: MIT
+ *
+ * Implements DESIGN.md §7.3 refinements:
+ * - Container-relative height, minimum 12px font size, sidebar-free maximum width.
+ * - Single permission badge (可保存 or 只读); read-only explanation lives in bottom strip.
+ * - Single isDirty boolean drives both header and meta bar indicators.
+ */
+
+html,
+body {
+  block-size: 100%;
+  inline-size: 100%;
+  overflow: hidden;
+}
+
+.pele-viewer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--pele-bg);
+  color: var(--pele-fg);
+}
+
+.pele-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 10px;
+  min-block-size: 44px;
+  padding: 6px 12px;
+  background: var(--pele-surface);
+  border-bottom: 1px solid var(--pele-border);
+  flex-shrink: 0;
+}
+
+.pele-viewer-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  flex: 1 1 220px;
+}
+
+.pele-viewer-filename {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--pele-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.pele-viewer-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-inline-size: 0;
+  justify-content: flex-end;
+}
+
+/* Sidebar-free 45% Editor / 55% Preview split */
+.pele-viewer-workspace {
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 45%) minmax(220px, 55%);
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--pele-bg);
+}
+
+.pele-viewer[data-view-mode="preview"] .pele-viewer-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pele-viewer[data-view-mode="preview"] .pele-viewer-editor-pane {
+  display: none;
+}
+
+.pele-viewer[data-view-mode="code"] .pele-viewer-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pele-viewer[data-view-mode="code"] .pele-viewer-preview-pane {
+  display: none;
+}
+
+.pele-viewer-editor-pane {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--pele-border);
+}
+
+.pele-pane-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 32px;
+  padding: 4px 12px;
+  background: var(--pele-surface);
+  border-bottom: 1px solid var(--pele-border);
+  flex-shrink: 0;
+}
+
+.pele-pane-path {
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pele-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.pele-pane-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  color: var(--pele-muted);
+  white-space: nowrap;
+}
+
+.pele-dirty-dot {
+  color: var(--pele-dirty);
+  font-weight: 600;
+}
+
+.pele-editor-shell {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--pele-bg);
+}
+
+.pele-gutter {
+  inline-size: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  padding: 10px 6px 10px 2px;
+  background: var(--pele-surface);
+  border-inline-end: 1px solid var(--pele-border);
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  color: var(--pele-muted);
+  user-select: none;
+}
+
+.pele-gutter-row {
+  display: block;
+  block-size: 20px;
+}
+
+.pele-gutter-row.is-error {
+  color: var(--pele-critical);
+  font-weight: 700;
+  background: var(--pele-error-soft);
+}
+
+.pele-editor-stack {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.pele-error-highlight {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 20px;
+  background: var(--pele-error-soft);
+  border-block: 1px solid color-mix(in srgb, var(--pele-critical) 35%, transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pele-error-highlight[hidden] {
+  display: none;
+}
+
+.pele-editor {
+  position: relative;
+  z-index: 1;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: none;
+  resize: none;
+  background: transparent;
+  color: var(--pele-fg);
+  font-family: var(--pele-font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+  font-variant-ligatures: none;
+  scrollbar-width: thin;
+}
+
+.pele-viewer-preview-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--pele-bg);
+}
+
+.pele-preview-badge {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 12px;
+  z-index: 15;
+  padding: 2px 8px;
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pele-muted);
+  background: color-mix(in srgb, var(--pele-surface) 90%, transparent);
+  border: 1px solid var(--pele-border);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.pele-viewer-stage {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--pele-bg);
+}
+
+.pele-viewer-stage svg.pele {
+  display: block;
+}
+
+/* 38px full-width bottom status strip */
+.pele-viewer-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 38px;
+  padding: 6px 12px;
+  background: var(--pele-surface);
+  border-top: 1px solid var(--pele-border);
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--pele-muted);
+  flex-shrink: 0;
+}
+
+.pele-viewer-status-bar.is-ok {
+  color: var(--pele-ok);
+}
+
+.pele-viewer-status-bar.is-err {
+  background: var(--pele-error-soft);
+  color: var(--pele-critical);
+}
+
+.pele-diag-msg {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pele-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--pele-muted);
+  white-space: nowrap;
+}
+
+.pele-diag-jump {
+  flex-shrink: 0;
+  appearance: none;
+  min-block-size: 26px;
+  padding: 2px 8px;
+  font-family: var(--pele-font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pele-critical);
+  background: var(--pele-bg);
+  border: 1px solid color-mix(in srgb, var(--pele-critical) 45%, var(--pele-border));
+  border-radius: var(--pele-radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pele-diag-jump[hidden] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .pele-viewer-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(180px, 46%) minmax(180px, 54%);
+  }
+  .pele-viewer-editor-pane {
+    border-inline-end: none;
+    border-block-end: 1px solid var(--pele-border);
+  }
+}

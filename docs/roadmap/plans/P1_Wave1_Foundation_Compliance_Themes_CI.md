@@ -4,7 +4,7 @@
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [设计蓝图 §§2, 4.2, 4.3, 6](../architecture-v2-upgrade-design.md) · [ADR-001 / ADR-002 / ADR-003 / ADR-004](../EXECUTION_DECISION_LOG.md) · [陷阱反思录 P-004 / P-006](../RECURRING_ERROR_REFLECTIONS.md)  
 > **建议执行角色**：`backend-core-engineer`（审计：`independent-qa-critic`；提交：`release-git-operator`）  
 > **前置条件**：Mission I Step M1.1（治理账本与 `.agents/rules/`）已完成。  
-> **当前状态**：`[x] Verified (pending SHA)`（Wave 1 实现与独立 QA 审计完成，Backfill #1 已回填，待原子提交后回填 §6 SHA）
+> **当前状态**：`[x] DONE`（Wave 1 实现、独立 QA 审计、Backfill #1、原子提交 `3df611b` 与 Backfill #2 均已完成）
 
 ---
 
@@ -499,12 +499,15 @@ function handleMcp(args: string[]): Promise<number> {
 
 ## §6 Git Commit 检查点（Git Commit Checkpoint）
 
-`[待原子提交后回填]`
+已完成本地原子提交（`main` ahead of `origin/main` 1，待最终发布阶段推送）并完成 Backfill #2 SHA 回填。
 
-- Commit SHA（`git rev-parse --short HEAD`）：`[待原子提交后回填]`
-- Commit 标题建议：`feat(wave1): rename to pele-diagrams, add PLUGIN_DATA, 5 theme families, github-actions format, hook CLI, and templates`
+- Commit SHA（`git rev-parse --short HEAD`）：`3df611b`
+- Full Commit SHA（`git rev-parse HEAD`）：`3df611b86e6a3a808042c45d764d28e9b035f52c`
+- Commit 信息：`feat(wave1): standardize pele-diagrams manifest, PLUGIN_DATA storage, 5-family themes, and CI/hook gates`
+- 变更统计：`28 files changed, 2898 insertions(+), 299 deletions(-)`
 - 回填同步清单：
-  - [x] 本文件 `§5` 已写入真实结果（`§6` SHA 待原子提交后回填）
-  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P1 行已更新
+  - [x] 本文件 `§5` 已写入真实结果（`§6` 已回填真实 SHA `3df611b`）
+  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P1 行已更新为 `[x] DONE` 并记录 `3df611b`
   - [x] `docs/roadmap/EXECUTION_DECISION_LOG.md` ADR-002 已回填 `.antigravity-plugin/plugin.json` 实测扫描结果并追加 ADR-008
   - [x] `docs/roadmap/RECURRING_ERROR_REFLECTIONS.md` 已追加 P-007 与 P-008
+  - [x] Backfill #2 已完成（真实 `git rev-parse --short HEAD` / `HEAD` SHA 回填）

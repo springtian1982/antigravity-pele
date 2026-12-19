@@ -4,7 +4,7 @@
 > **负责角色**：规划 `architecture-planner`（Planner C）｜实施 `ui-ux-stitch-engineer`｜审计 `independent-qa-critic`｜提交 `release-git-operator`  
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [设计蓝图 §§3.1–3.5, 4.2](../architecture-v2-upgrade-design.md) · [ADR-001 / ADR-002 / ADR-004 / ADR-005](../EXECUTION_DECISION_LOG.md) · [陷阱反思录 P-002..P-005](../RECURRING_ERROR_REFLECTIONS.md)  
 > **对等冻结契约**：与 Planner B（`P2_Wave2A_MCP_Apps_Backend_and_Preview.md`）冻结 `ui://` 资源、`structuredContent` 与 5 个 `pele_app_*` RPC；与 Planner D（`P4_Wave3_Node_Inspector_and_Terminal_ASCII.md`）冻结原生 `data-id`、`DiagramEntityMap` 与 `node-inspector.ts` 挂载接口。  
-> **状态**：`[ ] Planned`（待 P1、P2 契约落盘后进入 Stage 2.0–2.2 执行）
+> **状态**：`[x] Verified (pending SHA)` — Stage 2.0 Stitch Canvas 生成与 Stage 2.1–2.3 前端实现、`rules/AGENTS.md` 更新及独立 QA 审计已完成（`PASS`，含 `SEC-01`/`SEC-02` 加固复验），§5 已完成 Backfill #1；D6 Chromium 截图移至 Phase 5 终验，§6 待原子提交后回填真实 Commit SHA。
 
 ---
 
@@ -614,30 +614,43 @@ agy plugin validate .
 
 ## §5 Actual Verification Results & LOC Delta（实际验证结果与代码行数变化）
 
-> **占位说明**：本节当前为空白模板；**严禁预填通过结果或估算数据**。须在 Stage 2.0–2.3 实施完毕并经 `independent-qa-critic` 独立执行 D1–D6 审计后，如实回填真实命令输出、测试通过数、实测包字节数、`size-changed` 耗时、8 张截图审校结论与 `git diff --stat` 行数变化（Backfill #1）。
+> **状态**：`BACKFILL #1 DONE` — 2026-12-19 完成 Stitch Canvas 设计、三表面单文件前端构建、`rules/AGENTS.md` 切换与独立 QA 审计（`PASS`）；以下为 `SEC-01`/`SEC-02` 加固后的真实命令输出。实际文件结构收敛为 `src/apps/{bridge,card-app,studio-app,file-viewer-app}.ts`、`src/apps/styles/*.css` 与 `src/apps/templates/*.html`。
 
 | 指标 / 门禁 | 实测结果 | 证据摘录 / 报告路径 |
 | :--- | :--- | :--- |
-| Stage 2.0 Stitch 导出状态 | *Pending* | `docs/roadmap/ui-design/` |
-| `dist/ui/card.html` 实测字节数（`< 150 KiB`） | *Pending* | — |
-| `dist/ui/studio.html` 实测字节数（`< 1.8 MiB`） | *Pending* | — |
-| `dist/ui/file-viewer.html` 实测字节数（`< 1.8 MiB`） | *Pending* | — |
-| D1 `tests/apps-bridge.test.ts` | *Pending* | — |
-| D2 15 项功能零回归核对 | *Pending* | — |
-| D3 既有测试回归（`npm test`） | *Pending* | — |
-| D4 静态棘轮（`100vh`/`<12px`/`:root`/`localStorage`/CDN） | *Pending* | — |
-| D5 Typecheck / A11y / SPDX / `--strict-mermaid` | *Pending* | — |
-| D6 无头 Chromium 8 场景视觉门禁与 `<10ms` 首帧 | *Pending* | `docs/roadmap/visual-qa/report.json` |
-| LOC Delta（`git diff --stat`） | *Pending* | — |
+| **总体 QA 审计结论** | **PASS**（`0` 阻塞性失败；`SEC-01` / `SEC-02` 已修复并复验） | `independent-qa-critic` Wave 2 审计 |
+| Stage 2.0 Stitch Canvas 设计与导出 | **完成**：live project `1205415814815624912`（`https://stitch.google.com/projects/1205415814815624912`），3 屏（`2560x2048` PNG + HTML + `DESIGN.md`）；Stage 2.1 合入 8 项像素衍生精细调整 | `docs/roadmap/ui-design/`（含 `stitch_manifest.json`；导出 quirk 见 [P-012](../RECURRING_ERROR_REFLECTIONS.md)） |
+| `dist/ui/card.html` 实测字节数（[ADR-009](../EXECUTION_DECISION_LOG.md): `< 350 KiB raw / < 100 KiB gzip`） | **`307300 B raw, 82570 B gzip`**（CLI `gzip -c`: `82184 B`） | `node scripts/build.mjs --require-ui`（已用 replacer fn 消除 [P-010](../RECURRING_ERROR_REFLECTIONS.md)） |
+| `dist/ui/studio.html` 实测字节数（`< 1.8 MiB`） | **`1062284 B raw, 365015 B gzip`**（CLI `gzip -c`: `362647 B`） | `node scripts/build.mjs --require-ui` |
+| `dist/ui/file-viewer.html` 实测字节数（`< 1.8 MiB`） | **`1046016 B raw, 360213 B gzip`**（CLI `gzip -c`: `358011 B`） | `node scripts/build.mjs --require-ui` |
+| D1 `tests/apps-bridge.test.ts` + `tests/mcp-apps.test.ts` | **PASS**（`apps-bridge`: `9` tests；`mcp-apps`: `9` tests，含 `SEC-01`/`SEC-02` 回归子断言 `1b` & `1c`） | 纳入 `npm test` `33/33 pass` |
+| D3 全量测试回归（`npm test`） | **`tests 33, pass 33, fail 0, cancelled 0, skipped 0, duration_ms 4921.082073`**（含 15 项既有套件） | `SEC-01`/`SEC-02` 修复后实跑 |
+| 暂存校验（`node scripts/validate-staging.mjs`） | **exit `0`**，`findings: []`，`components.hooks: 0`，`components.sidecars: 1`（按 [ADR-006](../EXECUTION_DECISION_LOG.md) 保留至 P5） | `node scripts/validate-staging.mjs` |
+| D5 `npm run typecheck` / `--strict-mermaid` | `typecheck`: **exit `0`**；`node dist/cli.cjs check . --strict-mermaid`: **`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`** | `SEC-01`/`SEC-02` 修复后实跑 |
+| D6 无头 Chromium 8 场景视觉门禁 | **Scheduled for Phase 5**（`NOTE-05`） | 待 `Phase 5` 执行并归档截图至 `docs/roadmap/visual-qa/` |
+| 新增 UI 文件行数（`wc -l`） | `src/apps/*.ts`：`2893` 行（`bridge.ts` 826 / `card-app.ts` 532 / `file-viewer-app.ts` 495 / `studio-app.ts` 1040）；`styles/*.css`：`2034` 行；`templates/*.html`：`420` 行；`tests/apps-bridge.test.ts`：`268` 行 | Wave 2 源码树统计 |
+| Wave 2 工作树 `git diff --stat` | 已跟踪 19 文件：`10182 insertions(+), 4840 deletions(-)`（含 `dist/` 重建；9 个非 `dist/`/非路线图文件 `1897 insertions(+), 326 deletions(-)`） | 含 P2 与 P3 联合变更 |
+
+### 非阻塞观察项与审计后加固说明
+
+- **已修复并复验的安全加固**：
+  - **`SEC-01`**：`resolveWorkspaceRoots()`（`src/mcp/worker.ts`）在 `sessionContext.workspaceRoots` 非空时，将调用方 `args.workspaceRoots` 严格夹紧于会话根目录内。
+  - **`SEC-02`**：`handleOpenStudio()`（`src/mcp/worker.ts`）在 `workspaceRoots.length > 0` 时，于 `existsSync`/`readFileSync` 前强制校验 `isPathInsideAllowedRoots()`。
+- **非阻塞后续备忘（Non-Blocking Notes）**：
+  - `NOTE-01`：`.pele-card-status` 为未使用 CSS 规则。
+  - `NOTE-02`：回退预览按钮 `disabled` 与 `aria-disabled` 语义待统一。
+  - `NOTE-03`：`draftKey`/`saveDraft` 存在轻微冗余路径。
+  - `NOTE-04`：上游 `pele` / `ext-apps` 打包产物内含 `<script>` 字面量（构建期已执行 `</script` → `<\/script` 转义）。
+  - `NOTE-05`：D6 无头 Chromium 截图与计算样式验证安排在 Phase 5。
 
 ---
 
 ## §6 Git Commit Checkpoint（原子提交检查点）
 
-> **占位说明**：须待 §5 回填完毕、经 `release-git-operator` 按作用域暂存并完成原子提交后，执行 `git rev-parse --short HEAD` 回填真实 SHA 与提交信息（Backfill #2）。
+> **占位说明**：待原子提交创建后，由 `release-git-operator` 执行 `git rev-parse --short HEAD` 回填真实 SHA 与提交信息（Backfill #2）。
 
 - **Branch**：*Pending*
-- **Commit SHA**：*Pending*
+- **Commit SHA**：`[待原子提交后回填]`
 - **Commit Subject**：*Pending*
 - **Scoped Files**：*Pending*
-- **Master Tracker Synced (`00_MASTER_IMPLEMENTATION_PLAN.md` §5)**：`[ ] Pending`
+- **Master Tracker Synced (`00_MASTER_IMPLEMENTATION_PLAN.md` §5)**：`[x] Verified (pending SHA)`

@@ -1,0 +1,35 @@
+[Layer 1 — Platform, Viewport & Aesthetic Archetype]
+Design a focused desktop native file editor & live previewer for standalone `.mmd` and `.mermaid` diagram source files (DESKTOP 1280x800px). Aesthetic archetype: "Minimalist Split-Pane Code & Diagram Studio inspired by Obsidian, Zed, and GitHub File Preview" — sidebar-free maximum canvas clarity, crisp 1px structural hairline dividers, calm professional documentation tone, light mode using crisp GitHub Primer & warm neutral surface balance (#ffffff canvas, #f6f8fa header/meta surface, #d1d9e0 hairline border, #1f2328 primary ink, #59636e muted ink, #0969da primary accent, #1a7f37 writable emerald accent, #cf222e error red).
+
+[Layer 2 — Macro Spatial Layout & Grid Proportions]
+Full container flex column (100% height, zero page scrollbar, zero 100vh assumptions):
+- Top header bar: 44px fixed height, 100% width, bottom 1px hairline border, subtle #f6f8fa background. Left cluster (~38%): geometric diagram icon + filename + diagram type badge + host-capability permission badge ("可保存" green pill, paired with subtle muted inline note "只读模式仅导出" hint to illustrate the dual read/write capability state). Right cluster (~62%): single-row accessible toolbar with crisp 1px vertical hairline separators.
+- Main split workspace: 100% width, remaining 756px height, NO sidebar, clean 2-column split grid (45% Editor Pane ~576px / 55% Live Preview Pane ~704px) divided by a crisp 1px vertical hairline:
+  - Editor Pane: 32px meta bar (opaque URI path + LF + line count + dirty indicator), flex-1 monospace code editor with 40px line-number gutter (12px muted), 38px bottom live status strip.
+  - Preview Pane: clean calm stage (#ffffff) with centered crisp sequence diagram SVG (4 vertical participants: Host, Shell, Worker, FileUI with clean activation boxes and labeled arrows, zero semicolons in arrow labels), subtle zoom/scale badge in top-right corner ("100% · <1ms").
+
+[Layer 3 — Component Hierarchy & Zero-Placeholder Domain Copy]
+Header left (all text >= 12px):
+- Geometric node logo icon, semibold filename "auth-handshake.mmd" (14px), neutral pill "sequence" (12px), green-subtle permission pill "可保存" (12px with subtle checkmark dot — representing hostContext["com.google.antigravity/resources"].write = true).
+Header right toolbar (EVERY label and control strictly >= 12px, min button height 26px):
+- Segmented view group: "分栏" (active #0969da solid with white text), "预览", "源码"
+- Vertical separator
+- Theme dropdown: "GitHub (浅色)" (5 theme families: Host, Flexoki, Gov, GitHub, Print-Mono)
+- Vertical separator
+- Zoom group: "-", "100%", "+"
+- Vertical separator
+- Export & Save actions: "复制", "SVG", scale select "2x", "PNG", "下载 .mmd", primary solid button "保存文件"
+- Compact right status text: "已保存" (12px muted)
+Editor meta bar (32px, subtle #f6f8fa):
+- Left: "antigravity-file://auth-handshake.mmd" (12px monospace muted)
+- Right: "LF · 18 行" + amber dot "● 未保存"
+Editor code area (13px monospace, lines 1–14, 40px gutter):
+- Realistic Mermaid `sequenceDiagram` showing Host -> Shell -> Worker -> FileUI handshake with crisp syntax colors (`autonumber`, `participant`, `->>`, `-->>`, zero semicolons in message text!).
+Bottom diagnostic strip (38px, subtle #f6f8fa top 1px border):
+- Left: green status dot + "Ready · Pele 1.13.0 · 语法有效 · 草稿已同步 (300ms)" (12px monospace muted)
+- Right: subtle muted text "无写回权限时自动降级为只读" (12px muted)
+Preview pane top-right subtle pill:
+- "680×420 · 0.6ms" (12px monospace muted)
+
+[Layer 4 — Design System Token Decoupling]
+Use clean semantic surface, text, border, accent, success, and danger tokens adaptive across Host, Flexoki, Gov Clean, GitHub Primer, and Print-Mono monochrome themes without neon colors or hardcoded conflicting gradients. Strictly maintain >= 12px font size across every badge, gutter number, SVG actor label, status line, and button. Avoid any fixed viewport-height hacks and maintain crisp light/dark parity.

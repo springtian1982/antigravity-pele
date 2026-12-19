@@ -40,7 +40,7 @@ flowchart TD
 | 需求来源 | 编号 / 章节 | 需求要点 | 目标阶段 Dossier（真实章节映射） | 关键验证门禁 |
 | :--- | :--- | :--- | :--- | :--- |
 | **提议 1（P0）** | P1-1 / §3.1 | 引入 `@modelcontextprotocol/ext-apps`（目标 `v2.2.0`，`zod` 仅留 `devDependencies`），实现 `initialize` 能力协商与 `PELE_UI_DEV_DIR` 开发态直读 | [P2 §2.1–2.2, §2.7, §3.1](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) | D1, D3, D5 |
-| **提议 1（P0）** | P1-2 / §3.2 | `ui://pele/card.html`（`< 150 KiB`，零 `pele`/零 `zod`，`scrollable: false` 解锁 `maxHeight=10000`，严禁挂 `aux_pane`/`global`） | [P2 §2.2–2.4](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) + [P3 §1.2, §2.3–2.6, §3.2](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) | D1, D5, D6 |
+| **提议 1（P0）** | P1-2 / §3.2 | `ui://pele/card.html`（ADR-009 修订为 `< 350 KiB` raw / `< 100 KiB` gzip，零 `pele`，`scrollable: false` 解锁 `maxHeight=10000`，严禁挂 `aux_pane`/`global`） | [P2 §2.2–2.4](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) + [P3 §1.2, §2.3–2.6, §3.2](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) | D1, D5, D6 |
 | **提议 1（P0）** | P1-3 / §3.2–3.3 | `ui://pele/studio.html`（`< 1.8 MiB`，`aux_pane` + `hideFloatingComposer: true` + `global`，全参数可选支持 `{}` 手动启动，`pele_open_in_studio` 仅作分发别名） | [P2 §2.2–2.4](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) + [P3 §1.2, §2.1–2.5, §3.2](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) | D1, D2, D6 |
 | **提议 1（P0）** | P1-4 / §3.2–3.3 | `ui://pele/file-viewer.html`（`< 1.8 MiB`，`file` 入口接管 `.mmd`/`.mermaid`，`antigravity-file://` 经 `resources/read` text/blob 与 `com.google.antigravity/resources/write` 保存） | [P2 §2.2–2.4](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) + [P3 §1.2, §2.2–2.4, §3.3](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) | D1, D6 |
 | **提议 1（P0）** | P1-5 / §3.3–3.4 | `pele_app_*` 五个内部 RPC、`[App-Internal RPC]` 防 `agy` CLI 暴露、`<= 800 KiB` `blobs/` 分块拉取、`<10ms` `size-changed`、`RpcQueue(4)`、`300ms` 草稿防抖（无 teardown / 无 `localStorage`） | [P2 §2.3–2.5](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) + [P3 §2.4–2.5, §3.3](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) | D1, D4, D6 |
@@ -93,7 +93,7 @@ flowchart TD
 | **D3** | **零妥协既有回归（Zero-Compromise Regression）** | 既有 `tests/core.test.ts`、`tests/cli.test.ts`、`tests/mcp-sidecar.test.ts` 全量通过；**严禁弱化、跳过或删除既有断言**（若因契约演进如退役 Sidecar 须调整断言路径，必须先记 ADR）。 |
 | **D4** | **零残留旧模式棘轮（Zero-Residual Ratchet）** | 静态扫描确认零禁忌残留：零写入宿主 `:root`、零 `100vh`、零 `font-size: <12px`、核心产物零 `@google/genai` 与外网 CDN URL、`src/ai/` 零 Gemini 4 废弃参数（`temperature`/`top_p`/`top_k`/`thinking_budget`）、`v1.0` 发布包零 `sidecar_sdk`。 |
 | **D5** | **全栈构建/插件/文档 CI 门禁（Full-Stack CI）** | `npm run typecheck` 通过；`npm test` 通过；`node dist/cli.cjs check . --strict-mermaid --format github-actions` 0 error / 0 warning；`agy plugin validate --strict --json`（按 ADR-002 收敛口径）通过；`dist/` SPDX/上游版权头与 `cli.cjs` shebang 完整；根 `AGENTS.md` 与 `.agents/rules/*.md` 均 `< 9,000` 字节 UTF-8。 |
-| **D6** | **无头 Chromium 视觉与计算样式门禁（Visual QA）** | 在无头 Chromium 渲染 `card.html`、`studio.html`、`file-viewer.html` 与 5 族主题亮/暗态：实测计算字号 `>= 12px`、对比度可读、无水平/垂直溢出裁切、`<10ms` 首帧 `size-changed` 策略、`card.html < 150 KiB`，并对照 Stitch 设计基准归档截图至 `FINAL_VERIFICATION_REPORT.md`。 |
+| **D6** | **无头 Chromium 视觉与计算样式门禁（Visual QA）** | 在无头 Chromium 渲染 `card.html`、`studio.html`、`file-viewer.html` 与 5 族主题亮/暗态：实测计算字号 `>= 12px`、对比度可读、无水平/垂直溢出裁切、`<10ms` 首帧 `size-changed` 策略、`card.html < 350 KiB raw / < 100 KiB gzip`（ADR-009），并对照 Stitch 设计基准归档截图至 `FINAL_VERIFICATION_REPORT.md`。 |
 
 ---
 
@@ -101,14 +101,14 @@ flowchart TD
 
 | 阶段 | Dossier / 报告路径 | 状态 | 负责 Subagent | 审计结果 | Commit SHA | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **P1 / Wave 1** | `docs/roadmap/plans/P1_Wave1_Foundation_Compliance_Themes_CI.md` | `[x] Verified (pending SHA)` | `backend-core-engineer` | `PASS (with latency caveat logged in ADR-008/P-007)` | — | 合规更名 `pele-diagrams`、`"pele"` 短键、`${PLUGIN_ROOT}`/`${PLUGIN_DATA}`、5 族主题、`--format github-actions`、`hook post-edit`、`templates/`、ADR-002 校验口径（Backfill #1 已完成） |
-| **P2 / Wave 2A** | `docs/roadmap/plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md` | `[ ] Pending` | `backend-core-engineer` | — | — | `@modelcontextprotocol/ext-apps` 接入、`ui://` 路由与能力协商、`pele_app_*` 与 `800 KiB` 分块、`src/preview/server.ts` 抽离 |
-| **P3 / Wave 2B** | `docs/roadmap/plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md` | `[ ] Pending` | `ui-ux-stitch-engineer` | — | — | Stitch 设计对齐、单文件 `card.html`/`studio.html`/`file-viewer.html`、`<10ms` `size-changed`、`maxConcurrency=4`、`300ms` 草稿防抖、`rules/AGENTS.md` 路由更新 |
+| **P1 / Wave 1** | `docs/roadmap/plans/P1_Wave1_Foundation_Compliance_Themes_CI.md` | `[x] DONE` | `backend-core-engineer` | `PASS (with latency caveat logged in ADR-008/P-007)` | `3df611b` | 合规更名 `pele-diagrams`、`"pele"` 短键、`${PLUGIN_ROOT}`/`${PLUGIN_DATA}`、5 族主题、`--format github-actions`、`hook post-edit`、`templates/`、ADR-002 校验口径（Backfill #2 已回填；本地提交 `ahead 1`，待最终发布时推送） |
+| **P2 / Wave 2A** | `docs/roadmap/plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md` | `[x] Verified (pending SHA)` | `backend-core-engineer` | `PASS + SEC-01/02 hardened` | `[待原子提交后回填]` | `@modelcontextprotocol/ext-apps@2.2.0`、`ui://` 路由、`pele_app_*`、`800 KiB` 分块、`src/preview/server.ts` 抽离、`SEC-01`/`SEC-02` 加固复验、`33/33 tests`、`validate-staging` 0 findings |
+| **P3 / Wave 2B** | `docs/roadmap/plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md` | `[x] Verified (pending SHA)` | `ui-ux-stitch-engineer` | `PASS + SEC-01/02 hardened` | `[待原子提交后回填]` | Stitch Canvas（`1205415814815624912`）+ 8 项精细调整、`card.html` `307300 B raw / 82570 B gzip`（ADR-009）、`studio.html`/`file-viewer.html`、`rules/AGENTS.md` 更新、`Stitch + 33/33 tests`（D6 Chromium 截图移至 Phase 5） |
 | **P4 / Wave 3** | `docs/roadmap/plans/P4_Wave3_Node_Inspector_and_Terminal_ASCII.md` | `[ ] Pending` | `backend-core-engineer` + `ui-ux-stitch-engineer`（锁分离） | — | — | `node-map.ts` + `node-inspector.ts`（点击节点即对话）与 `ascii-renderer.ts` 五大族字符画（含空间回退卡片） + `kitty`/`iterm2` 探测回退 |
 | **P5 / Wave 4** | `docs/roadmap/plans/P5_Wave4_AI_Synergy_Marketplace_Release.md` | `[ ] Pending` | `ai-synergy-engineer` + `backend-core-engineer` + `release-git-operator` | — | — | `agents/pele-architect.md`、隔离 `dist/ai-cli.cjs`、双引擎视觉路由、`sidecar_sdk` 正式退役、全仓文档与 Marketplace 发布清单 |
 | **Phase 5 终验** | `docs/roadmap/FINAL_VERIFICATION_REPORT.md` | `[ ] Pending` | `independent-qa-critic` | — | — | 全量 D1–D6 门禁、无头 Chromium 截图与计算样式核验、多宿主/降级矩阵复核及最终放行签字 |
 
-> **Mission I 进展备注**：`M1.1`（治理基建）、`M1.2`（`plans/P1..P5*.md` 编写与契约冻结）、`M1.3a`（索引同步、基线勘误、ADR-006/007 入账）、`M1.3b` 冷眼审计与 `M1.3c` 契约收敛修复均已完成，详见 [EXECUTION_DECISION_LOG.md](EXECUTION_DECISION_LOG.md)。**Wave 1 (`P1`)** 已完成实现、独立 QA 审计与 Backfill #1（待原子提交后回填 SHA）；P2–P5 及 Phase 5 保持 `[ ] Pending`。
+> **执行进展备注**：`M1.1`–`M1.3c` 治理与契约基建已完成。**Wave 1 (`P1`)** 已完成实现、独立 QA 审计、原子提交 `3df611b`（本地 `ahead 1`，待最终发布时推送）与 Backfill #2。**Wave 2 (`P2` + `P3`)** 已完成实现、Stitch Canvas 设计、独立 QA 审计（`PASS`）、`SEC-01`/`SEC-02` 安全加固复验（`33/33 tests`）与 Backfill #1（待原子提交后回填 SHA；D6 Chromium 截图安排在 Phase 5）。P4–P5 及 Phase 5 保持 `[ ] Pending`。
 
 ---
 

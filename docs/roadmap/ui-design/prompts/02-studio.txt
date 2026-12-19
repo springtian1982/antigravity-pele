@@ -1,0 +1,42 @@
+[Layer 1 — Platform, Viewport & Aesthetic Archetype]
+Design a desktop developer diagram IDE workbench (DESKTOP 1440x900px, usable both inside a right-hand IDE auxiliary pane and as a full-screen global workbench). Aesthetic archetype: "Precision Calm Developer Workbench inspired by Linear, Raycast, and Zed Editor" — clean 1px structural hairline dividers, balanced high-signal visual density, zero decorative fluff, warm ink Flexoki Light aesthetic (#fffcf0 canvas, #f2f0e5 sidebar/toolbar surface, #e6e4d9 hover/active surface, #cecdc3 hairline border, #100f0f primary ink, #6f6e69 secondary ink, #205ea6 primary blue accent, #ad8301 warning amber, #af3029 critical red).
+
+[Layer 2 — Macro Spatial Layout & Grid Proportions]
+Full-height flex column (100% container height, zero page scrollbar, zero 100vh assumptions):
+- Top global bar: 44px fixed height, 100% width, bottom 1px hairline border. Brand cluster left (menu toggle + square geometric icon + "Pele Studio" + type pill), single-row accessible toolbar right with 1px vertical hairline separators and right-aligned status chip.
+- Main horizontal row filling remaining 856px height:
+  - Left collapsible sidebar: 248px fixed width (17.2%), independently scrollable vertical stack with subtle #f2f0e5 surface and right 1px border, holding 3 crisp sections (Scratchpad + 8 templates selector, Conversation Diagrams, Workspace Docs + Draft Recovery).
+  - Center/Right split workspace (1192px, 82.8%), clean 2-column split grid separated by a 1px hairline divider:
+    - Left Editor Pane: 44% width (~524px) — 32px pane header bar (file path + dirty dot), compact visible 409 HASH_CONFLICT recovery diff banner card (~104px tall, amber/red subtle tint, crisp 1px border) sitting directly below the pane header to clearly preview optimistic-lock conflict recovery, flex-1 monospace code editor with 40px line-number gutter (12px muted) and highlighted error row line 12 (subtle soft red tint), and 48px bottom syntax diagnostic strip.
+    - Right Preview Pane: 56% width (~668px) — clean scalable diagram stage showing a crisp swimlane architecture diagram ("User / Agent / MCP Worker / Disk") rendered in warm Flexoki palette with "<1ms live" subtle badge in top-right corner, plus a compact 38px floating inspector pill anchored cleanly at bottom-center.
+
+[Layer 3 — Component Hierarchy & Zero-Placeholder Domain Copy]
+Top bar (EVERY text strictly >= 12px, button min height 26px):
+- Left: Hamburger icon button "☰", crisp blue geometric node-graph icon, semibold title "Pele Studio" (14px), pill badge "swimlane-beta" (12px).
+- Right toolbar: View group ("分栏" active #205ea6 solid, "预览", "源码") | Theme dropdown ("默认暖墨 · Flexoki") | Zoom ("-", "100%", "+") | Actions ("复制", primary solid button "保存回原文件", "SVG", scale dropdown "2x" with options 1x/2x/3x, "PNG", refresh button "刷新").
+- Right status hint: "草稿已自动保存" (12px muted).
+Left sidebar sections (all labels >= 12px):
+- Section "Scratchpad 草稿": active card "自由草稿页 (Scratchpad)" / sub "实时调试 33 种图表语法", label "快速模板 (8)", dropdown "swimlane-beta (示例)".
+- Section "当前对话图表" + count pill "3":
+  1. "MCP Apps 全景架构" ("flowchart · 刚更新")
+  2. "大载荷分块时序" ("sequence · 842 KiB")
+  3. "发布里程碑" ("gantt · 2m")
+- Section "工作区文档与草稿" + count pill "4":
+  1. "README.md #1" ("architecture-beta")
+  2. "docs/design.md #2" ("swimlane-beta · 未保存草稿" — highlighted active item)
+  3. "auth-flow.mmd" ("sequence · 磁盘变更")
+Editor pane header (32px):
+- Truncated path "docs/design.md #2" + amber dirty dot "● 未保存" + monospace tag "LF"
+409 HASH_CONFLICT Diff & Recovery Banner (soft crimson-tinted card with 1px #af3029 border tint, clean rounded 6px):
+- Top line: badge "409 HASH_CONFLICT" (12px semibold #af3029) + "磁盘文件已被外部修改"
+- Compact monospace hash comparison row (12px): "本地 8f2a9c10 (14 行)  vs  磁盘 3d71e4b9 (16 行 · 首处差异第 6 行)"
+- Action button row: primary button "载入磁盘最新版本", secondary button "复制我的修改", ghost button "取消"
+Editor code area (13px monospace, lines 1–14, 40px gutter):
+- Realistic Mermaid `swimlane-beta LR` source with line 12 softly highlighted with red-tinted background and left 3px #af3029 indicator bar.
+Bottom syntax diagnostic strip (48px, soft danger background):
+- "Line 12:7 [PARSE_ERR] Expected 'end' or node id — 点击跳转至第 12 行"
+Preview pane floating inspector bar (38px, bottom-center, subtle elevated card):
+- "已选节点：Worker (L8)" + buttons "附加到对话", "提问/重构", "跳转源码" (12px)
+
+[Layer 4 — Design System Token Decoupling]
+Maintain clean semantic separation across surface, alternate hover surface, hairline border, primary accent, warning amber, and critical error roles. Enforce strict >= 12px minimum font size everywhere (including SVG labels, gutter numbers, hash badges, pills, and captions), WCAG AA contrast >= 4.5:1 for text and >= 3:1 for controls, zero 100vh assumptions, and bottom clearance so floating host composers never cover the inspector bar.

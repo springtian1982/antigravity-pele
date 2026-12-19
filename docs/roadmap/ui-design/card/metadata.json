@@ -1,0 +1,19 @@
+{
+  "deviceType": "DESKTOP",
+  "height": "2048",
+  "htmlCode": {
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/1205415814815624912/files/8379f75fe36d4c2ea8071d127a9a40b2:download",
+    "mimeType": "text/html",
+    "name": "projects/1205415814815624912/files/8379f75fe36d4c2ea8071d127a9a40b2"
+  },
+  "name": "projects/1205415814815624912/screens/055ffa362e9f4a09b722bd21cbcec21e",
+  "screenType": "DESIGN",
+  "screenshot": {
+    "downloadUrl": "https://stitch.googleapis.com/v1/projects/1205415814815624912/files/af1ef7cdcffa42b5975c448fe228888e:download",
+    "mimeType": "png",
+    "name": "projects/1205415814815624912/files/af1ef7cdcffa42b5975c448fe228888e"
+  },
+  "title": "MCP Apps 请求与分块时序图表卡片",
+  "width": "2560",
+  "id": "055ffa362e9f4a09b722bd21cbcec21e"
+}

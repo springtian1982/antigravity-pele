@@ -1,0 +1,245 @@
+/*
+ * Pele Diagrams MCP Apps — Inline Card Surface (ui://pele/card.html)
+ * SPDX-License-Identifier: MIT
+ *
+ * Implements DESIGN.md §7.1 refinements:
+ * - Wrapping 40px sticky header so title + type pill are NEVER crushed at 820px.
+ * - Dedicated status chip row/slot outside the toolbar.
+ * - Container-relative sizing, minimum 12px font size, inspector slot clearance.
+ */
+
+.pele-card-body {
+  padding: 4px;
+  background: transparent;
+}
+
+.pele-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  background: var(--pele-bg);
+  color: var(--pele-fg);
+  border: 1px solid var(--pele-border);
+  border-radius: 10px;
+}
+
+.pele-card:fullscreen {
+  block-size: 100%;
+  border: none;
+  border-radius: 0;
+}
+
+.pele-card:fullscreen .pele-workspace {
+  flex: 1;
+  min-block-size: 0;
+  border-radius: 0;
+}
+
+/* Header: flex-wrap protects title cluster at 820px and narrower */
+.pele-card-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 8px;
+  min-block-size: 40px;
+  padding: 5px 10px;
+  background: var(--pele-surface);
+  border-bottom: 1px solid var(--pele-border);
+  border-radius: 9px 9px 0 0;
+}
+
+.pele-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-inline-size: 0;
+}
+
+.pele-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--pele-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.pele-card-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.pele-card-status {
+  min-inline-size: 0;
+  max-inline-size: 180px;
+  padding-inline: 4px;
+}
+
+.pele-card-status:empty {
+  display: none;
+}
+
+.pele-workspace {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 120px;
+  border-radius: 0 0 9px 9px;
+  overflow: hidden;
+  background: var(--pele-bg);
+}
+
+.pele-card[data-view-mode="split"] .pele-workspace {
+  grid-template-columns: minmax(0, 45%) minmax(0, 55%);
+}
+
+.pele-card[data-view-mode="diagram"] .pele-code-pane {
+  display: none;
+}
+
+.pele-card[data-view-mode="code"] .pele-stage {
+  display: none;
+}
+
+.pele-stage {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 120px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background: var(--pele-bg);
+}
+
+.pele-card.has-inspector .pele-stage {
+  padding-block-end: 64px;
+}
+
+.pele-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.pele-pan-layer {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.pele-pan-layer svg.pele {
+  display: block;
+  max-inline-size: none !important;
+  block-size: auto;
+}
+
+.pele-code-pane {
+  margin: 0;
+  padding: 12px 14px;
+  min-inline-size: 0;
+  overflow: auto;
+  background: var(--pele-surface);
+  border-inline-start: 1px solid var(--pele-border);
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--pele-fg);
+  white-space: pre;
+}
+
+.pele-card[data-view-mode="code"] .pele-code-pane {
+  border-inline-start: none;
+}
+
+.pele-card[data-view-mode="split"] .pele-code-pane {
+  order: -1;
+  border-inline-start: none;
+  border-inline-end: 1px solid var(--pele-border);
+}
+
+/* Loading & oversized hydration skeleton */
+.pele-skeleton {
+  position: absolute;
+  inset: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 1px dashed var(--pele-border);
+  border-radius: 8px;
+  background: var(--pele-surface);
+  color: var(--pele-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pele-skeleton[hidden] {
+  display: none;
+}
+
+.pele-skeleton-bar {
+  inline-size: min(280px, 72%);
+  block-size: 12px;
+  border-radius: 6px;
+  background: var(--pele-surface-alt);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pele-skeleton-bar {
+    animation: pele-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes pele-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Card inspector bar uses 8px rounded bar matching DESIGN.md §3.2 */
+.pele-card .pele-inspector-slot {
+  border-radius: 8px;
+}
+
+.pele-card-error {
+  margin: 12px;
+  padding: 10px 12px;
+  border-radius: var(--pele-radius);
+  border: 1px solid color-mix(in srgb, var(--pele-critical) 40%, var(--pele-border));
+  background: var(--pele-error-soft);
+  color: var(--pele-critical);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+@media (max-width: 680px) {
+  .pele-card[data-view-mode="split"] .pele-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(160px, 1fr) minmax(180px, 1fr);
+  }
+  .pele-card[data-view-mode="split"] .pele-code-pane {
+    order: 1;
+    border-inline-end: none;
+    border-block-start: 1px solid var(--pele-border);
+  }
+}

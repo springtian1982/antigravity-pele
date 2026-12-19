@@ -1,0 +1,937 @@
+/*
+ * Pele Diagrams MCP Apps — Shared Scoped Design Tokens & Base Primitives
+ * SPDX-License-Identifier: MIT
+ *
+ * INVARIANTS:
+ * - Zero `--pele-*` variables on host root selector. All tokens are scoped to `.pele-root`
+ *   (#pele-card, .pele-studio, .pele-viewer).
+ * - Zero full-viewport vh height units anywhere.
+ * - Strict minimum `font-size: 12px` everywhere (including badges, gutters, SVG text).
+ * - Zero external CDN URLs, webfonts, or icon libraries.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(
+    --font-sans,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Noto Sans CJK SC",
+    sans-serif
+  );
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  background: transparent;
+}
+
+/* =========================================================================
+ * Scoped 5-Family / 11-Mode Palette Matrix (exact parity with palette.ts)
+ * ========================================================================= */
+
+.pele-root {
+  color-scheme: light dark;
+  --pele-font: var(
+    --font-sans,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "PingFang SC",
+    "Noto Sans CJK SC",
+    sans-serif
+  );
+  --pele-font-ui: var(--pele-font);
+  --pele-font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --pele-space-2xs: 2px;
+  --pele-space-xs: 4px;
+  --pele-space-sm: 8px;
+  --pele-space-md: 12px;
+  --pele-space-lg: 16px;
+  --pele-space-xl: 24px;
+
+  --pele-dirty: #ad8301;
+  --pele-dirty-soft: #fff8e1;
+  --pele-ok: #1a7f37;
+  --pele-ok-soft: #dafbe1;
+  --pele-error-soft: #ffebe9;
+
+  /* Default fallback palette: Flexoki Light */
+  --pele-bg: #fffcf0;
+  --pele-fg: #100f0f;
+  --pele-muted: #6f6e69;
+  --pele-line: #100f0f;
+  --pele-surface: #f2f0e5;
+  --pele-surface-alt: #e6e4d9;
+  --pele-border: #cecdc3;
+  --pele-accent: #205ea6;
+  --pele-critical: #af3029;
+  --pele-error: #af3029;
+  --pele-fg-on-dark: #fffcf0;
+  --pele-fg-on-light: #100f0f;
+  --pele-radius: 6px;
+  --pele-series-1: #205ea6;
+  --pele-series-2: #24837b;
+  --pele-series-3: #66800b;
+  --pele-series-4: #ad8301;
+  --pele-series-5: #bc5215;
+  --pele-series-6: #af3029;
+  --pele-series-7: #5e409d;
+  --pele-series-8: #a02f6f;
+
+  --pele-shadow-float: 0 4px 12px color-mix(in srgb, var(--pele-fg) 10%, transparent);
+
+  color: var(--pele-fg);
+  background: var(--pele-bg);
+  font-family: var(--pele-font-ui);
+  accent-color: var(--pele-accent);
+  scrollbar-color: var(--pele-border) var(--pele-surface);
+}
+
+@supports not (scrollbar-color: auto) {
+  .pele-scroller {
+    scrollbar-width: auto;
+  }
+  .pele-scroller::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .pele-scroller::-webkit-scrollbar-thumb {
+    background: var(--pele-border);
+    border-radius: 4px;
+  }
+  .pele-scroller::-webkit-scrollbar-track {
+    background: var(--pele-surface);
+  }
+}
+
+.pele-root[data-resolved-theme="dark"] {
+  --pele-dirty: #d0a215;
+  --pele-dirty-soft: #3a3010;
+  --pele-ok: #3fb950;
+  --pele-ok-soft: #122d1a;
+  --pele-error-soft: #3a1615;
+}
+
+/* Flexoki Auto Dark */
+@media (prefers-color-scheme: dark) {
+  .pele-root:not([data-theme-mode]):not([data-resolved-theme="light"]),
+  .pele-root[data-theme-mode="flexoki"]:not([data-resolved-theme="light"]) {
+    --pele-bg: #100f0f;
+    --pele-fg: #cecdc3;
+    --pele-muted: #878580;
+    --pele-line: #cecdc3;
+    --pele-surface: #1c1b1a;
+    --pele-surface-alt: #282726;
+    --pele-border: #403e3c;
+    --pele-accent: #4385be;
+    --pele-critical: #d14d41;
+    --pele-error: #d14d41;
+    --pele-fg-on-dark: #fffcf0;
+    --pele-fg-on-light: #100f0f;
+    --pele-radius: 6px;
+    --pele-series-1: #4385be;
+    --pele-series-2: #3aa99f;
+    --pele-series-3: #879a39;
+    --pele-series-4: #d0a215;
+    --pele-series-5: #da702c;
+    --pele-series-6: #d14d41;
+    --pele-series-7: #8b7ec8;
+    --pele-series-8: #ce5d97;
+    --pele-dirty: #d0a215;
+    --pele-dirty-soft: #3a3010;
+    --pele-ok: #3fb950;
+    --pele-ok-soft: #122d1a;
+    --pele-error-soft: #3a1615;
+  }
+}
+
+.pele-root[data-theme-mode="flexoki"][data-resolved-theme="dark"],
+.pele-root[data-theme-mode="flexoki-dark"] {
+  color-scheme: dark;
+  --pele-bg: #100f0f;
+  --pele-fg: #cecdc3;
+  --pele-muted: #878580;
+  --pele-line: #cecdc3;
+  --pele-surface: #1c1b1a;
+  --pele-surface-alt: #282726;
+  --pele-border: #403e3c;
+  --pele-accent: #4385be;
+  --pele-critical: #d14d41;
+  --pele-error: #d14d41;
+  --pele-fg-on-dark: #fffcf0;
+  --pele-fg-on-light: #100f0f;
+  --pele-radius: 6px;
+  --pele-series-1: #4385be;
+  --pele-series-2: #3aa99f;
+  --pele-series-3: #879a39;
+  --pele-series-4: #d0a215;
+  --pele-series-5: #da702c;
+  --pele-series-6: #d14d41;
+  --pele-series-7: #8b7ec8;
+  --pele-series-8: #ce5d97;
+  --pele-dirty: #d0a215;
+  --pele-dirty-soft: #3a3010;
+  --pele-ok: #3fb950;
+  --pele-ok-soft: #122d1a;
+  --pele-error-soft: #3a1615;
+}
+
+.pele-root[data-theme-mode="flexoki"][data-resolved-theme="light"],
+.pele-root[data-theme-mode="flexoki-light"] {
+  color-scheme: light;
+  --pele-bg: #fffcf0;
+  --pele-fg: #100f0f;
+  --pele-muted: #6f6e69;
+  --pele-line: #100f0f;
+  --pele-surface: #f2f0e5;
+  --pele-surface-alt: #e6e4d9;
+  --pele-border: #cecdc3;
+  --pele-accent: #205ea6;
+  --pele-critical: #af3029;
+  --pele-error: #af3029;
+  --pele-fg-on-dark: #fffcf0;
+  --pele-fg-on-light: #100f0f;
+  --pele-radius: 6px;
+  --pele-series-1: #205ea6;
+  --pele-series-2: #24837b;
+  --pele-series-3: #66800b;
+  --pele-series-4: #ad8301;
+  --pele-series-5: #bc5215;
+  --pele-series-6: #af3029;
+  --pele-series-7: #5e409d;
+  --pele-series-8: #a02f6f;
+  --pele-dirty: #ad8301;
+  --pele-dirty-soft: #fff8e1;
+  --pele-ok: #1a7f37;
+  --pele-ok-soft: #dafbe1;
+  --pele-error-soft: #ffebe9;
+}
+
+/* Government Clean (Gov) */
+.pele-root[data-theme-mode="gov"],
+.pele-root[data-theme-mode="gov-light"],
+.pele-root[data-theme-mode="gov"][data-resolved-theme="light"] {
+  color-scheme: light;
+  --pele-bg: #ffffff;
+  --pele-fg: #0f2744;
+  --pele-muted: #415a77;
+  --pele-line: #1e4e8c;
+  --pele-surface: #f0f6ff;
+  --pele-surface-alt: #e0ecff;
+  --pele-border: #6488b8;
+  --pele-accent: #0f5ec7;
+  --pele-critical: #c92a2a;
+  --pele-error: #c92a2a;
+  --pele-fg-on-dark: #ffffff;
+  --pele-fg-on-light: #0f2744;
+  --pele-radius: 4px;
+  --pele-series-1: #0f5ec7;
+  --pele-series-2: #0d9488;
+  --pele-series-3: #15803d;
+  --pele-series-4: #0284c7;
+  --pele-series-5: #b45309;
+  --pele-series-6: #c92a2a;
+  --pele-series-7: #4338ca;
+  --pele-series-8: #0f766e;
+  --pele-dirty: #b45309;
+  --pele-dirty-soft: #fef3c7;
+  --pele-ok: #15803d;
+  --pele-ok-soft: #dcfce7;
+  --pele-error-soft: #fee2e2;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pele-root[data-theme-mode="gov"]:not([data-resolved-theme="light"]) {
+    color-scheme: dark;
+    --pele-bg: #0b1526;
+    --pele-fg: #e6f0ff;
+    --pele-muted: #94afd3;
+    --pele-line: #7cb3ff;
+    --pele-surface: #13233d;
+    --pele-surface-alt: #1c3257;
+    --pele-border: #4772ad;
+    --pele-accent: #2f7de1;
+    --pele-critical: #f87171;
+    --pele-error: #f87171;
+    --pele-fg-on-dark: #ffffff;
+    --pele-fg-on-light: #0f2744;
+    --pele-radius: 4px;
+    --pele-series-1: #529bff;
+    --pele-series-2: #2dd4bf;
+    --pele-series-3: #4ade80;
+    --pele-series-4: #38bdf8;
+    --pele-series-5: #fbbf24;
+    --pele-series-6: #f87171;
+    --pele-series-7: #818cf8;
+    --pele-series-8: #34d399;
+    --pele-dirty: #fbbf24;
+    --pele-dirty-soft: #3a2e0d;
+    --pele-ok: #4ade80;
+    --pele-ok-soft: #103221;
+    --pele-error-soft: #3d1818;
+  }
+}
+
+.pele-root[data-theme-mode="gov"][data-resolved-theme="dark"],
+.pele-root[data-theme-mode="gov-dark"] {
+  color-scheme: dark;
+  --pele-bg: #0b1526;
+  --pele-fg: #e6f0ff;
+  --pele-muted: #94afd3;
+  --pele-line: #7cb3ff;
+  --pele-surface: #13233d;
+  --pele-surface-alt: #1c3257;
+  --pele-border: #4772ad;
+  --pele-accent: #2f7de1;
+  --pele-critical: #f87171;
+  --pele-error: #f87171;
+  --pele-fg-on-dark: #ffffff;
+  --pele-fg-on-light: #0f2744;
+  --pele-radius: 4px;
+  --pele-series-1: #529bff;
+  --pele-series-2: #2dd4bf;
+  --pele-series-3: #4ade80;
+  --pele-series-4: #38bdf8;
+  --pele-series-5: #fbbf24;
+  --pele-series-6: #f87171;
+  --pele-series-7: #818cf8;
+  --pele-series-8: #34d399;
+  --pele-dirty: #fbbf24;
+  --pele-dirty-soft: #3a2e0d;
+  --pele-ok: #4ade80;
+  --pele-ok-soft: #103221;
+  --pele-error-soft: #3d1818;
+}
+
+/* GitHub Primer */
+.pele-root[data-theme-mode="github"],
+.pele-root[data-theme-mode="github-light"],
+.pele-root[data-theme-mode="github"][data-resolved-theme="light"] {
+  color-scheme: light;
+  --pele-bg: #ffffff;
+  --pele-fg: #1f2328;
+  --pele-muted: #59636e;
+  --pele-line: #59636e;
+  --pele-surface: #f6f8fa;
+  --pele-surface-alt: #eaeef2;
+  --pele-border: #d1d9e0;
+  --pele-accent: #0969da;
+  --pele-critical: #cf222e;
+  --pele-error: #cf222e;
+  --pele-fg-on-dark: #ffffff;
+  --pele-fg-on-light: #1f2328;
+  --pele-radius: 6px;
+  --pele-series-1: #0969da;
+  --pele-series-2: #1a7f37;
+  --pele-series-3: #9a6700;
+  --pele-series-4: #bc4c00;
+  --pele-series-5: #cf222e;
+  --pele-series-6: #8250df;
+  --pele-series-7: #bf3989;
+  --pele-series-8: #0a7f78;
+  --pele-dirty: #9a6700;
+  --pele-dirty-soft: #fff8c5;
+  --pele-ok: #1a7f37;
+  --pele-ok-soft: #dafbe1;
+  --pele-error-soft: #ffebe9;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pele-root[data-theme-mode="github"]:not([data-resolved-theme="light"]) {
+    color-scheme: dark;
+    --pele-bg: #0d1117;
+    --pele-fg: #f0f6fc;
+    --pele-muted: #9198a1;
+    --pele-line: #9198a1;
+    --pele-surface: #151b23;
+    --pele-surface-alt: #212830;
+    --pele-border: #3d444d;
+    --pele-accent: #4493f8;
+    --pele-critical: #f85149;
+    --pele-error: #f85149;
+    --pele-fg-on-dark: #f0f6fc;
+    --pele-fg-on-light: #0d1117;
+    --pele-radius: 6px;
+    --pele-series-1: #4493f8;
+    --pele-series-2: #3fb950;
+    --pele-series-3: #d29922;
+    --pele-series-4: #f0883e;
+    --pele-series-5: #f85149;
+    --pele-series-6: #ab7df8;
+    --pele-series-7: #db61a2;
+    --pele-series-8: #39c5cf;
+    --pele-dirty: #d29922;
+    --pele-dirty-soft: #3a2d10;
+    --pele-ok: #3fb950;
+    --pele-ok-soft: #122d1a;
+    --pele-error-soft: #3a1718;
+  }
+}
+
+.pele-root[data-theme-mode="github"][data-resolved-theme="dark"],
+.pele-root[data-theme-mode="github-dark"] {
+  color-scheme: dark;
+  --pele-bg: #0d1117;
+  --pele-fg: #f0f6fc;
+  --pele-muted: #9198a1;
+  --pele-line: #9198a1;
+  --pele-surface: #151b23;
+  --pele-surface-alt: #212830;
+  --pele-border: #3d444d;
+  --pele-accent: #4493f8;
+  --pele-critical: #f85149;
+  --pele-error: #f85149;
+  --pele-fg-on-dark: #f0f6fc;
+  --pele-fg-on-light: #0d1117;
+  --pele-radius: 6px;
+  --pele-series-1: #4493f8;
+  --pele-series-2: #3fb950;
+  --pele-series-3: #d29922;
+  --pele-series-4: #f0883e;
+  --pele-series-5: #f85149;
+  --pele-series-6: #ab7df8;
+  --pele-series-7: #db61a2;
+  --pele-series-8: #39c5cf;
+  --pele-dirty: #d29922;
+  --pele-dirty-soft: #3a2d10;
+  --pele-ok: #3fb950;
+  --pele-ok-soft: #122d1a;
+  --pele-error-soft: #3a1718;
+}
+
+/* Print Mono (grayscale + non-color stroke dash differentiation) */
+.pele-root[data-theme-mode="print-mono"] {
+  color-scheme: light;
+  --pele-bg: #ffffff;
+  --pele-fg: #000000;
+  --pele-muted: #404040;
+  --pele-line: #000000;
+  --pele-surface: #f5f5f5;
+  --pele-surface-alt: #e5e5e5;
+  --pele-border: #262626;
+  --pele-accent: #000000;
+  --pele-critical: #000000;
+  --pele-error: #000000;
+  --pele-fg-on-dark: #ffffff;
+  --pele-fg-on-light: #000000;
+  --pele-radius: 2px;
+  --pele-series-1: #111111;
+  --pele-series-2: #333333;
+  --pele-series-3: #525252;
+  --pele-series-4: #6b6b6b;
+  --pele-series-5: #808080;
+  --pele-series-6: #949494;
+  --pele-series-7: #adadad;
+  --pele-series-8: #c4c4c4;
+  --pele-dirty: #262626;
+  --pele-dirty-soft: #f0f0f0;
+  --pele-ok: #000000;
+  --pele-ok-soft: #efefef;
+  --pele-error-soft: #e5e5e5;
+}
+
+.pele-root[data-theme-mode="print-mono"] .pele-series:nth-of-type(2) path,
+.pele-root[data-theme-mode="print-mono"] .pele-line:nth-of-type(2) path {
+  stroke-dasharray: 6 3;
+}
+.pele-root[data-theme-mode="print-mono"] .pele-series:nth-of-type(3) path,
+.pele-root[data-theme-mode="print-mono"] .pele-line:nth-of-type(3) path {
+  stroke-dasharray: 2 3;
+}
+.pele-root[data-theme-mode="print-mono"] .pele-series:nth-of-type(4) path,
+.pele-root[data-theme-mode="print-mono"] .pele-line:nth-of-type(4) path {
+  stroke-dasharray: 8 3 2 3;
+}
+.pele-root[data-theme-mode="print-mono"] .pele-edge:nth-of-type(2n) path:not(.pele-marker) {
+  stroke-dasharray: 6 3;
+}
+
+/* Host Mode — SEP-1865 host styles.variables bridge with Flexoki fallbacks */
+.pele-root[data-theme-mode="host"] {
+  color-scheme: light dark;
+  --pele-bg: var(--color-background-primary, var(--card, #fffcf0));
+  --pele-fg: var(--color-text-primary, var(--foreground, #100f0f));
+  --pele-muted: var(--color-text-secondary, var(--muted-foreground, #6f6e69));
+  --pele-line: var(--color-text-primary, var(--foreground, #100f0f));
+  --pele-surface: var(--color-background-secondary, var(--secondary, #f2f0e5));
+  --pele-surface-alt: var(--color-background-tertiary, var(--background, #e6e4d9));
+  --pele-border: var(--color-border-primary, var(--border, #cecdc3));
+  --pele-accent: var(--color-ring-primary, var(--primary, #205ea6));
+  --pele-critical: var(--color-text-danger, var(--destructive, #af3029));
+  --pele-error: var(--color-text-danger, var(--destructive, #af3029));
+  --pele-fg-on-dark: #fffcf0;
+  --pele-fg-on-light: #100f0f;
+  --pele-radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pele-root[data-theme-mode="host"]:not([data-resolved-theme="light"]) {
+    --pele-series-1: #4385be;
+    --pele-series-2: #3aa99f;
+    --pele-series-3: #879a39;
+    --pele-series-4: #d0a215;
+    --pele-series-5: #da702c;
+    --pele-series-6: #d14d41;
+    --pele-series-7: #8b7ec8;
+    --pele-series-8: #ce5d97;
+    --pele-dirty: #d0a215;
+    --pele-dirty-soft: color-mix(in srgb, #d0a215 18%, transparent);
+    --pele-ok: #3fb950;
+    --pele-ok-soft: color-mix(in srgb, #3fb950 18%, transparent);
+    --pele-error-soft: color-mix(in srgb, #d14d41 18%, transparent);
+  }
+}
+
+.pele-root[data-theme-mode="host"][data-resolved-theme="dark"] {
+  --pele-series-1: #4385be;
+  --pele-series-2: #3aa99f;
+  --pele-series-3: #879a39;
+  --pele-series-4: #d0a215;
+  --pele-series-5: #da702c;
+  --pele-series-6: #d14d41;
+  --pele-series-7: #8b7ec8;
+  --pele-series-8: #ce5d97;
+  --pele-dirty: #d0a215;
+  --pele-dirty-soft: color-mix(in srgb, #d0a215 18%, transparent);
+  --pele-ok: #3fb950;
+  --pele-ok-soft: color-mix(in srgb, #3fb950 18%, transparent);
+  --pele-error-soft: color-mix(in srgb, #d14d41 18%, transparent);
+}
+
+/* =========================================================================
+ * Accessible Toolbar, Groups, Buttons, Selects & Status Region
+ * ========================================================================= */
+
+.pele-logo {
+  inline-size: 20px;
+  block-size: 20px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.pele-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  border-radius: 9999px;
+  background: var(--pele-surface-alt);
+  color: var(--pele-accent);
+  border: 1px solid var(--pele-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pele-badge-ok {
+  background: var(--pele-ok-soft);
+  color: var(--pele-ok);
+  border-color: color-mix(in srgb, var(--pele-ok) 35%, var(--pele-border));
+}
+
+.pele-badge-muted {
+  background: var(--pele-surface-alt);
+  color: var(--pele-muted);
+  border-color: var(--pele-border);
+}
+
+.pele-badge-dirty {
+  background: var(--pele-dirty-soft);
+  color: var(--pele-dirty);
+  border-color: color-mix(in srgb, var(--pele-dirty) 40%, var(--pele-border));
+}
+
+.pele-badge-err {
+  background: var(--pele-error-soft);
+  color: var(--pele-critical);
+  border-color: color-mix(in srgb, var(--pele-critical) 40%, var(--pele-border));
+}
+
+.pele-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.pele-toolbar [role="group"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.pele-toolbar [role="separator"] {
+  inline-size: 0;
+  block-size: 16px;
+  border-inline-start: 1px solid var(--pele-border);
+  margin-inline: 2px;
+  flex-shrink: 0;
+}
+
+.pele-toolbar [role="separator"].is-wrapped {
+  opacity: 0;
+}
+
+.pele-seg-group {
+  background: var(--pele-bg);
+  border: 1px solid var(--pele-border);
+  border-radius: var(--pele-radius);
+  padding: 2px;
+}
+
+.pele-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-inline-size: 26px;
+  min-block-size: 26px;
+  padding: 2px 8px;
+  font-family: var(--pele-font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--pele-fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: max(2px, calc(var(--pele-radius) - 1px));
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pele-btn-outline {
+  border-color: var(--pele-border);
+  background: var(--pele-bg);
+}
+
+.pele-btn-primary {
+  background: var(--pele-accent);
+  color: var(--pele-fg-on-dark);
+  border-color: var(--pele-accent);
+}
+
+.pele-btn-danger {
+  background: var(--pele-critical);
+  color: var(--pele-fg-on-dark);
+  border-color: var(--pele-critical);
+}
+
+.pele-btn[aria-pressed="true"] {
+  background: var(--pele-accent);
+  color: var(--pele-fg-on-dark);
+  border-color: var(--pele-accent);
+}
+
+.pele-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pele-btn[data-copied] {
+  color: var(--pele-ok);
+  border-color: var(--pele-ok);
+}
+
+.pele-btn[data-failed] {
+  color: var(--pele-critical);
+  border-color: var(--pele-critical);
+}
+
+@media (hover: hover) {
+  .pele-btn:not([aria-disabled="true"]):not([aria-pressed="true"]):not(.pele-btn-primary):not(.pele-btn-danger):hover {
+    background: var(--pele-surface-alt);
+    border-color: var(--pele-border);
+  }
+  .pele-btn-primary:not([aria-disabled="true"]):hover,
+  .pele-btn-danger:not([aria-disabled="true"]):hover {
+    filter: brightness(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pele-btn,
+  .pele-select,
+  .pele-status,
+  .pele-nav-item {
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+  }
+}
+
+.pele-btn:focus-visible,
+.pele-select:focus-visible,
+.pele-nav-item:focus-visible,
+.pele-diag-jump:focus-visible,
+.pele-editor:focus-visible,
+.pele-resizer:focus-visible {
+  outline: 2px solid var(--pele-accent);
+  outline-offset: 2px;
+}
+
+.pele-select {
+  min-inline-size: 26px;
+  min-block-size: 26px;
+  padding: 2px 6px;
+  font-family: var(--pele-font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--pele-fg);
+  background: var(--pele-bg);
+  border: 1px solid var(--pele-border);
+  border-radius: var(--pele-radius);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .pele-select:hover {
+    background: var(--pele-surface-alt);
+  }
+}
+
+.pele-status {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pele-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pele-status.is-error {
+  color: var(--pele-critical);
+}
+
+.pele-status.is-ok {
+  color: var(--pele-ok);
+}
+
+/* Touch target comfort */
+@media (pointer: coarse) {
+  .pele-btn,
+  .pele-select {
+    min-inline-size: 32px;
+    min-block-size: 32px;
+  }
+}
+
+/* =========================================================================
+ * SVG Floor Size & P4 Node Inspector Slot Hooks
+ * ========================================================================= */
+
+.pele-root svg.pele text,
+.pele-root svg.pele tspan {
+  font-size: max(12px, 1em);
+}
+
+.pele-root svg.pele g[data-pele-hover="true"] > rect,
+.pele-root svg.pele g[data-pele-hover="true"] > polygon,
+.pele-root svg.pele g[data-pele-hover="true"] > circle,
+.pele-root svg.pele g[data-pele-hover="true"] > ellipse,
+.pele-root svg.pele g[data-pele-hover="true"] > path:first-of-type {
+  stroke: var(--pele-accent);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 2;
+}
+
+.pele-root svg.pele g[data-pele-selected="true"] > rect,
+.pele-root svg.pele g[data-pele-selected="true"] > polygon,
+.pele-root svg.pele g[data-pele-selected="true"] > circle,
+.pele-root svg.pele g[data-pele-selected="true"] > ellipse,
+.pele-root svg.pele g[data-pele-selected="true"] > path:first-of-type {
+  stroke: var(--pele-accent);
+  stroke-width: 2.25;
+  stroke-dasharray: none;
+}
+
+.pele-inspector-slot {
+  position: absolute;
+  inset-block-end: 14px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: calc(100% - 24px);
+  min-block-size: 38px;
+  padding: 4px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--pele-fg);
+  background: color-mix(in srgb, var(--pele-surface) 92%, transparent);
+  border: 1px solid var(--pele-border);
+  border-radius: 9999px;
+  box-shadow: var(--pele-shadow-float);
+  backdrop-filter: blur(8px);
+}
+
+.pele-inspector-slot[hidden] {
+  display: none;
+}
+
+/* =========================================================================
+ * Native <dialog> Modals (HASH_CONFLICT & Dirty Discard Confirmation)
+ * ========================================================================= */
+
+dialog.pele-dialog {
+  max-inline-size: min(560px, calc(100% - 32px));
+  inline-size: 100%;
+  padding: 0;
+  color: var(--pele-fg);
+  background: var(--pele-bg);
+  border: 1px solid var(--pele-border);
+  border-radius: 10px;
+  box-shadow: var(--pele-shadow-float);
+}
+
+dialog.pele-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.pele-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--pele-fg) 35%, transparent);
+}
+
+.pele-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.pele-dialog-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--pele-fg);
+}
+
+.pele-dialog-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--pele-muted);
+}
+
+.pele-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pele-diff-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--pele-surface);
+  border: 1px solid var(--pele-border);
+  border-radius: var(--pele-radius);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.pele-diff-label {
+  font-weight: 600;
+  color: var(--pele-fg);
+}
+
+.pele-diff-mono {
+  font-family: var(--pele-font-mono);
+  font-size: 12px;
+  color: var(--pele-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pele-dialog-note {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-family: var(--pele-font-mono);
+  background: var(--pele-error-soft);
+  color: var(--pele-critical);
+  border: 1px solid color-mix(in srgb, var(--pele-critical) 35%, var(--pele-border));
+  border-radius: var(--pele-radius);
+}
+
+.pele-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+/* =========================================================================
+ * Recovery Banner & Forced Colors Mode
+ * ========================================================================= */
+
+.pele-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  background: var(--pele-dirty-soft);
+  color: var(--pele-fg);
+  border-bottom: 1px solid color-mix(in srgb, var(--pele-dirty) 45%, var(--pele-border));
+}
+
+.pele-banner[hidden] {
+  display: none;
+}
+
+.pele-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (forced-colors: active) {
+  .pele-btn[aria-pressed="true"],
+  .pele-btn-primary {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+  .pele-btn,
+  .pele-select,
+  .pele-badge,
+  .pele-toolbar [role="separator"],
+  dialog.pele-dialog,
+  .pele-inspector-slot {
+    border-color: ButtonText;
+  }
+}

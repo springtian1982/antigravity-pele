@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19T07:55:39Z",
+  "tool": "stitch_ops.py (NODE_USE_ENV_PROXY=1, GEMINI_3_8_FLASH)",
+  "project": {
+    "id": "1205415814815624912",
+    "title": "Pele Diagrams MCP Apps v1.0",
+    "url": "https://stitch.google.com/projects/1205415814815624912",
+    "urlVerifiedFlag": false,
+    "deviceType": "DESKTOP"
+  },
+  "screens": [
+    {
+      "key": "card",
+      "uiUri": "ui://pele/card.html",
+      "id": "055ffa362e9f4a09b722bd21cbcec21e",
+      "title": "MCP Apps 请求与分块时序图表卡片",
+      "designSystem": "Paperline",
+      "canvasUrl": "https://stitch.google.com/projects/1205415814815624912?node-id=055ffa362e9f4a09b722bd21cbcec21e",
+      "promptFile": "docs/roadmap/ui-design/prompts/01-card.txt",
+      "htmlPath": "docs/roadmap/ui-design/card/index.html",
+      "htmlBytes": 19968,
+      "screenshotPath": "docs/roadmap/ui-design/card/screenshot.png",
+      "screenshotBytes": 164231,
+      "screenshotDimensions": "2560x2048",
+      "metadataPath": "docs/roadmap/ui-design/card/metadata.json",
+      "visuallyInspected": true
+    },
+    {
+      "key": "studio",
+      "uiUri": "ui://pele/studio.html",
+      "id": "dff56d7b3a8c4d78808bc8b83c1905cc",
+      "title": "Pele Studio 开发者图表 IDE 工作台",
+      "designSystem": "Paperline",
+      "canvasUrl": "https://stitch.google.com/projects/1205415814815624912?node-id=dff56d7b3a8c4d78808bc8b83c1905cc",
+      "promptFile": "docs/roadmap/ui-design/prompts/02-studio.txt",
+      "htmlPath": "docs/roadmap/ui-design/studio/index.html",
+      "htmlBytes": 30868,
+      "screenshotPath": "docs/roadmap/ui-design/studio/screenshot.png",
+      "screenshotBytes": 443195,
+      "screenshotDimensions": "2560x2048",
+      "metadataPath": "docs/roadmap/ui-design/studio/metadata.json",
+      "visuallyInspected": true
+    },
+    {
+      "key": "file-viewer",
+      "uiUri": "ui://pele/file-viewer.html",
+      "id": "dc64d2ba19374c26bdce42c47e5ece4e",
+      "title": "auth-handshake.mmd — Minimalist Split-Pane Code & Diagram Studio",
+      "designSystem": "Draftline",
+      "canvasUrl": "https://stitch.google.com/projects/1205415814815624912?node-id=dc64d2ba19374c26bdce42c47e5ece4e",
+      "promptFile": "docs/roadmap/ui-design/prompts/03-file-viewer.txt",
+      "htmlPath": "docs/roadmap/ui-design/file-viewer/index.html",
+      "htmlBytes": 23547,
+      "screenshotPath": "docs/roadmap/ui-design/file-viewer/screenshot.png",
+      "screenshotBytes": 354558,
+      "screenshotDimensions": "2560x2048",
+      "metadataPath": "docs/roadmap/ui-design/file-viewer/metadata.json",
+      "visuallyInspected": true
+    }
+  ],
+  "notes": [
+    "All 3 Stitch downloadUrl payloads arrived wrapped in JSON ({ dataString, imageMetadata? }) and were unwrapped in place to real binary PNGs (2560x2048) and HTML.",
+    "Exported HTML files contain Google Fonts / Tailwind / Material Symbols CDN links and are strictly visual reference artifacts ONLY — NEVER copy them into src/apps/ or dist/ui/*.html."
+  ]
+}

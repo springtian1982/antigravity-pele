@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>auth-handshake.mmd — FileUI Studio</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffecea",
+            "primary-container": "#0969da",
+            "surface-container-low": "#edf4ff",
+            "tertiary-fixed": "#ffdad7",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#7cdb87",
+            "primary-fixed-dim": "#adc6ff",
+            "on-surface": "#131d26",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#97f8a1",
+            "outline-variant": "#c2c6d6",
+            "on-secondary-container": "#00732c",
+            "tertiary-fixed-dim": "#ffb3ae",
+            "surface-variant": "#d9e3f0",
+            "on-secondary-fixed-variant": "#00531e",
+            "inverse-surface": "#28313b",
+            "surface-container-highest": "#d9e3f0",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "outline": "#727785",
+            "surface-dim": "#d1dbe8",
+            "primary-fixed": "#d8e2ff",
+            "on-secondary-fixed": "#002108",
+            "on-error": "#ffffff",
+            "surface-bright": "#f7f9ff",
+            "secondary": "#006e2a",
+            "on-tertiary-fixed-variant": "#930016",
+            "surface-container": "#e5effc",
+            "inverse-primary": "#adc6ff",
+            "on-tertiary-fixed": "#410005",
+            "surface-tint": "#005bc0",
+            "on-primary-fixed": "#001a41",
+            "secondary-container": "#94f59e",
+            "on-primary-container": "#ecefff",
+            "surface-container-high": "#dfe9f6",
+            "tertiary-container": "#d22530",
+            "on-background": "#131d26",
+            "on-primary-fixed-variant": "#004493",
+            "background": "#f7f9ff",
+            "on-surface-variant": "#424753",
+            "primary": "#0051ae",
+            "surface": "#f7f9ff",
+            "inverse-on-surface": "#e8f2ff",
+            "tertiary": "#ad001c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-md": ["Inter"],
+            "code-sm": ["JetBrains Mono"],
+            "headline-lg": ["Inter"],
+            "code-md": ["JetBrains Mono"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "headline-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "code-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "code-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="h-full w-full flex flex-col bg-surface-container-lowest text-on-surface antialiased overflow-hidden">
+<!-- Top Header Bar (44px fixed height) -->
+<header class="h-11 w-full shrink-0 bg-surface-container-low border-b border-outline-variant px-space-md flex items-center justify-between gap-space-sm">
+<!-- Left Cluster (~38%) -->
+<div class="flex items-center gap-2 min-w-0">
+<!-- Geometric Node Logo Icon -->
+<div class="w-6 h-6 rounded-lg bg-primary-container/10 border border-primary-container/20 flex items-center justify-center shrink-0">
+<svg fill="none" height="14" viewbox="0 0 16 16" width="14" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#0969da" height="4" rx="1" width="4" x="2" y="2"></rect>
+<rect fill="#0969da" height="4" rx="1" width="4" x="10" y="2"></rect>
+<rect fill="#0051ae" height="4" rx="1" width="4" x="6" y="10"></rect>
+<path d="M4 6V8H12V6M8 8V10" stroke="#0969da" stroke-linecap="round" stroke-width="1.3"></path>
+</svg>
+</div>
+<span class="font-label-lg text-label-lg font-semibold text-on-surface truncate">auth-handshake.mmd</span>
+<span class="font-label-md text-label-md text-on-surface-variant bg-surface-container-lowest border border-outline-variant rounded-lg px-2 py-0.5 shrink-0">sequence</span>
+<span class="inline-flex items-center gap-1 font-label-md text-label-md text-secondary bg-secondary-container/40 border border-secondary/30 rounded-lg px-2 py-0.5 shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+        可保存
+      </span>
+<span class="font-label-md text-label-md text-on-surface-variant hidden xl:inline truncate">只读模式仅导出</span>
+</div>
+<!-- Right Cluster (~62%) -->
+<div class="flex items-center gap-2 shrink-0">
+<!-- Segmented View Group -->
+<div class="inline-flex items-center bg-surface-container-lowest border border-outline-variant rounded-lg p-0.5">
+<button class="view-btn min-h-[26px] px-2.5 rounded font-label-md text-label-md bg-primary-container text-on-primary transition-all duration-150" data-view="split" type="button">分栏</button>
+<button class="view-btn min-h-[26px] px-2.5 rounded font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-150" data-view="preview" type="button">预览</button>
+<button class="view-btn min-h-[26px] px-2.5 rounded font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all duration-150" data-view="source" type="button">源码</button>
+</div>
+<div class="h-4 w-px bg-outline-variant"></div>
+<!-- Theme Dropdown -->
+<button class="min-h-[26px] px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface inline-flex items-center gap-1.5 hover:bg-surface-container transition-all duration-150" type="button">
+<span>GitHub (浅色)</span>
+<span class="material-symbols-outlined text-[15px] text-on-surface-variant">expand_more</span>
+</button>
+<div class="h-4 w-px bg-outline-variant"></div>
+<!-- Zoom Group -->
+<div class="inline-flex items-center bg-surface-container-lowest border border-outline-variant rounded-lg">
+<button class="min-h-[26px] px-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-l-lg transition-all duration-150" id="zoom-out" type="button">-</button>
+<span class="min-h-[26px] px-2 flex items-center font-code-sm text-code-sm text-on-surface border-x border-outline-variant" id="zoom-value">100%</span>
+<button class="min-h-[26px] px-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-r-lg transition-all duration-150" id="zoom-in" type="button">+</button>
+</div>
+<div class="h-4 w-px bg-outline-variant"></div>
+<!-- Export & Save Actions -->
+<div class="flex items-center gap-1.5">
+<button class="min-h-[26px] px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-all duration-150" type="button">复制</button>
+<button class="min-h-[26px] px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-all duration-150" type="button">SVG</button>
+<button class="min-h-[26px] px-2 bg-surface-container-lowest border border-outline-variant rounded-lg font-code-sm text-code-sm text-on-surface inline-flex items-center gap-0.5 hover:bg-surface-container transition-all duration-150" type="button">
+<span>2x</span>
+<span class="material-symbols-outlined text-[14px] text-on-surface-variant">expand_more</span>
+</button>
+<button class="min-h-[26px] px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-all duration-150" type="button">PNG</button>
+<button class="min-h-[26px] px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface hover:bg-surface-container transition-all duration-150" type="button">下载 .mmd</button>
+<button class="min-h-[26px] px-3 bg-primary-container text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary active:scale-95 transition-all duration-150" id="save-btn" type="button">保存文件</button>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant pl-1" id="save-status">已保存</span>
+</div>
+</header>
+<!-- Main Split Workspace -->
+<main class="flex-1 min-h-0 w-full flex overflow-hidden">
+<!-- Left Editor Pane (45%) -->
+<section class="w-[45%] h-full flex flex-col min-h-0 border-r border-outline-variant bg-surface-container-lowest" id="editor-pane">
+<!-- 32px Meta Bar -->
+<div class="h-8 shrink-0 bg-surface-container-low border-b border-outline-variant px-space-md flex items-center justify-between">
+<span class="font-code-sm text-code-sm text-on-surface-variant truncate">antigravity-file://auth-handshake.mmd</span>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-code-sm text-code-sm text-on-surface-variant">LF · 18 行</span>
+<span class="inline-flex items-center gap-1 font-code-sm text-code-sm text-tertiary">
+<span class="text-[10px]">●</span> 未保存
+          </span>
+</div>
+</div>
+<!-- Monospace Code Editor -->
+<div class="flex-1 min-h-0 flex overflow-auto bg-surface-container-lowest">
+<!-- 40px Line-Number Gutter -->
+<div class="w-10 shrink-0 py-space-md pr-3 text-right select-none font-code-sm text-code-sm text-on-surface-variant border-r border-outline-variant/50 leading-[20px]">
+<div>1</div>
+<div>2</div>
+<div>3</div>
+<div>4</div>
+<div>5</div>
+<div>6</div>
+<div>7</div>
+<div>8</div>
+<div>9</div>
+<div>10</div>
+<div>11</div>
+<div>12</div>
+<div>13</div>
+<div>14</div>
+</div>
+<!-- Syntax-Highlighted Mermaid Source -->
+<div class="flex-1 py-space-md px-space-md font-code-md text-code-md leading-[20px] whitespace-pre overflow-x-auto text-on-surface"><span class="text-primary font-semibold">sequenceDiagram</span>
+<span class="text-primary">autonumber</span>
+<span class="text-primary">participant</span> <span class="text-on-surface font-medium">Host</span> <span class="text-on-surface-variant">as</span> Host Context
+  <span class="text-primary">participant</span> <span class="text-on-surface font-medium">Shell</span> <span class="text-on-surface-variant">as</span> Shell Runtime
+  <span class="text-primary">participant</span> <span class="text-on-surface font-medium">Worker</span> <span class="text-on-surface-variant">as</span> MCP Worker
+  <span class="text-primary">participant</span> <span class="text-on-surface font-medium">FileUI</span> <span class="text-on-surface-variant">as</span> FileUI Studio
+  Host<span class="text-primary-container font-semibold">-&gt;&gt;</span>Shell: <span class="text-secondary">openResource(auth-handshake.mmd)</span>
+  Shell<span class="text-primary-container font-semibold">-&gt;&gt;</span>Worker: <span class="text-secondary">parseMermaidAST(source)</span>
+  Worker<span class="text-primary font-semibold">--&gt;&gt;</span>Shell: <span class="text-on-surface-variant">astReady(sequence, 4 actors)</span>
+  Shell<span class="text-primary-container font-semibold">-&gt;&gt;</span>FileUI: <span class="text-secondary">renderPreview(svg, 680x420)</span>
+  FileUI<span class="text-primary font-semibold">--&gt;&gt;</span>Shell: <span class="text-on-surface-variant">frameCommitted(0.6ms)</span>
+  FileUI<span class="text-primary-container font-semibold">-&gt;&gt;</span>Host: <span class="text-secondary">requestWriteCapability()</span>
+  Host<span class="text-primary font-semibold">--&gt;&gt;</span>FileUI: <span class="text-on-surface-variant">grantWrite(true)</span>
+<span class="text-tertiary">Note over Host,FileUI:</span> Live sync active</div>
+</div>
+<!-- 38px Bottom Diagnostic Strip -->
+<div class="h-[38px] shrink-0 bg-surface-container-low border-t border-outline-variant px-space-md flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary shrink-0"></span>
+<span class="font-code-sm text-code-sm text-on-surface-variant truncate">Ready · Pele 1.13.0 · 语法有效 · 草稿已同步 (300ms)</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant shrink-0 hidden lg:inline">无写回权限时自动降级为只读</span>
+</div>
+</section>
+<!-- Right Live Preview Pane (55%) -->
+<section class="w-[55%] h-full relative flex flex-col min-h-0 bg-surface-container-lowest overflow-auto" id="preview-pane">
+<!-- Top-Right Subtle Pill -->
+<div class="absolute top-space-md right-space-md z-10 font-code-sm text-code-sm text-on-surface-variant bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1">
+        680×420 · 0.6ms
+      </div>
+<!-- Centered Sequence Diagram Stage -->
+<div class="flex-1 flex items-center justify-center p-space-lg">
+<div class="transition-transform duration-150 origin-center" id="diagram-container">
+<svg class="max-w-full h-auto" fill="none" height="440" viewbox="0 0 680 440" width="680" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arrow-solid" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1 L 10 5 L 0 9 z" fill="#131d26"></path>
+</marker>
+<marker id="arrow-open" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10">
+<path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#131d26" stroke-width="1.5"></path>
+</marker>
+</defs>
+<!-- Top Actor Boxes -->
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="30" y="16"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="90" y="39">Host Context</text>
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="195" y="16"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="255" y="39">Shell Runtime</text>
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="360" y="16"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="420" y="39">MCP Worker</text>
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="525" y="16"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="585" y="39">FileUI Studio</text>
+<!-- Lifelines -->
+<line stroke="#c2c6d6" stroke-dasharray="4 4" stroke-width="1" x1="90" x2="90" y1="52" y2="386"></line>
+<line stroke="#c2c6d6" stroke-dasharray="4 4" stroke-width="1" x1="255" x2="255" y1="52" y2="386"></line>
+<line stroke="#c2c6d6" stroke-dasharray="4 4" stroke-width="1" x1="420" x2="420" y1="52" y2="386"></line>
+<line stroke="#c2c6d6" stroke-dasharray="4 4" stroke-width="1" x1="585" x2="585" y1="52" y2="386"></line>
+<!-- Activation Boxes -->
+<rect fill="#e5effc" height="190" rx="2" stroke="#0969da" stroke-width="1" width="10" x="250" y="88"></rect>
+<rect fill="#e5effc" height="44" rx="2" stroke="#0969da" stroke-width="1" width="10" x="415" y="130"></rect>
+<rect fill="#e5effc" height="106" rx="2" stroke="#0969da" stroke-width="1" width="10" x="580" y="216"></rect>
+<!-- 1. Host -> Shell -->
+<text fill="#131d26" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="172" y="82">1. openResource(auth-handshake.mmd)</text>
+<line marker-end="url(#arrow-solid)" stroke="#131d26" stroke-width="1.3" x1="90" x2="250" y1="90" y2="90"></line>
+<!-- 2. Shell -> Worker -->
+<text fill="#131d26" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="337" y="124">2. parseMermaidAST(source)</text>
+<line marker-end="url(#arrow-solid)" stroke="#131d26" stroke-width="1.3" x1="260" x2="415" y1="132" y2="132"></line>
+<!-- 3. Worker --> Shell --&gt;
+            <text fill="#424753" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="337" y="166">3. astReady(sequence, 4 actors)</text>
+<line marker-end="url(#arrow-open)" stroke="#131d26" stroke-dasharray="4 3" stroke-width="1.3" x1="415" x2="260" y1="174" y2="174"></line>
+<!-- 4. Shell -> FileUI -->
+<text fill="#131d26" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="420" y="208">4. renderPreview(svg, 680x420)</text>
+<line marker-end="url(#arrow-solid)" stroke="#131d26" stroke-width="1.3" x1="260" x2="580" y1="216" y2="216"></line>
+<!-- 5. FileUI --> Shell --&gt;
+            <text fill="#424753" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="420" y="250">5. frameCommitted(0.6ms)</text>
+<line marker-end="url(#arrow-open)" stroke="#131d26" stroke-dasharray="4 3" stroke-width="1.3" x1="580" x2="260" y1="258" y2="258"></line>
+<!-- 6. FileUI -> Host -->
+<text fill="#131d26" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="337" y="292">6. requestWriteCapability()</text>
+<line marker-end="url(#arrow-solid)" stroke="#131d26" stroke-width="1.3" x1="580" x2="90" y1="300" y2="300"></line>
+<!-- 7. Host --> FileUI --&gt;
+            <text fill="#006e2a" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle" x="337" y="330">7. grantWrite(true)</text>
+<line marker-end="url(#arrow-open)" stroke="#006e2a" stroke-dasharray="4 3" stroke-width="1.3" x1="90" x2="580" y1="338" y2="338"></line>
+<!-- Note over Host,FileUI -->
+<rect fill="#fff8c5" height="24" rx="4" stroke="#d4a72c" stroke-width="1" width="275" x="200" y="352"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle" x="337" y="368">Live sync active</text>
+<!-- Bottom Actor Boxes -->
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="30" y="386"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="90" y="409">Host Context</text>
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="195" y="386"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="255" y="409">Shell Runtime</text>
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="360" y="386"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="420" y="409">MCP Worker</text>
+<rect fill="#edf4ff" height="36" rx="4" stroke="#c2c6d6" stroke-width="1" width="120" x="525" y="386"></rect>
+<text fill="#131d26" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="585" y="409">FileUI Studio</text>
+</svg>
+</div>
+</div>
+</section>
+</main>
+<script>
+    (function () {
+      const viewButtons = document.querySelectorAll('.view-btn');
+      const editorPane = document.getElementById('editor-pane');
+      const previewPane = document.getElementById('preview-pane');
+
+      viewButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          viewButtons.forEach((b) => {
+            b.classList.remove('bg-primary-container', 'text-on-primary');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.classList.add('bg-primary-container', 'text-on-primary');
+          btn.classList.remove('text-on-surface-variant');
+
+          const mode = btn.getAttribute('data-view');
+          if (mode === 'split') {
+            editorPane.classList.remove('hidden', 'w-full');
+            editorPane.classList.add('w-[45%]', 'border-r');
+            previewPane.classList.remove('hidden', 'w-full');
+            previewPane.classList.add('w-[55%]');
+          } else if (mode === 'preview') {
+            editorPane.classList.add('hidden');
+            previewPane.classList.remove('hidden', 'w-[55%]');
+            previewPane.classList.add('w-full');
+          } else if (mode === 'source') {
+            previewPane.classList.add('hidden');
+            editorPane.classList.remove('hidden', 'w-[45%]', 'border-r');
+            editorPane.classList.add('w-full');
+          }
+        });
+      });
+
+      let zoom = 100;
+      const zoomValue = document.getElementById('zoom-value');
+      const diagramContainer = document.getElementById('diagram-container');
+
+      document.getElementById('zoom-in').addEventListener('click', () => {
+        if (zoom < 150) {
+          zoom += 10;
+          zoomValue.textContent = zoom + '%';
+          diagramContainer.style.transform = `scale(${zoom / 100})`;
+        }
+      });
+
+      document.getElementById('zoom-out').addEventListener('click', () => {
+        if (zoom > 60) {
+          zoom -= 10;
+          zoomValue.textContent = zoom + '%';
+          diagramContainer.style.transform = `scale(${zoom / 100})`;
+        }
+      });
+
+      const saveBtn = document.getElementById('save-btn');
+      const saveStatus = document.getElementById('save-status');
+      saveBtn.addEventListener('click', () => {
+        saveStatus.textContent = '已保存';
+        saveStatus.classList.add('text-secondary');
+        setTimeout(() => {
+          saveStatus.classList.remove('text-secondary');
+        }, 1200);
+      });
+    })();
+  </script>
+</body></html>

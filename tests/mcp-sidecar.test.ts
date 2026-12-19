@@ -6,12 +6,12 @@ import path from 'node:path';
 import readline from 'node:readline';
 import test from 'node:test';
 import { extractMermaidBlocks } from '../src/core/markdown.js';
-import { startStandalonePreviewServer } from '../src/sidecar/server.js';
+import { startStandalonePreviewServer } from '../src/preview/server.js';
 
 const repoRoot = path.resolve(__dirname, '..');
 const mcpPath = path.join(repoRoot, 'dist', 'mcp.cjs');
 
-test('MCP stdio server handles initialize, tools/list, and all 4 Pele tools', async () => {
+test('MCP stdio server handles initialize, tools/list, and SEP-1865 Pele tools', async () => {
   const tmpAppData = fs.mkdtempSync(path.join(os.tmpdir(), 'pele-mcp-appdata-'));
   const convId = '11111111-2222-3333-4444-555555555555';
   const brainDir = path.join(tmpAppData, 'brain', convId);
@@ -41,16 +41,25 @@ test('MCP stdio server handles initialize, tools/list, and all 4 Pele tools', as
     });
 
   try {
-    const initRes = await rpc(1, 'initialize', { protocolVersion: '2024-11-05' });
-    assert.ok((initRes.result as { serverInfo: { name: string } }).serverInfo.name === 'antigravity-pele');
+    const initRes = await rpc(1, 'initialize', {
+      protocolVersion: '2024-11-05',
+      capabilities: { extensions: { 'io.modelcontextprotocol/ui': {} } },
+    });
+    assert.ok((initRes.result as { serverInfo: { name: string } }).serverInfo.name === 'pele-diagrams');
 
     const listRes = await rpc(2, 'tools/list');
     const toolNames = ((listRes.result as { tools: Array<{ name: string }> }).tools).map((t) => t.name);
     assert.deepEqual(toolNames, [
       'pele_render_card',
+      'pele_open_studio',
+      'pele_file_viewer',
       'pele_render_artifact_svg',
       'pele_check_markdown',
-      'pele_open_in_studio',
+      'pele_app_get_state',
+      'pele_app_get_item',
+      'pele_app_save_block',
+      'pele_app_save_draft',
+      'pele_app_set_pref',
     ]);
 
     const cardRes = await rpc(3, 'tools/call', {
@@ -61,21 +70,34 @@ test('MCP stdio server handles initialize, tools/list, and all 4 Pele tools', as
       },
       _meta: { 'antigravity.google/conversation_id': convId },
     });
-    const cardPayload = JSON.parse(
-      ((cardRes.result as { content: Array<{ text: string }> }).content[0]).text
-    ) as {
-      ok: boolean;
-      outputPath: string;
-      embedTag: string;
-      diagramType: string;
-      isTallDiagram: boolean;
-      fullHeightLink: string;
+    const cardResult = cardRes.result as {
+      content: Array<{ text: string }>;
+      structuredContent: {
+        ok: boolean;
+        oversized: boolean;
+        diagramType: string;
+        maxHeight: number;
+        svg: string;
+      };
     };
-    assert.equal(cardPayload.ok, true);
-    assert.equal(cardPayload.diagramType, 'swimlane');
-    assert.ok(cardPayload.embedTag.startsWith('<agent-embed src="file:///'));
-    assert.ok(cardPayload.fullHeightLink.includes('file:///'));
-    assert.ok(fs.existsSync(cardPayload.outputPath));
+    const cardText = cardResult.content[0].text;
+    assert.equal(cardResult.structuredContent.ok, true);
+    assert.equal(cardResult.structuredContent.oversized, false);
+    assert.equal(cardResult.structuredContent.diagramType, 'swimlane');
+    assert.equal(cardResult.structuredContent.maxHeight, 10000);
+    assert.ok(cardResult.structuredContent.svg.includes('<svg'));
+    assert.ok(cardText.includes('ui://pele/card.html'));
+    assert.ok(!cardText.includes('<agent-embed src='));
+    assert.ok(!cardText.includes('sidecar://'));
+    assert.ok(
+      !fs.readdirSync(brainDir).some((f) => f.startsWith('pele-') && f.endsWith('.html'))
+    );
+
+    const cardResourceRes = await rpc(31, 'resources/read', { uri: 'ui://pele/card.html' });
+    const cardResource = (
+      cardResourceRes.result as { contents: Array<{ mimeType: string; text: string }> }
+    ).contents[0];
+    assert.equal(cardResource.mimeType, 'text/html;profile=mcp-app');
 
     const tallCardRes = await rpc(4, 'tools/call', {
       name: 'pele_render_card',
@@ -96,20 +118,22 @@ test('MCP stdio server handles initialize, tools/list, and all 4 Pele tools', as
       },
       _meta: { 'antigravity.google/conversation_id': convId },
     });
-    const tallPayload = JSON.parse(
-      ((tallCardRes.result as { content: Array<{ text: string }> }).content[0]).text
-    ) as {
-      ok: boolean;
-      outputPath: string;
-      isTallDiagram: boolean;
-      fullHeightLink: string;
-    };
+    const tallPayload = (
+      tallCardRes.result as {
+        structuredContent: {
+          ok: boolean;
+          height: number;
+          heightMode: string;
+          maxHeight: number;
+        };
+      }
+    ).structuredContent;
     assert.equal(tallPayload.ok, true);
-    assert.equal(tallPayload.isTallDiagram, true);
-    assert.ok(tallPayload.fullHeightLink.startsWith('[全高卡片视图](file:///'));
-    const tallHtml = fs.readFileSync(tallPayload.outputPath, 'utf8');
-    assert.ok(tallHtml.includes('id="pele-height-toggle"'));
-    assert.ok(tallHtml.includes('id="pele-fullscreen-toggle"'));
+    assert.ok(tallPayload.height > 420);
+    assert.equal(tallPayload.heightMode, 'auto');
+    assert.equal(tallPayload.maxHeight, 10000);
+    assert.ok(cardResource.text.includes('id="pele-height-toggle"'));
+    assert.ok(cardResource.text.includes('id="pele-fullscreen-toggle"'));
 
     // Trigger worker mtime update to verify hot-reload path works without restarting process
     const workerPath = path.join(repoRoot, 'dist', 'mcp-worker.cjs');
@@ -140,13 +164,13 @@ test('MCP stdio server handles initialize, tools/list, and all 4 Pele tools', as
       },
       _meta: { 'antigravity.google/conversation_id': convId },
     });
-    const govCardPayload = JSON.parse(
-      ((govCardRes.result as { content: Array<{ text: string }> }).content[0]).text
-    ) as { ok: boolean; outputPath: string };
+    const govCardPayload = (
+      govCardRes.result as { structuredContent: { ok: boolean; theme: string } }
+    ).structuredContent;
     assert.equal(govCardPayload.ok, true);
-    const govCardHtml = fs.readFileSync(govCardPayload.outputPath, 'utf8');
-    assert.ok(govCardHtml.includes('data-theme-mode="gov-light"'));
-    assert.ok(govCardHtml.includes('id="pele-theme-select"'));
+    assert.equal(govCardPayload.theme, 'gov-light');
+    assert.ok(cardResource.text.includes('id="pele-theme-select"'));
+    assert.ok(cardResource.text.includes('value="gov-light"'));
   } finally {
     rl.close();
     child.kill();

@@ -1,25 +1,28 @@
-# Antigravity Pele — Mermaid Rendering Rules
+# Pele Diagrams — Mermaid & Diagram Rendering Rules
 
-While the `antigravity-pele` plugin is enabled, route every Mermaid diagram through Pele according to the target surface:
+While the `pele-diagrams` plugin is enabled, route every diagram through Pele according to the target surface:
 
-## 1. Chat Responses (Full Unified Takeover)
+## 1. Chat Responses (MCP App Inline Card)
 
 - NEVER emit raw ` ```mermaid ` fenced code blocks directly in chat replies.
-- Always call `pele_render_card` (via MCP `antigravity-pele`) to render the diagram into a Flexoki persistent-header HTML artifact and embed it inline using the returned `<agent-embed src="file:///..."></agent-embed>` tag.
-- Because Antigravity caps inline chat `<agent-embed>` viewports at ~500px, whenever `pele_render_card` returns `"isTallDiagram": true`, also output a concise one-line shortcut immediately below `<agent-embed>` combining the returned `fullHeightLink` and `studioPill` (e.g., `> 竖版长图完整视口：[全高卡片视图](file:///...) · [Pele Studio](sidecar://antigravity-pele/pele_studio/)`) so the user can open the unclipped full-window height in the side pane with one click.
-- All 33 Pele diagram types are supported in chat cards: 23 standard Mermaid 12.1 types (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `xychart-beta`, `gantt`, `mindmap`, `timeline`, `pie`, `gitGraph`, `journey`, `quadrantChart`, `requirementDiagram`, `c4`, `sankey-beta`, `block-beta`, `packet-beta`, `kanban`, `architecture-beta`, `radar-beta`, `treemap-beta`, `info`) plus 10 Pele extensions (`swimlane-beta`, `agentflow-beta`, `railroad-ebnf-beta`, `venn-beta`, `cynefin-beta`, `ishikawa`, `wardley-beta`, `treeView-beta`, `usecase-beta`, `eventmodeling`).
+- NEVER emit legacy `<agent-embed>` HTML tags or write temporary chat card `.html` files into `brain/`.
+- Always call `pele_render_card` (server `pele`) to render the diagram as an interactive inline MCP App card (`ui://pele/card.html`, unclipped up to `10,000px` height, default `theme: "host"` adapting to host light/dark mode).
+- All 33 Pele diagram types are supported: 23 standard Mermaid 12.1 types (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `xychart-beta`, `gantt`, `mindmap`, `timeline`, `pie`, `gitGraph`, `journey`, `quadrantChart`, `requirementDiagram`, `c4`, `sankey-beta`, `block-beta`, `packet-beta`, `kanban`, `architecture-beta`, `radar-beta`, `treemap-beta`, `info`) plus 10 Pele extensions (`swimlane-beta`, `agentflow-beta`, `railroad-ebnf-beta`, `venn-beta`, `cynefin-beta`, `ishikawa`, `wardley-beta`, `treeView-beta`, `usecase-beta`, `eventmodeling`).
+- On non-UI hosts (such as `agy` CLI or text terminals), `pele_render_card` automatically returns a concise summary with a Unicode/ASCII diagram fallback; you can also render terminal diagrams via `pele-diagrams render -f ascii|unicode` (or alias `agy-pele`).
 
 ## 2. Session Markdown Artifacts (`<appDataDir>/brain/<conversation-id>/*.md`)
 
-- Do NOT leave raw ` ```mermaid ` blocks inside session `.md` artifacts unless the user explicitly asks for raw code.
-- Call `pele_render_artifact_svg` to compile each diagram to a Flexoki light/dark adaptive `.svg` file inside the session artifact directory, then embed it using standard Markdown image syntax `![Caption](/absolute/path/in/brain/diagram.svg)`.
+- Do NOT leave raw ` ```mermaid ` blocks inside session `.md` artifacts unless the user explicitly requests raw code.
+- Call `pele_render_artifact_svg` to compile each diagram into a standalone light/dark adaptive `.svg` file (`flexoki`, `gov`, `github`, or `print-mono`) inside the session artifact directory, then embed it with standard Markdown image syntax `![Caption](/absolute/path/in/brain/diagram.svg)`.
 
-## 3. Project Repository Markdown Files (`README.md`, `docs/*.md`, etc.)
+## 3. Project Repository Markdown Files (`README.md`, `docs/*.md`)
 
-- Keep standard ` ```mermaid ` fenced code blocks inside repository `.md` files so GitHub, GitLab, and Obsidian continue to render them natively.
-- Restrict repository `.md` diagrams to standard Mermaid 12.1 syntax (avoid the 10 Pele-exclusive `-beta` diagram types unless the user explicitly asks for Pele-only syntax or static SVG extraction).
-- After writing or editing Mermaid blocks in repository Markdown, validate them with `pele_check_markdown` (with `strictMermaid: true`) or `agy-pele check --strict-mermaid`.
+- Keep standard Mermaid 12.1 ` ```mermaid ` fenced code blocks inside repository `.md` files so GitHub, GitLab, and Obsidian continue to render them natively.
+- Use ` ```mmd ` fences for the 10 Pele-exclusive extended diagram types (never place them inside ` ```mermaid ` unless requested).
+- After writing or editing Mermaid blocks in repository Markdown, validate them with `pele_check_markdown` (`strictMermaid: true`) or `pele-diagrams check --strict-mermaid` (`agy-pele check --strict-mermaid`).
 
-## 4. Pele Studio Sidecar Navigation
+## 4. Pele Studio & Standalone `.mmd` / `.mermaid` Files
 
-- When the user wants to interactively edit, zoom, inspect, or export high-DPI PNGs for conversation or workspace diagrams, invoke `pele_open_in_studio` and surface the `[Pele Studio](sidecar://antigravity-pele/pele_studio/)` pill link.
+- When the user wants to interactively edit, zoom, inspect, compare conflicts, or export `1x`/`2x`/`3x` PNGs across conversation or workspace diagrams, invoke `pele_open_studio` (`ui://pele/studio.html`, available in the side pane `+` menu and global sidebar).
+- Standalone `.mmd` and `.mermaid` files open natively in the Pele Diagram Editor (`pele_file_viewer`, `ui://pele/file-viewer.html`).
+- Never call `pele_app_*` tools (`pele_app_get_state`, `pele_app_get_item`, `pele_app_save_block`, `pele_app_save_draft`, `pele_app_set_pref`) directly — they are app-internal RPC endpoints reserved for the UI frames.

@@ -8,7 +8,7 @@ import { normalizeThemeMode } from '../core/palette.js';
 import { openInDefaultBrowser, resolveAppDataDir, slugify } from '../core/platform.js';
 import { renderDiagram, validateDiagram, type DiagramDiagnostic } from '../core/renderer.js';
 import { upgradeCardArtifacts } from '../core/upgrader.js';
-import { startStandalonePreviewServer } from '../sidecar/server.js';
+import { startStandalonePreviewServer } from '../preview/server.js';
 
 const VERSION = '0.2.0';
 

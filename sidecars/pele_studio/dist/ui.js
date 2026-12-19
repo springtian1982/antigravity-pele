@@ -1,5 +1,5 @@
 /*!
- * antigravity-pele (https://github.com/springtian1982/antigravity-pele)
+ * pele-diagrams (https://github.com/springtian1982/antigravity-pele)
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 springtian <springtian@gmail.com>
  * Bundles pele v1.13.0 — Copyright (c) 2026 kepano (MIT) & Lucide Icons (ISC).

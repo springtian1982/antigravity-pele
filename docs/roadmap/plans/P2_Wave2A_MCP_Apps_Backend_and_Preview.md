@@ -4,7 +4,7 @@
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [ADR 决策账本](../EXECUTION_DECISION_LOG.md)（ADR-001 / ADR-002 / ADR-004 / ADR-005） · [高频陷阱反思录](../RECURRING_ERROR_REFLECTIONS.md)（P-002 / P-003 / P-004 / P-006） · [下一代架构升级设计蓝图](../architecture-v2-upgrade-design.md)  
 > **规划协同**：已与 Planner C（`P3 / Wave 2B` UI/UX 与 Stitch 前端）完成 `src/mcp/schemas.ts` 跨计划契约冻结（2026-12-19）。  
 > **前置依赖（硬门槛）**：**P1 / Wave 1（`v0.2.0`）必须先行完成并验收通过**（含规范身份 `pele-diagrams` / `Pele Diagrams`、`mcp_config.json` 短键 `"pele"` 与 `"${PLUGIN_ROOT}/dist/mcp.cjs"`、`${PLUGIN_DATA}` 持久化与旧版 `sidecar_data` 只读迁移、`src/core/palette.ts` 5 族 11 态主题），方可启动 P2 编码。  
-> **当前状态**：`[ ] Planned (待 P1 完成后执行)` — §5 与 §6 为诚实占位符，待实现与审计后按五步闭环回填。
+> **当前状态**：`[x] Verified (pending SHA)` — Stage 2.0–2.2 实现、Stitch 联调与独立 QA 审计已完成（`PASS`，含 `SEC-01`/`SEC-02` 加固复验），§5 已完成 Backfill #1；§6 待原子提交后回填真实 Commit SHA。
 
 ---
 
@@ -566,28 +566,47 @@ flowchart LR
 
 ## §5 实际验证结果与 LOC 变更（Actual Verification Results & LOC Delta）
 
-> **状态**：`PENDING` — 严禁预填虚假结果；待 P2 代码实现并由 `independent-qa-critic` 完成 D1–D5 独立审计后，在此按 Backfill #1 如实回填。
+> **状态**：`BACKFILL #1 DONE` — 2026-12-19 完成 Wave 2 实现、独立 QA 审计与 `SEC-01`/`SEC-02` 加固复验；以下结果均为真实命令实测输出。
 
-- **执行日期**：*(待回填)*
-- **安装的 `@modelcontextprotocol/ext-apps` 与 `zod` 精确版本**（同步回填 ADR-005）：*(待回填)*
-- **D1 (`tests/mcp-apps.test.ts`)**：*(待回填)*
-- **D2 (`src/preview/server.ts` 差分等价)**：*(待回填)*
-- **D3 (`npm test` 全量结果)**：*(待回填)*
-- **D4 (零残留棘轮扫描输出)**：*(待回填)*
-- **D5 (`typecheck` / `build` / `check --strict-mermaid` / `agy plugin validate`)**：*(待回填)*
-- **产物字节体积**：`dist/mcp.cjs` / `dist/mcp-worker.cjs` / `dist/cli.cjs` / `dist/ui/{card,studio,file-viewer}.html`：*(待回填)*
-- **LOC 增量统计 (`git diff --stat`)**：*(待回填)*
-- **独立审计结论 (`independent-qa-critic`)**：*(待回填)*
+- **执行日期**：`2026-12-19`
+- **总体审计结论（`independent-qa-critic`）**：**PASS**（`0` 阻塞性失败；审计发现 2 项中危安全问题 `SEC-01` 与 `SEC-02`，已在审计后立即修复并复验通过）
+- **安装的 `@modelcontextprotocol/ext-apps` 与 `zod` 精确版本**（已同步 [ADR-009](../EXECUTION_DECISION_LOG.md)）：`package.json` `devDependencies` 为 `"@modelcontextprotocol/ext-apps": "^2.2.0"`、`"zod": "^4.6.7"`（`dependencies` 仍仅含 `"pele": "^1.13.0"`）；`buildUiApps()` 标注并打包 `@modelcontextprotocol/ext-apps v2.2.0` 与 `zod v4`。
+- **Stitch Canvas 设计联动（引用 P3，资产归档于 `docs/roadmap/ui-design/`）**：项目 `1205415814815624912`（`https://stitch.google.com/projects/1205415814815624912`），3 屏（`2560x2048` PNG + HTML + `DESIGN.md`，Stage 2.1 应用 8 项像素衍生精细调整）。
+- **审计后安全加固（已合入并复验）**：
+  - **`SEC-01`**：`src/mcp/worker.ts` 中 `resolveWorkspaceRoots()` 在 `sessionContext.workspaceRoots` 非空时，将调用方传入的 `args.workspaceRoots` 严格夹紧（clamp）于会话根集合之内（若传入为空或全部越界，则回退至 `cleanSessionRoots`）。
+  - **`SEC-02`**：`src/mcp/worker.ts` 中 `handleOpenStudio()` 在 `workspaceRoots.length > 0` 时，于 `existsSync`/`readFileSync` 之前强制执行 `isPathInsideAllowedRoots()` 校验（同时保留 `workspaceRoots.length === 0` 时对未下发根目录的 CLI/宿主兼容性，详见 [ADR-010](../EXECUTION_DECISION_LOG.md)）。
+- **最终实测门禁命令（`SEC-01`/`SEC-02` 修复后）**：
+  - **`npm run typecheck`**：exit `0`
+  - **`node scripts/build.mjs --require-ui`**：exit `0`；产物：
+    - `dist/ui/card.html`：`307300 B raw, 82570 B gzip`（`zlib.gzipSync`；系统 CLI `gzip -c`: `82184 B`），符合 [ADR-009](../EXECUTION_DECISION_LOG.md)（`< 350 KiB raw / < 100 KiB gzip`）
+    - `dist/ui/studio.html`：`1062284 B raw, 365015 B gzip`（CLI `gzip -c`: `362647 B`），符合 `< 1.8 MiB`
+    - `dist/ui/file-viewer.html`：`1046016 B raw, 360213 B gzip`（CLI `gzip -c`: `358011 B`），符合 `< 1.8 MiB`
+  - **D1 / D2 / D3（`npm test`）**：`tests 33, pass 33, fail 0, cancelled 0, skipped 0, duration_ms 4921.082073`
+    - 含 `tests/mcp-apps.test.ts`（9 tests）+ `tests/apps-bridge.test.ts`（9 tests）+ `SEC-01`/`SEC-02` 回归子断言 `1b` 与 `1c` + 15 项既有套件全绿
+    - `tests/mcp-sidecar.test.ts` 已按 [ADR-010](../EXECUTION_DECISION_LOG.md) 切换至 `src/preview/server.js`、`serverInfo.name === 'pele-diagrams'`、10 工具列表与 `structuredContent`/`ui://pele/card.html` 断言，完整保留 `401`/`403`/`200`/`409` 全量测试
+    - 超大载荷实测（见 [P-011](../RECURRING_ERROR_REFLECTIONS.md)）：合法 `44,292`-char 400 节点/2,000 边流程图生成 `927,357` B `CallToolResult`，已正确分块 stub 至 `711` B（`oversized: true`）
+  - **暂存校验（`node scripts/validate-staging.mjs`）**：exit `0`，`findings: []`，`components.hooks: 0`，`components.sidecars: 1`（按 [ADR-006](../EXECUTION_DECISION_LOG.md) 保留至 P5 退役）
+  - **文档 Mermaid 门禁（`node dist/cli.cjs check . --strict-mermaid`）**：`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`
+- **其余 `dist/` 核心产物体积（`wc -c`）**：`dist/cli.cjs` `1143204 B` · `dist/mcp.cjs` `10522 B` · `dist/mcp-worker.cjs` `1154904 B` · `dist/card-runtime.js` `11768 B`
+- **LOC 变化（Wave 2 全工作树 `git diff --stat`，含 P2+P3 共同改动）**：
+  - 已跟踪源码/测试/脚本/规则/清单（9 文件）：`1897 insertions(+), 326 deletions(-)`；含构建产物与已改文档总计（19 文件）：`10182 insertions(+), 4840 deletions(-)`
+  - 新增源码与测试文件：`src/mcp/schemas.ts`（`727` 行）、`src/preview/server.ts`（`822` 行）、`src/preview/studio-ops.ts`（`1339` 行）、`tests/mcp-apps.test.ts`（`809` 行）
+- **非阻塞后续备忘（Non-Blocking Notes）**：
+  - `NOTE-01`：未使用的 `.pele-card-status` CSS 样式规则（待后续清理）。
+  - `NOTE-02`：回退预览按钮混用 `disabled` 与 `aria-disabled` 语义待统一。
+  - `NOTE-03`：`draftKey`/`saveDraft` 存在轻微冗余调用路径。
+  - `NOTE-04`：上游 `pele` / `ext-apps` 打包代码中含有 `<script>` 字面量（构建期已执行 `</script` → `<\/script` 转义，见 [P-010](../RECURRING_ERROR_REFLECTIONS.md)）。
+  - `NOTE-05`：D6 无头 Chromium 截图与计算样式终验安排在 Phase 5 统一执行。
 
 ---
 
 ## §6 Git 提交检查点（Git Commit Checkpoint）
 
-> **状态**：`PENDING` — 待 Backfill #1 完成、原子提交创建后，由 `release-git-operator` 运行 `git rev-parse --short HEAD` 回填真实 SHA（Backfill #2）。
+> **状态**：`PENDING` — 待原子提交创建后，由 `release-git-operator` 运行 `git rev-parse --short HEAD` 回填真实 SHA（Backfill #2）。
 
-- **原子 Commit SHA**：`TBD`
+- **原子 Commit SHA**：`[待原子提交后回填]`
 - **提交信息（建议）**：`feat(mcp-apps): implement SEP-1865 ui:// backend, pele_app_* RPCs, and standalone preview server`
 - **同步回填账本**：
-  - [ ] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表
-  - [ ] `docs/roadmap/EXECUTION_DECISION_LOG.md`（ADR-005 精确版本、`tests/mcp-sidecar.test.ts` 契约更新 ADR）
-  - [ ] `docs/roadmap/RECURRING_ERROR_REFLECTIONS.md`（如发现新实证陷阱）
+  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表（`Verified (pending SHA)`）
+  - [x] `docs/roadmap/EXECUTION_DECISION_LOG.md`（ADR-009 体积预算、ADR-010 测试迁移与 `SEC-01`/`SEC-02`/`buildUiApps()` 策略）
+  - [x] `docs/roadmap/RECURRING_ERROR_REFLECTIONS.md`（P-009、P-010、P-011、P-012）

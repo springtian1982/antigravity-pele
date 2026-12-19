@@ -18,6 +18,8 @@
 | **ADR-006** | 2026-12-19 | 已采纳 | `sidecars/pele_studio/` 与 `src/sidecar/` 分期物理删除：P2 抽离，P5 经 D6 验收后正式移除并更新 `tests/core.test.ts` | P2, P3, P5 | 保障 Waves 1–3 期间 `tests/core.test.ts` L227–228 版权断言零修改全绿；P5 切换至 `dist/ui/*.html` + `dist/ai-cli.cjs` 不降强度 |
 | **ADR-007** | 2026-12-19 | 已采纳 | 冻结 M1.2 实测发现的 P1–P4 跨计划契约差异（7 项 Delta） | P1, P2, P3, P4 | 原生 `data-id`、`sourceFile`↔`filePath`、零 `zod` `card.html`、`pele_open_in_studio` 分发别名、`maxHeight=10000`、`maxWidth=80`、`serverInfo` 延后 P2 |
 | **ADR-008** | 2026-12-19 | 已采纳 | Wave 1 实测决策：`hook post-edit` 冷启动延迟、`writeBlob` 显式清理与 `build.mjs` 润色延后 P2 | P1, P2 | 接受 `214–233ms` 子进程墙钟（相对 `2.94ms` 进程内渲染）并将测试上限放宽至 `<500ms`；`writeBlob` 需显式调 `pruneBlobs()`；`build.mjs` 润色移交 P2 |
+| **ADR-009** | 2026-12-19 | 已采纳 | 修订 `dist/ui/card.html` 体积预算为 `< 350 KiB` 原始 / `< 100 KiB` gzip，统一打包官方 `@modelcontextprotocol/ext-apps@2.2.0` | P2, P3, P5 | 遵循官方指引不手写 `postMessage` 桥接；全量 `ui://` 仍远低于 `10 MiB` 上限（`~3%`）；局部修订 ADR-005 与 ADR-007 第 3 条 |
+| **ADR-010** | 2026-12-19 | 已采纳 | Wave 2 测试契约迁移、`SEC-01`/`SEC-02` 根目录夹紧策略与 `buildUiApps()` 注入/SPDX 规则 | P2, P3, P5 | 更新 `mcp-sidecar.test.ts` 协议断言同时 100% 保留 `401`/`403`/`200`/`409`；会话根目录非空时强夹紧并兼容空根 CLI；`replace()` 函数替换防 `$'` 展开且 SPDX 置 DOCTYPE 后 |
 
 ---
 
@@ -264,6 +266,68 @@ Error: validation failed in strict mode: 2 warnings
   - 延迟实测：裸 `node -e 0` 中位 `75.1ms`；`node dist/cli.cjs` 加载 `238.9ms`；`hook post-edit` 中位 `214–233ms`；进程内热态 `pele.render()` `2.94ms`。
   - 验证结果：`npm run typecheck` exit `0`；`npm test` `15/15 pass`（`4574.185575ms`，QA 复跑 `5264.76ms`）；`node scripts/validate-staging.mjs` exit `0`（`"findings": []`）。
 - **影响阶段与后续动作**：关联 [P1 Dossier](plans/P1_Wave1_Foundation_Compliance_Themes_CI.md) §5 与 [P2 Dossier](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md)（承接 `scripts/build.mjs` 润色与显式 `pruneBlobs()` 调用点）。
+
+---
+
+## ADR-009：修订 `dist/ui/card.html` 体积预算并统一采用官方 `@modelcontextprotocol/ext-apps@2.2.0` SDK
+
+- **状态**：已采纳（2026-12-19；局部修订 ADR-005 中 `card.html < 150 KiB` 预算条款与 ADR-007 第 3 条的零 `zod` 打包约束）
+- **背景**：
+  - 此前蓝图与 ADR-005 将 `dist/ui/card.html` 体积上限设定为 `< 150 KiB`（原始未压缩），ADR-007 第 3 条亦尝试通过仅将 `zod` 置于 `devDependencies` 来压低体积。
+  - Stage 2.0（`fb9a5409`）实测发现，官方 `@modelcontextprotocol/ext-apps@2.2.0` 的运行时依赖链（含 `zod@4.6.7` 与 `@modelcontextprotocol/client@2.6.0`）压缩后已超过 `225–258 KiB`，在 `< 150 KiB` 硬上限下无法直接打包官方 SDK。
+- **实测证据（Stage 2.0 `fb9a5409`）**：
+  - `@modelcontextprotocol/ext-apps/app-with-deps`：`257,832 B`（esbuild minified，gzipped **`70,866 B`**；发行包原文件 `264,627 B`）。
+  - `@modelcontextprotocol/ext-apps`（`.` 入口）：`225,382 B` minified，其中：
+    - `@modelcontextprotocol/client@2.6.0`：`74,703 B`
+    - `ext-apps/app.js`：`36,013 B`
+    - `@modelcontextprotocol/core@2.6.0`：`12,483 B`
+    - `zod@4.6.7`：`~90+ KiB`
+  - API 兼容性核查：`ext-apps@2.2.0` 中 `on*` 属性赋值器（`ontoolinput`、`ontoolresult`、`onhostcontextchanged`）仍继续导出，但已标注 `@deprecated Use addEventListener(...) instead`。
+  - Schema 与合规核查：`src/mcp/schemas.ts` 保持零运行时导入（`inputs: ['src/mcp/schemas.ts']`）；全部 10 个规范工具完整名长度落在 `39..47 <= 64` 字符区间；`THIRD_PARTY_NOTICES.md` 已记录 `@modelcontextprotocol/ext-apps@2.2.0`、`@standard-schema/spec@1.1.0` 与 `zod@4.6.7`。
+- **备选方案与权衡**：
+  - **方案 A（放弃）**：手写精简 `postMessage` 协议桥接以满足 `< 150 KiB` 原始上限。违背官方 `mcp-app-development` 指导原则（"Don't hand-write the `postMessage` bridge"），且增加 SEP-1865 协议漂移与维护风险。
+  - **方案 B（采纳）**：统一将官方 `@modelcontextprotocol/ext-apps@2.2.0` 打包进全部三个 `ui://` 单文件资源（`card.html`、`studio.html`、`file-viewer.html`），并诚实修订体积预算以同时衡量原始大小与 gzip 大小。
+- **决策**：
+  1. 遵循 Antigravity 官方 `mcp-app-development` 指引（不手写 `postMessage` 桥接），在 `card.html`、`studio.html` 与 `file-viewer.html` 中统一打包官方 `@modelcontextprotocol/ext-apps@2.2.0`（相对 Antigravity `10 MiB` `ui://` 上限仅占 `~3%`）。
+  2. 设定诚实修订后的体积预算：
+     - `dist/ui/card.html`：**`< 350 KiB` 原始（`< 100 KiB` gzipped）**（替代原 `< 150 KiB`）
+     - `dist/ui/studio.html`：**`< 1.8 MiB`**
+     - `dist/ui/file-viewer.html`：**`< 1.8 MiB`**
+  3. 在 `src/apps/bridge.ts` 中优先采用 `addEventListener(...)` 注册事件监听（替代标注 `@deprecated` 的 `ontoolinput`、`ontoolresult`、`onhostcontextchanged`），实施时以 `app.d.ts` 类型签名为准核验。
+  4. 维持 `src/mcp/schemas.ts` 零运行时导入、10 个规范工具名 `39..47 <= 64` 字符约束，以及 `THIRD_PARTY_NOTICES.md` 对 `@modelcontextprotocol/ext-apps@2.2.0`、`@standard-schema/spec@1.1.0`、`zod@4.6.7` 的第三方声明记录。
+- **影响阶段与后续动作**：
+  - 关联阶段：`P2`（`src/apps/bridge.ts`、`src/mcp/schemas.ts`、`dist/ui/card.html` 构建）、`P3`（`studio.html` / `file-viewer.html`）、`P5`（D4/D5/D6 体积预算断言同步更新）。
+  - 后续在 Wave 2 回填时将本决策摘要同步至 `00_MASTER_IMPLEMENTATION_PLAN.md` 及对应 D5/D6 检查项；同步登记陷阱 [P-009](RECURRING_ERROR_REFLECTIONS.md)。
+
+---
+
+## ADR-010：Wave 2 测试契约迁移、`SEC-01`/`SEC-02` 根目录夹紧策略与 `buildUiApps()` 注入/SPDX 策略
+
+- **状态**：已采纳（2026-12-19）
+- **背景**：
+  1. Wave 2（`P2` + `P3`）将 MCP 协议升级至 SEP-1865 `ui://` 并把预览服务器抽离至 `src/preview/server.ts`，既有 `tests/mcp-sidecar.test.ts` 须在不弱化安全测试的前提下同步协议契约。
+  2. 独立 QA 审计（`independent-qa-critic`）识别出 2 项中危路径边界问题：`SEC-01`（非空会话 `workspaceRoots` 下调用方仍可通过 `args.workspaceRoots` 越界扩权）与 `SEC-02`（`handleOpenStudio` 在读取本地 `filePath` 前未校验允许根目录）。
+  3. 打包单文件 `dist/ui/*.html` 时触发 `String.prototype.replace` 替换符展开陷阱（见 [P-010](RECURRING_ERROR_REFLECTIONS.md)）及 HTML5 `<!DOCTYPE html>` 之前放置注释可能触发怪异模式的风险。
+- **决策**：
+  1. **`tests/mcp-sidecar.test.ts` 契约演进（严禁弱化安全断言）**：
+     - 将预览服务器 import 由 `../src/sidecar/server.js` 更新为 `../src/preview/server.js`。
+     - 按 ADR-001 / ADR-007 第 7 条更新握手与工具断言：`serverInfo.name === 'pele-diagrams'`、10 个规范工具列表（`pele_render_card`、`pele_open_studio`、`pele_file_viewer`、`pele_render_artifact_svg`、`pele_check_markdown` 及 5 个 `pele_app_*`）。
+     - 将 `pele_render_card` 断言切换为 `structuredContent`（`ok: true`、`oversized: false`、`maxHeight: 10000`、`svg` 含 `<svg`）+ `ui://pele/card.html` 资源读取（`mimeType: 'text/html;profile=mcp-app'`），并显式断言不含 `<agent-embed src=`、不含 `sidecar://`、且 `brain/<convId>/` 未写入 `pele-*.html`。
+     - **100% 原样保留**预览服务器全部安全断言：`401`（缺失 token）、`403`（根目录越界）、`200`（合法 token 与哈希写盘）、`409`（过期哈希冲突）。
+  2. **`SEC-01` / `SEC-02` 根目录夹紧与兼容性权衡**：
+     - **`SEC-01`（`resolveWorkspaceRoots` in `src/mcp/worker.ts`）**：当 `sessionContext.workspaceRoots` 解析后非空时，过滤 `args.workspaceRoots` 仅保留通过 `isPathInsideAllowedRoots(candidate, cleanSessionRoots)` 的项；若传入为空或过滤后为空，强制回退至 `cleanSessionRoots`（绝不允许不可信调用方扩大访问边界）。
+     - **`SEC-02`（`handleOpenStudio` in `src/mcp/worker.ts`）**：当 `workspaceRoots.length > 0` 时，在 `existsSync` / `readFileSync` 之前强制执行 `isPathInsideAllowedRoots(filePath, allowedRoots)`（含有效 `convId` 对应的 `resolveBrainDir(convId)`）；同时刻意保留 `workspaceRoots.length === 0` 时的开放路径语义，以兼容不传会话根目录的 CLI 或极简宿主调用 `open_studio`。
+  3. **`scripts/build.mjs` `buildUiApps()` 注入与合规策略**：
+     - 注入 CSS/JS 时**强制使用 replacer 函数**：`.replace('<!-- __PELE_CSS__ -->', () => cssTag)` 与 `.replace('<!-- __PELE_JS__ -->', () => jsTag)`，避免 `$'`/`$&`/`$$` 展开破坏包体（见 [P-010](RECURRING_ERROR_REFLECTIONS.md)）；同步转义 `</style` → `<\/style` 与 `</script` → `<\/script`。
+     - 将 HTML SPDX 版权注释插入 **`<!DOCTYPE html>` 之后**（而非文件第 1 行），保障浏览器始终处于 HTML5 标准模式。
+     - 内置体积硬门禁（ADR-009）：`card.html` 校验 `maxRawBytes = 358_400` 与 `maxGzipBytes = 102_400`；`studio.html` / `file-viewer.html` 校验 `maxRawBytes = 1_887_436`；`--require-ui` 强校验三份文件存在且非空。
+- **实测证据 / 验证门禁（`SEC-01`/`SEC-02` 修复后）**：
+  - `npm run typecheck`：exit `0`
+  - `node scripts/build.mjs --require-ui`：`card.html (307300 B raw, 82570 B gzip [CLI gzip -c: 82184 B])`, `studio.html (1062284 B raw, 365015 B gzip)`, `file-viewer.html (1046016 B raw, 360213 B gzip)`
+  - `npm test`：`tests 33, pass 33, fail 0, cancelled 0, skipped 0, duration_ms 4921.082073`（含 `tests/mcp-apps.test.ts` `9` 项、`tests/apps-bridge.test.ts` `9` 项、`SEC-01`/`SEC-02` 回归子断言 `1b`/`1c` 及 15 项既有套件）
+  - `node scripts/validate-staging.mjs`：exit `0`，`findings: []`，`components.hooks: 0`，`components.sidecars: 1`
+  - `node dist/cli.cjs check . --strict-mermaid`：`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`
+- **影响阶段与后续动作**：关联 [P2 Dossier](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) §5、[P3 Dossier](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) §5 及 P5 退役检查表。
 
 ---
 

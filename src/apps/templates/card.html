@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pele Diagram Card</title>
+  <!-- __PELE_CSS__ -->
+</head>
+<body class="pele-card-body">
+  <div id="pele-card" class="pele-root pele-card" data-view-mode="diagram" data-theme-mode="host">
+    <header class="pele-card-header">
+      <div class="pele-title-wrap">
+        <span id="pele-title" class="pele-title" title="Diagram">Mermaid Diagram</span>
+        <span id="pele-type-badge" class="pele-badge">diagram</span>
+      </div>
+      <div class="pele-card-controls">
+        <div id="pele-toolbar" class="pele-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Diagram controls" aria-controls="pele-workspace">
+          <div role="group" class="pele-seg-group" aria-label="View mode">
+            <button type="button" class="pele-btn" data-view="diagram" aria-pressed="true">视图</button>
+            <button type="button" class="pele-btn" data-view="code" aria-pressed="false">源码</button>
+            <button type="button" class="pele-btn" data-view="split" aria-pressed="false">分栏</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Theme">
+            <select id="pele-theme-select" class="pele-select" aria-label="配色风格" title="切换配色风格">
+              <option value="host" selected>Host</option>
+              <optgroup label="Flexoki 暖墨">
+                <option value="flexoki">Flexoki 自动</option>
+                <option value="flexoki-light">Flexoki 浅</option>
+                <option value="flexoki-dark">Flexoki 深</option>
+              </optgroup>
+              <optgroup label="Gov 政务">
+                <option value="gov">Gov 自动</option>
+                <option value="gov-light">Gov 浅</option>
+                <option value="gov-dark">Gov 深</option>
+              </optgroup>
+              <optgroup label="GitHub Primer">
+                <option value="github">GitHub 自动</option>
+                <option value="github-light">GitHub 浅</option>
+                <option value="github-dark">GitHub 深</option>
+              </optgroup>
+              <option value="print-mono">Mono 打印</option>
+            </select>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Zoom">
+            <button type="button" id="pele-zoom-out" class="pele-btn" aria-label="缩小" title="缩小">−</button>
+            <button type="button" id="pele-zoom-reset" class="pele-btn" title="重置缩放"><span id="pele-zoom-label">100%</span></button>
+            <button type="button" id="pele-zoom-in" class="pele-btn" aria-label="放大" title="放大">+</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Height mode">
+            <button type="button" id="pele-height-toggle" class="pele-btn" aria-pressed="true" title="切换自适应 / 紧凑高度">自适应</button>
+            <button type="button" id="pele-fullscreen-toggle" class="pele-btn" aria-pressed="false" title="全屏查看">全屏</button>
+          </div>
+          <span role="separator" aria-orientation="vertical"></span>
+          <div role="group" aria-label="Export and copy">
+            <button type="button" id="pele-copy-btn" class="pele-btn" command="--copy" commandfor="pele-source-code" title="复制源码">复制</button>
+            <button type="button" id="pele-export-svg" class="pele-btn" title="导出 SVG">SVG</button>
+            <button type="button" id="pele-export-png" class="pele-btn" title="导出 2x PNG">PNG</button>
+          </div>
+        </div>
+        <span id="pele-status" class="pele-status tip" role="status" aria-live="polite"></span>
+      </div>
+    </header>
+    <main id="pele-workspace" class="pele-workspace">
+      <div id="pele-stage" class="pele-stage">
+        <div id="pele-pan-layer" class="pele-pan-layer"></div>
+        <div id="pele-skeleton" class="pele-skeleton" hidden>
+          <div class="pele-skeleton-bar"></div>
+          <span id="pele-skeleton-text">正在加载图表…</span>
+        </div>
+        <div id="pele-inspector-bar" class="pele-inspector-slot" hidden></div>
+      </div>
+      <pre class="pele-code-pane pele-scroller"><code id="pele-source-code"></code></pre>
+    </main>
+  </div>
+  <!-- __PELE_JS__ -->
+</body>
+</html>

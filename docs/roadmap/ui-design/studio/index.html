@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pele Studio — Architecture Diagram IDE</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#1b1c16",
+            "surface-dim": "#dbdad0",
+            "surface": "#fbfaef",
+            "on-surface-variant": "#424751",
+            "tertiary-container": "#914b00",
+            "error": "#ba1a1a",
+            "surface-container-low": "#f5f4e9",
+            "inverse-surface": "#30312a",
+            "on-tertiary-container": "#ffcdaa",
+            "tertiary": "#6e3800",
+            "on-secondary-fixed": "#071c36",
+            "outline-variant": "#c2c6d2",
+            "primary-fixed": "#d5e3ff",
+            "on-primary-container": "#c3d8ff",
+            "on-background": "#1b1c16",
+            "on-primary-fixed": "#001c3b",
+            "primary-container": "#205ea6",
+            "on-primary-fixed-variant": "#004788",
+            "inverse-primary": "#a7c8ff",
+            "primary-fixed-dim": "#a7c8ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#eae8de",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#d5e3ff",
+            "on-secondary": "#ffffff",
+            "secondary": "#4d5f7d",
+            "inverse-on-surface": "#f2f1e6",
+            "on-secondary-fixed-variant": "#354764",
+            "on-tertiary-fixed-variant": "#6f3800",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#b5c7e9",
+            "tertiary-fixed": "#ffdcc4",
+            "surface-tint": "#215fa7",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "surface-bright": "#fbfaef",
+            "on-tertiary-fixed": "#2f1400",
+            "surface-container": "#f0eee4",
+            "tertiary-fixed-dim": "#ffb780",
+            "surface-container-highest": "#e4e3d8",
+            "secondary-container": "#c8dbfe",
+            "on-primary": "#ffffff",
+            "background": "#fbfaef",
+            "outline": "#727782",
+            "surface-variant": "#e4e3d8",
+            "on-secondary-container": "#4e607d",
+            "primary": "#004686"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "code-md": ["JetBrains Mono", "monospace"],
+            "code-sm": ["JetBrains Mono", "monospace"],
+            "headline-md": ["Inter", "sans-serif"],
+            "title-md": ["Inter", "sans-serif"],
+            "label-sm": ["Inter", "sans-serif"],
+            "headline-lg-mobile": ["Inter", "sans-serif"],
+            "body-lg": ["Inter", "sans-serif"],
+            "headline-sm": ["Inter", "sans-serif"],
+            "body-sm": ["Inter", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "headline-lg": ["Inter", "sans-serif"],
+            "label-md": ["Inter", "sans-serif"]
+          },
+          "fontSize": {
+            "code-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "code-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    * { box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c2c6d2; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #727782; }
+  </style>
+</head>
+<body class="h-full overflow-hidden bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="flex flex-col h-full w-full overflow-hidden">
+<!-- 1. Top Global Bar (44px fixed height) -->
+<header class="h-[44px] shrink-0 w-full bg-surface-container-low border-b border-outline-variant px-3 flex items-center justify-between gap-2">
+<!-- Left Brand Cluster -->
+<div class="flex items-center gap-2.5 min-w-0">
+<button aria-label="切换侧边栏" class="min-h-[26px] w-[26px] flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary-container focus-visible:outline-offset-2 transition-colors font-label-md text-label-md" id="toggle-sidebar-btn" type="button">
+          ☰
+        </button>
+<div class="flex items-center gap-2">
+<svg aria-hidden="true" class="shrink-0 text-primary-container" fill="none" height="18" viewbox="0 0 20 20" width="18">
+<rect height="6" rx="1.5" stroke="currentColor" stroke-width="1.75" width="6" x="2" y="2"></rect>
+<rect height="6" rx="1.5" stroke="currentColor" stroke-width="1.75" width="6" x="12" y="2"></rect>
+<rect fill="currentColor" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5" width="6" x="7" y="12"></rect>
+<path d="M5 8V10.5C5 11.0523 5.44772 11.5 6 11.5H10M15 8V10.5C15 11.0523 14.5523 11.5 14 11.5H10M10 11.5V12" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"></path>
+</svg>
+<span class="font-body-md text-body-md font-semibold text-on-surface tracking-tight whitespace-nowrap">Pele Studio</span>
+</div>
+<span class="font-label-sm text-label-sm bg-surface-container border border-outline-variant text-on-surface-variant rounded-lg px-2 py-0.5 whitespace-nowrap">swimlane-beta</span>
+</div>
+<!-- Right Single-Row Toolbar -->
+<div class="flex items-center gap-2 overflow-x-auto">
+<!-- View Group -->
+<div aria-label="视图模式" class="flex items-center bg-surface-container border border-outline-variant rounded p-0.5 gap-0.5" role="group">
+<button class="view-mode-btn min-h-[26px] px-2.5 rounded font-label-sm text-label-sm bg-primary-container text-on-primary transition-colors" data-view="split" type="button">分栏</button>
+<button class="view-mode-btn min-h-[26px] px-2.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-view="preview" type="button">预览</button>
+<button class="view-mode-btn min-h-[26px] px-2.5 rounded font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-view="code" type="button">源码</button>
+</div>
+<div class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Theme Dropdown -->
+<select aria-label="主题选择" class="min-h-[26px] bg-surface border border-outline-variant rounded px-2 py-0 font-label-sm text-label-sm text-on-surface focus:border-primary-container focus:outline-none">
+<option value="flexoki">默认暖墨 · Flexoki</option>
+<option value="paper">高对比 · Paper</option>
+</select>
+<div class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Zoom Controls -->
+<div class="flex items-center border border-outline-variant rounded bg-surface">
+<button class="min-h-[26px] w-[26px] flex items-center justify-center font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface border-r border-outline-variant" id="zoom-out-btn" type="button">-</button>
+<span class="min-h-[26px] px-2 flex items-center justify-center font-code-sm text-code-sm text-on-surface select-none" id="zoom-value">100%</span>
+<button class="min-h-[26px] w-[26px] flex items-center justify-center font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface border-l border-outline-variant" id="zoom-in-btn" type="button">+</button>
+</div>
+<div class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Actions -->
+<div class="flex items-center gap-1.5">
+<button class="min-h-[26px] px-2.5 rounded border border-outline-variant bg-surface font-label-sm text-label-sm text-on-surface hover:bg-surface-container-high transition-colors" type="button">复制</button>
+<button class="min-h-[26px] px-2.5 rounded bg-primary-container text-on-primary font-label-sm text-label-sm hover:bg-primary transition-colors" type="button">保存回原文件</button>
+<button class="min-h-[26px] px-2 rounded border border-outline-variant bg-surface font-label-sm text-label-sm text-on-surface hover:bg-surface-container-high transition-colors" type="button">SVG</button>
+<select aria-label="导出倍率" class="min-h-[26px] bg-surface border border-outline-variant rounded px-1.5 py-0 font-label-sm text-label-sm text-on-surface focus:border-primary-container focus:outline-none">
+<option value="1x">1x</option>
+<option selected="" value="2x">2x</option>
+<option value="3x">3x</option>
+</select>
+<button class="min-h-[26px] px-2 rounded border border-outline-variant bg-surface font-label-sm text-label-sm text-on-surface hover:bg-surface-container-high transition-colors" type="button">PNG</button>
+<button class="min-h-[26px] px-2 rounded border border-outline-variant bg-surface font-label-sm text-label-sm text-on-surface hover:bg-surface-container-high transition-colors" type="button">刷新</button>
+</div>
+<div class="w-px h-4 bg-outline-variant shrink-0"></div>
+<!-- Status Hint -->
+<span class="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">草稿已自动保存</span>
+</div>
+</header>
+<!-- 2. Main Horizontal Row -->
+<div class="flex flex-1 min-h-0 overflow-hidden">
+<!-- Left Collapsible Sidebar (248px fixed width) -->
+<aside class="w-[248px] shrink-0 bg-surface-container-low border-r border-outline-variant overflow-y-auto flex flex-col p-3 gap-5" id="left-sidebar">
+<!-- Section 1: Scratchpad 草稿 -->
+<section class="flex flex-col gap-2">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant px-1">Scratchpad 草稿</h2>
+<div class="rounded-lg bg-surface border border-outline-variant p-2.5 flex flex-col gap-1 cursor-pointer hover:bg-surface-container-high transition-colors">
+<div class="font-label-md text-label-md font-semibold text-on-surface">自由草稿页 (Scratchpad)</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">实时调试 33 种图表语法</div>
+</div>
+<div class="flex flex-col gap-1 mt-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant px-1" for="template-select">快速模板 (8)</label>
+<select class="w-full min-h-[28px] bg-surface border border-outline-variant rounded px-2 py-1 font-label-sm text-label-sm text-on-surface focus:border-primary-container focus:outline-none" id="template-select">
+<option>swimlane-beta (示例)</option>
+<option>flowchart LR</option>
+<option>sequenceDiagram</option>
+<option>architecture-beta</option>
+</select>
+</div>
+</section>
+<!-- Section 2: 当前对话图表 -->
+<section class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant">当前对话图表</h2>
+<span class="font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant rounded-full px-2 py-0.5">3</span>
+</div>
+<ul class="flex flex-col gap-1">
+<li class="rounded px-2.5 py-2 hover:bg-surface-container-high cursor-pointer transition-colors">
+<div class="font-label-md text-label-md text-on-surface truncate">MCP Apps 全景架构</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">flowchart · 刚更新</div>
+</li>
+<li class="rounded px-2.5 py-2 hover:bg-surface-container-high cursor-pointer transition-colors">
+<div class="font-label-md text-label-md text-on-surface truncate">大载荷分块时序</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">sequence · 842 KiB</div>
+</li>
+<li class="rounded px-2.5 py-2 hover:bg-surface-container-high cursor-pointer transition-colors">
+<div class="font-label-md text-label-md text-on-surface truncate">发布里程碑</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">gantt · 2m</div>
+</li>
+</ul>
+</section>
+<!-- Section 3: 工作区文档与草稿 -->
+<section class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-label-sm text-label-sm text-on-surface-variant">工作区文档与草稿</h2>
+<span class="font-label-sm text-label-sm bg-surface-container-high text-on-surface-variant rounded-full px-2 py-0.5">4</span>
+</div>
+<ul class="flex flex-col gap-1">
+<li class="rounded px-2.5 py-2 hover:bg-surface-container-high cursor-pointer transition-colors">
+<div class="font-code-sm text-code-sm text-on-surface truncate">README.md #1</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">architecture-beta</div>
+</li>
+<li class="rounded px-2.5 py-2 bg-surface-container-high border-l-[3px] border-primary-container cursor-pointer">
+<div class="font-code-sm text-code-sm font-semibold text-on-surface truncate">docs/design.md #2</div>
+<div class="font-label-sm text-label-sm text-tertiary">swimlane-beta · 未保存草稿</div>
+</li>
+<li class="rounded px-2.5 py-2 hover:bg-surface-container-high cursor-pointer transition-colors">
+<div class="font-code-sm text-code-sm text-on-surface truncate">auth-flow.mmd</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">sequence · 磁盘变更</div>
+</li>
+</ul>
+</section>
+</aside>
+<!-- Center/Right Split Workspace -->
+<main class="flex flex-1 min-w-0 min-h-0 overflow-hidden">
+<!-- Left Editor Pane (44% width) -->
+<section class="w-[44%] min-w-0 flex flex-col bg-surface border-r border-outline-variant min-h-0" id="editor-pane">
+<!-- 32px Pane Header Bar -->
+<div class="h-[32px] shrink-0 bg-surface-container-low border-b border-outline-variant px-3 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="font-code-sm text-code-sm text-on-surface truncate">docs/design.md #2</span>
+<span class="font-label-sm text-label-sm text-tertiary whitespace-nowrap">● 未保存</span>
+</div>
+<span class="font-code-sm text-code-sm text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded border border-outline-variant">LF</span>
+</div>
+<!-- 409 HASH_CONFLICT Diff & Recovery Banner -->
+<div class="mx-3 mt-3 p-3 rounded-lg bg-error-container/50 border border-error/40 shrink-0 flex flex-col gap-2" id="conflict-banner">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-sm text-label-sm font-semibold text-error bg-surface px-1.5 py-0.5 rounded border border-error/40">409 HASH_CONFLICT</span>
+<span class="font-label-md text-label-md font-medium text-on-error-container">磁盘文件已被外部修改</span>
+</div>
+<div class="font-code-sm text-code-sm text-on-surface bg-surface/80 border border-outline-variant rounded px-2 py-1">
+              本地 8f2a9c10 (14 行)  vs  磁盘 3d71e4b9 (16 行 · 首处差异第 6 行)
+            </div>
+<div class="flex items-center gap-2">
+<button class="min-h-[26px] px-2.5 rounded bg-error text-on-error font-label-sm text-label-sm hover:opacity-90 transition-opacity" type="button">载入磁盘最新版本</button>
+<button class="min-h-[26px] px-2.5 rounded bg-surface border border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high transition-colors" type="button">复制我的修改</button>
+<button class="min-h-[26px] px-2 rounded text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high transition-colors" id="dismiss-conflict-btn" type="button">取消</button>
+</div>
+</div>
+<!-- Flex-1 Monospace Code Editor -->
+<div class="flex-1 min-h-0 overflow-y-auto py-2 font-code-md text-code-md" id="code-editor-scroll">
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">1</span><pre class="whitespace-pre text-on-surface"><span class="text-primary font-semibold">swimlane-beta</span> LR</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">2</span><pre class="whitespace-pre text-on-surface">  <span class="text-primary">lane</span> User <span class="text-tertiary">"User"</span></pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">3</span><pre class="whitespace-pre text-on-surface">  <span class="text-primary">lane</span> Agent <span class="text-tertiary">"Agent"</span></pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">4</span><pre class="whitespace-pre text-on-surface">  <span class="text-primary">lane</span> Worker <span class="text-tertiary">"MCP Worker"</span></pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">5</span><pre class="whitespace-pre text-on-surface">  <span class="text-primary">lane</span> Disk <span class="text-tertiary">"Disk"</span></pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">6</span><pre class="whitespace-pre text-on-surface">  User: prompt[输入图表意图] --&gt; Agent: plan[生成结构化草稿]</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">7</span><pre class="whitespace-pre text-on-surface">  Agent: call[render_diagram] --&gt; Worker: parse[语法校验]</pre></div>
+<div class="flex bg-primary-fixed/30 px-2 border-l-[3px] border-primary-container" id="line-8"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-primary-container font-semibold">8</span><pre class="whitespace-pre text-on-surface">  Worker: Worker[Worker (L8) · AST 编译] --&gt; Disk: read[读取本地基准]</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">9</span><pre class="whitespace-pre text-on-surface">  Disk: hash[3d71e4b9] --&gt; Worker: diff[比对哈希]</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">10</span><pre class="whitespace-pre text-on-surface">  Worker: conflict[409 HASH_CONFLICT] --&gt; User: resolve[提示冲突恢复]</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">11</span><pre class="whitespace-pre text-on-surface">  <span class="text-primary">style</span> Worker fill:#205ea6,color:#fffcf0</pre></div>
+<div class="flex bg-error-container/45 px-2 border-l-[3px] border-error" id="line-12"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-error font-semibold">12</span><pre class="whitespace-pre text-on-surface">  <span class="text-error underline decoration-wavy">subgraph</span> worker_pool[MCP Worker Pool</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">13</span><pre class="whitespace-pre text-on-surface">    Worker --&gt; Disk</pre></div>
+<div class="flex hover:bg-surface-container-low px-2"><span class="w-[40px] shrink-0 text-right pr-3 select-none font-code-sm text-code-sm text-on-surface-variant">14</span><pre class="whitespace-pre text-on-surface">  <span class="text-on-surface-variant">%% missing end</span></pre></div>
+</div>
+<!-- 48px Bottom Syntax Diagnostic Strip -->
+<button class="h-[48px] shrink-0 w-full bg-error-container/50 border-t border-error/30 px-3 flex items-center justify-between text-left hover:bg-error-container/70 transition-colors" id="diagnostic-strip" type="button">
+<span class="font-code-sm text-code-sm text-on-error-container font-medium truncate">Line 12:7 [PARSE_ERR] Expected 'end' or node id — 点击跳转至第 12 行</span>
+<span class="material-symbols-outlined text-error shrink-0" style="font-size: 18px;">error</span>
+</button>
+</section>
+<!-- Right Preview Pane (56% width) -->
+<section class="w-[56%] min-w-0 flex flex-col bg-surface relative min-h-0 overflow-hidden" id="preview-pane">
+<!-- Top-right <1ms live badge -->
+<div class="absolute top-3 right-3 z-10 font-code-sm text-code-sm bg-surface-container-low border border-outline-variant text-on-surface-variant rounded-lg px-2 py-0.5">
+            &lt;1ms live
+          </div>
+<!-- Scalable SVG Swimlane Architecture Diagram -->
+<div class="flex-1 min-h-0 flex items-center justify-center p-6 pb-20 overflow-auto">
+<svg aria-label="User Agent MCP Worker Disk Swimlane Diagram" class="w-full max-w-[700px] h-auto transition-transform duration-150 origin-center" id="diagram-svg" role="img" viewbox="0 0 720 420">
+<defs>
+<marker id="arrow" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1 L 10 5 L 0 9 z" fill="#424751"></path>
+</marker>
+<marker id="arrow-blue" markerheight="6" markerwidth="6" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10">
+<path d="M 0 1 L 10 5 L 0 9 z" fill="#205ea6"></path>
+</marker>
+</defs>
+<!-- Swimlane 1: User -->
+<rect fill="#fbfaef" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="688" x="16" y="16"></rect>
+<rect fill="#f5f4e9" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="110" x="16" y="16"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="71" y="64">User</text>
+<!-- Swimlane 2: Agent -->
+<rect fill="#fbfaef" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="688" x="16" y="116"></rect>
+<rect fill="#f5f4e9" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="110" x="16" y="116"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="71" y="164">Agent</text>
+<!-- Swimlane 3: MCP Worker -->
+<rect fill="#fbfaef" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="688" x="16" y="216"></rect>
+<rect fill="#f5f4e9" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="110" x="16" y="216"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="71" y="264">MCP Worker</text>
+<!-- Swimlane 4: Disk -->
+<rect fill="#fbfaef" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="688" x="16" y="316"></rect>
+<rect fill="#f5f4e9" height="88" rx="6" stroke="#c2c6d2" stroke-width="1" width="110" x="16" y="316"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="13" font-weight="600" text-anchor="middle" x="71" y="364">Disk</text>
+<!-- Nodes -->
+<rect fill="#f5f4e9" height="40" rx="6" stroke="#c2c6d2" stroke-width="1" width="136" x="156" y="40"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle" x="224" y="64">输入图表意图</text>
+<rect fill="#f5f4e9" height="40" rx="6" stroke="#c2c6d2" stroke-width="1" width="144" x="240" y="140"></rect>
+<text fill="#1b1c16" font-family="Inter, sans-serif" font-size="12" font-weight="500" text-anchor="middle" x="312" y="164">生成结构化草稿</text>
+<!-- Active Highlighted Worker Node -->
+<rect fill="#205ea6" height="40" rx="6" stroke="#004686" stroke-width="1.5" width="164" x="336" y="240"></rect>
+<text fill="#ffffff" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="418" y="264">Worker (L8) · AST</text>
+<rect fill="#f5f4e9" height="40" rx="6" stroke="#c2c6d2" stroke-width="1" width="148" x="440" y="340"></rect>
+<text fill="#1b1c16" font-family="JetBrains Mono, monospace" font-size="12" font-weight="500" text-anchor="middle" x="514" y="364">3d71e4b9 (Disk)</text>
+<rect fill="#ffdad6" height="40" rx="6" stroke="#ba1a1a" stroke-width="1" width="140" x="540" y="40"></rect>
+<text fill="#93000a" font-family="Inter, sans-serif" font-size="12" font-weight="600" text-anchor="middle" x="610" y="64">409 冲突恢复</text>
+<!-- Connectors -->
+<path d="M 224 80 L 224 112 L 312 112 L 312 140" fill="none" marker-end="url(#arrow)" stroke="#424751" stroke-width="1.5"></path>
+<path d="M 312 180 L 312 210 L 418 210 L 418 240" fill="none" marker-end="url(#arrow-blue)" stroke="#205ea6" stroke-width="1.5"></path>
+<path d="M 418 280 L 418 310 L 514 310 L 514 340" fill="none" marker-end="url(#arrow)" stroke="#424751" stroke-width="1.5"></path>
+<path d="M 500 260 L 610 260 L 610 80" fill="none" marker-end="url(#arrow)" stroke="#ba1a1a" stroke-dasharray="4 3" stroke-width="1.5"></path>
+</svg>
+</div>
+<!-- Compact 38px Floating Inspector Pill -->
+<div class="absolute bottom-4 left-1/2 -translate-x-1/2 h-[38px] bg-surface-container-low border border-outline-variant rounded-full px-3 flex items-center gap-2 whitespace-nowrap">
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">已选节点：Worker (L8)</span>
+<div class="w-px h-3.5 bg-outline-variant"></div>
+<button class="font-label-sm text-label-sm text-primary-container hover:underline px-1.5 py-0.5 rounded" type="button">附加到对话</button>
+<button class="font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface px-1.5 py-0.5 rounded" type="button">提问/重构</button>
+<button class="font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface px-1.5 py-0.5 rounded" id="jump-l8-btn" type="button">跳转源码</button>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script>
+    (function () {
+      const sidebar = document.getElementById('left-sidebar');
+      const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+      const editorPane = document.getElementById('editor-pane');
+      const previewPane = document.getElementById('preview-pane');
+      const viewBtns = document.querySelectorAll('.view-mode-btn');
+      const zoomOutBtn = document.getElementById('zoom-out-btn');
+      const zoomInBtn = document.getElementById('zoom-in-btn');
+      const zoomValue = document.getElementById('zoom-value');
+      const diagramSvg = document.getElementById('diagram-svg');
+      const dismissConflictBtn = document.getElementById('dismiss-conflict-btn');
+      const conflictBanner = document.getElementById('conflict-banner');
+      const diagnosticStrip = document.getElementById('diagnostic-strip');
+      const jumpL8Btn = document.getElementById('jump-l8-btn');
+
+      let zoom = 100;
+
+      toggleSidebarBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('hidden');
+      });
+
+      viewBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          viewBtns.forEach((b) => {
+            b.classList.remove('bg-primary-container', 'text-on-primary');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.classList.add('bg-primary-container', 'text-on-primary');
+          btn.classList.remove('text-on-surface-variant');
+
+          const mode = btn.dataset.view;
+          if (mode === 'split') {
+            editorPane.classList.remove('hidden', 'w-full');
+            editorPane.classList.add('w-[44%]');
+            previewPane.classList.remove('hidden', 'w-full');
+            previewPane.classList.add('w-[56%]');
+          } else if (mode === 'preview') {
+            editorPane.classList.add('hidden');
+            previewPane.classList.remove('hidden', 'w-[56%]');
+            previewPane.classList.add('w-full');
+          } else if (mode === 'code') {
+            previewPane.classList.add('hidden');
+            editorPane.classList.remove('hidden', 'w-[44%]');
+            editorPane.classList.add('w-full');
+          }
+        });
+      });
+
+      function updateZoom(delta) {
+        zoom = Math.min(150, Math.max(60, zoom + delta));
+        zoomValue.textContent = zoom + '%';
+        diagramSvg.style.transform = 'scale(' + (zoom / 100) + ')';
+      }
+
+      zoomOutBtn.addEventListener('click', () => updateZoom(-10));
+      zoomInBtn.addEventListener('click', () => updateZoom(10));
+
+      dismissConflictBtn.addEventListener('click', () => {
+        conflictBanner.classList.add('hidden');
+      });
+
+      diagnosticStrip.addEventListener('click', () => {
+        document.getElementById('line-12').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      jumpL8Btn.addEventListener('click', () => {
+        document.getElementById('line-8').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    })();
+  </script>
+</body></html>
