@@ -4,7 +4,7 @@
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [设计蓝图 §§1.1, 2, 5, 6, 7](../architecture-v2-upgrade-design.md) · [ADR-001 ~ ADR-005](../EXECUTION_DECISION_LOG.md) · [陷阱反思录 P-001 ~ P-006](../RECURRING_ERROR_REFLECTIONS.md)  
 > **建议执行角色**：`ai-synergy-engineer` + `backend-core-engineer` + `release-git-operator`（严格按 `OWNED_FILES` 互斥锁推进；终验衔接：`independent-qa-critic`）  
 > **前置条件**：P1（`v0.2.0` 合规/主题/CI）、P2（`v0.5.0` MCP Apps 后端与 `src/preview/server.ts`）、P3（`v0.5.0` `dist/ui/*.html` 与 `rules/AGENTS.md`）、P4（`v0.8.0` `node-map.ts`/`node-inspector.ts`/`ascii-renderer.ts`）均已验收提交。  
-> **当前状态**：`[x] Verified (pending final commit)`（Wave 4 实现、Sidecar 退役与 Phase 5 终验 D1–D6 已通过，待原子提交与 SHA 回填）
+> **当前状态**：`[x] DONE`（Wave 4 实现、Sidecar 退役与 Phase 5 终验 D1–D6 已通过并完成原子提交 `2ae36bb`；收口记录提交与 `git push origin main` 随即执行）
 
 ---
 
@@ -396,13 +396,22 @@ async function handleAi(args: string[]): Promise<number> {
 
 ## §6 Git Commit 检查点（Git Commit Checkpoint）
 
-`[待原子提交后回填]`
+已完成 Wave 4 / Phase 5 原子提交并回填真实 SHA（收口回填提交与 `git push origin main` 随即执行）。
 
-- Commit SHA（`git rev-parse --short HEAD`）：`[待原子提交后回填]`
+- Short SHA（`git rev-parse --short HEAD`）：`2ae36bb`
+- Full SHA：`2ae36bb9099c29c0a7377f8b612bf83c7d77e16c`
+- Commit 消息：`feat(wave4): add pele-architect subagent, isolated AI CLI, retire sidecar, pass D6 visual QA, and release v1.0.0`
+- Diff 统计：`67 files changed, 8319 insertions(+), 3643 deletions(-)`
+- 完整提交链：
+  - `MISSION I`：`a3a4a6e`
+  - `Wave 1 (P1)`：`3df611b`
+  - `Wave 2 (P2 + P3)`：`8a4ff63`
+  - `Wave 3 (P4)`：`0a8da20`
+  - `Wave 4 (P5) + Phase 5 (v1.0.0)`：`2ae36bb`
 - Git Tag（发布时创建）：`v1.0.0`（待用户授权确认）
-- Commit 标题建议：`feat(wave4): release pele-diagrams v1.0.0 with pele-architect agent, isolated ai-cli, sidecar retirement, and Marketplace prep`
+- 后续动作：立即执行 Backfill #2 收口提交并 `git push origin main`。
 - 回填同步清单：
-  - [ ] 本文件 `§5` 与 `§6` 已写入真实结果与 SHA（`§5` 已回填，`§6` SHA 待原子提交后回填）
-  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P5 与 Phase 5 行已更新（`[x] Verified (pending final commit)`）
+  - [x] 本文件 `§5` 与 `§6` 已写入真实结果、SHA（`2ae36bb`）、提交消息与 diff 统计
+  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 `P5 / Wave 4` 与 `Phase 5` 行已更新为 `[x] DONE`（SHA `2ae36bb`）
   - [x] `docs/roadmap/EXECUTION_DECISION_LOG.md` ADR-006 已回填并追加 ADR-012
-  - [x] `docs/roadmap/FINAL_VERIFICATION_REPORT.md` 已签字归档
+  - [x] `docs/roadmap/FINAL_VERIFICATION_REPORT.md` 已回填提交链 `2ae36bb` 与 `NB-1` 对齐状态并签字归档

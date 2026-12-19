@@ -3,7 +3,7 @@
 > **审计角色**：`independent-qa-critic`（严格只读生产代码、测试、清单、`dist/` 与治理规则；仅生成 `docs/roadmap/visual-qa/` 截图取证与本报告）  
 > **审计日期**：2026-12-19  
 > **审计范围**：Phase 5 Step 5.2（Wave 4 官方验收 + D6 无头 Chromium 8 场景视觉门禁 + Mission I 全量目标核验）  
-> **审计基线**：提交链 `a3a4a6e` → `3df611b` → `8a4ff63` → `0a8da20` → `[Wave 4/5 工作区待提交]`（`main` 本地领先 `origin/main` 3 个提交 + Wave 4/5 未暂存变更）  
+> **审计基线**：提交链 `a3a4a6e` → `3df611b` → `8a4ff63` → `0a8da20` → `2ae36bb`（Wave 4/5 与终验报告已提交为 `2ae36bb`；收口回填提交与 `git push origin main` 随即执行）  
 > **最终放行结论**：**`PASS`（0 阻塞缺陷；全部 D1–D6 门禁通过；非阻塞视觉观察项、既有 ADR 取舍及待用户授权项均已诚实披露）**
 
 ---
@@ -72,18 +72,18 @@
 | **P1-3 / §3.2–3.3** | `ui://pele/studio.html`（`aux_pane` + `hideFloatingComposer: true` + `global`, 全参可选, `pele_open_in_studio` 仅分发别名） | `src/mcp/schemas.ts:73,271`；`dist/ui/studio.html` `1,091,498 B`；截图 `06`、`07` | P2+P3 (`8a4ff63`) | **DONE** |
 | **P1-4 / §3.2–3.3** | `ui://pele/file-viewer.html`（`.mmd`/`.mermaid`, `antigravity-file://`, `resources/read` + 能力门控保存） | `src/mcp/schemas.ts:308`；`dist/ui/file-viewer.html` `1,048,363 B`；`src/apps/file-viewer-app.ts`；截图 `08` | P2+P3 (`8a4ff63`) | **DONE** |
 | **P1-5 / §3.3–3.4** | 5 个 `pele_app_*` RPC + `[App-Internal RPC]` + `800 KiB` 分块 + 同步 `size-changed` + `RpcQueue(4)` + `300ms` 草稿防抖（零 `localStorage`） | `src/mcp/schemas.ts:23,26,365-452`；`src/apps/bridge.ts:31-41,155,226`；`src/apps/card-app.ts:407`；`apps-bridge.test.ts` | P2+P3 (`8a4ff63`) | **DONE** |
-| **P1-6 / §1.1, §7.2** | `src/preview/server.ts` 承接本地 `--watch`；正式退役 `sidecars/` 与 `src/sidecar/`；保留 `upgrader.ts` | `test ! -e sidecars && test ! -e src/sidecar` 为真；D4 零 `sidecar_sdk`；`tests/core.test.ts` 按 ADR-006 演进 | P2 (`8a4ff63`) + P5 (待提交) | **DONE** |
+| **P1-6 / §1.1, §7.2** | `src/preview/server.ts` 承接本地 `--watch`；正式退役 `sidecars/` 与 `src/sidecar/`；保留 `upgrader.ts` | `test ! -e sidecars && test ! -e src/sidecar` 为真；D4 零 `sidecar_sdk`；`tests/core.test.ts` 按 ADR-006 演进 | P2 (`8a4ff63`) + P5 (`2ae36bb`) | **DONE** |
 | **P1-7 / §3.5** | `node-map.ts`（20 类实测原生 `data-id` + `sourceFile↔filePath`）+ `node-inspector.ts`（`updateModelContext`/`sendMessage`/`toggle-aux-pane` + `-32601` 降级） | `tests/node-map.test.ts`、`mcp-apps.test.ts`、`05-card-node-inspector-selected.png`；`card.html` 零 `node-map`（ADR-011） | P4 (`0a8da20`) | **DONE** |
-| **P2-1 / §2.1–2.2** | 合规更名 `pele-diagrams` / `Pele Diagrams`、权威 `.antigravity-plugin/plugin.json` 与根 `plugin.json` 字节一致、`assets/logo.svg` | 双清单 SHA-256 一致；无禁用品牌前缀；`assets/logo.svg` `128×128` (`743 B`, 10.94% 留白)；`validate-staging` 0 findings | P1 (`3df611b`) + P5 (待提交) | **DONE** |
-| **P2-2 / §2.3** | `mcp_config.json` `"pele"` 短键 + `"command": "node"` + `"${PLUGIN_ROOT}/dist/mcp.cjs"` + `serverInfo.name="pele-diagrams"` | `mcp_config.json` 原文验证；`src/mcp/index.ts:49` `version: '1.0.0'`；`mcp-apps.test.ts:207-208` | P1 (`3df611b`) + P2 (`8a4ff63`) + P5 (待提交) | **DONE** |
+| **P2-1 / §2.1–2.2** | 合规更名 `pele-diagrams` / `Pele Diagrams`、权威 `.antigravity-plugin/plugin.json` 与根 `plugin.json` 字节一致、`assets/logo.svg` | 双清单 SHA-256 一致；无禁用品牌前缀；`assets/logo.svg` `128×128` (`743 B`, 10.94% 留白)；`validate-staging` 0 findings | P1 (`3df611b`) + P5 (`2ae36bb`) | **DONE** |
+| **P2-2 / §2.3** | `mcp_config.json` `"pele"` 短键 + `"command": "node"` + `"${PLUGIN_ROOT}/dist/mcp.cjs"` + `serverInfo.name="pele-diagrams"` | `mcp_config.json` 原文验证；`src/mcp/index.ts:49` `version: '1.0.0'`；`mcp-apps.test.ts:207-208` | P1 (`3df611b`) + P2 (`8a4ff63`) + P5 (`2ae36bb`) | **DONE** |
 | **P2-3 / §1.1, §2.3** | `${PLUGIN_DATA}`（`preferences.json`/`studio-index.json`/`drafts/`/`blobs/`）+ 旧 `sidecar_data` 只读一次性迁移 | `wave1-foundation.test.ts` & `mcp-apps.test.ts` 全通过 | P1 (`3df611b`) + P2 (`8a4ff63`) | **DONE** |
-| **P2-4 / §2.3, §6** | 双 `bin`（`pele-diagrams` & `agy-pele`）、`bin/*` `755`、`pele-diagrams mcp`、`npm pack` 清单 | `package.json` `bin`/`files`；`stat` 验证 `755`；`npm pack --dry-run` `28 files` | P1 (`3df611b`) + P5 (待提交) | **DONE** |
+| **P2-4 / §2.3, §6** | 双 `bin`（`pele-diagrams` & `agy-pele`）、`bin/*` `755`、`pele-diagrams mcp`、`npm pack` 清单 | `package.json` `bin`/`files`；`stat` 验证 `755`；`npm pack --dry-run` `28 files` | P1 (`3df611b`) + P5 (`2ae36bb`) | **DONE** |
 | **P3-1 / §4.1** | 零依赖 AST `ascii-renderer.ts`（五大族、CJK 宽度、`maxWidth=80`、可选 `kitty`/`iterm2` 动态探测） | `tests/ascii-renderer.test.ts` 全通过（含 `autonumber` 72 列 CJK 对齐）；ADR-011 规范导出 | P4 (`0a8da20`) | **DONE** |
 | **P3-2 / §4.2** | `palette.ts` 5 族 11 变体作用域 CSS（零 `:root` 泄漏、`host` 动态同步、`print-mono` 虚线） | `wave1-foundation.test.ts`；D6 `leakedRootVars: []`；截图 `01`–`04` | P1 (`3df611b`) + P3 (`8a4ff63`) | **DONE** |
 | **P3-3 / §4.3** | `check --format text\|json\|github-actions`、`hook post-edit`、`templates/` 3 模板、根零活跃 `hooks.json` | `test ! -e hooks.json`；`components.hooks: 0`；`--format github-actions` 实测 `0/0`；`templates/` 3 文件完好 | P1 (`3df611b`) | **DONE** |
-| **P4-1 / §1.1, §5.1** | 离线零 Key 核心不变量 + `agents/pele-architect.md`（frontmatter 仅 `name`/`description`/`license`） | `agents/pele-architect.md` (`5,596 B`)；`validate-staging` `agents: 1` | P5 (待提交) | **DONE** |
-| **P4-2 / §5.2** | 隔离 `src/ai/*` → 懒加载 `dist/ai-cli.cjs`（`Api-Revision: 2026-05-20`, `gemini-decision-2`, `gemini-4-*`, 无废弃参数, 2 轮自修复） | `dist/ai-cli.cjs` (`1,092,563 B`, `external: ['./ai-cli.cjs']`)；`ai-synergy.test.ts` 5 项 Mock 契约全过；缺 Key `EXIT=2` | P5 (待提交) | **DONE** |
-| **P4-3 / §5.3** | `rules/AGENTS.md` 与 `skills/pele-mermaid/SKILL.md`（MCP Apps + ASCII + NB3 `svg_layering` 路由 + `antigravity-preview-09-2026`） | `skills/pele-mermaid/SKILL.md:35-56,140-156` 逐行核验（`v1beta`, `timeout >= 300_000`, 省略 `max_output_tokens`） | P3 (`8a4ff63`) + P5 (待提交) | **DONE** |
+| **P4-1 / §1.1, §5.1** | 离线零 Key 核心不变量 + `agents/pele-architect.md`（frontmatter 仅 `name`/`description`/`license`） | `agents/pele-architect.md` (`5,596 B`)；`validate-staging` `agents: 1` | P5 (`2ae36bb`) | **DONE** |
+| **P4-2 / §5.2** | 隔离 `src/ai/*` → 懒加载 `dist/ai-cli.cjs`（`Api-Revision: 2026-05-20`, `gemini-decision-2`, `gemini-4-*`, 无废弃参数, 2 轮自修复） | `dist/ai-cli.cjs` (`1,092,563 B`, `external: ['./ai-cli.cjs']`)；`ai-synergy.test.ts` 5 项 Mock 契约全过；缺 Key `EXIT=2` | P5 (`2ae36bb`) | **DONE** |
+| **P4-3 / §5.3** | `rules/AGENTS.md` 与 `skills/pele-mermaid/SKILL.md`（MCP Apps + ASCII + NB3 `svg_layering` 路由 + `antigravity-preview-09-2026`） | `skills/pele-mermaid/SKILL.md:35-56,140-156` 逐行核验（`v1beta`, `timeout >= 300_000`, 省略 `max_output_tokens`） | P3 (`8a4ff63`) + P5 (`2ae36bb`) | **DONE** |
 | **蓝图 §§1–7** | 四道写回安全防线、33 图表回归、SPDX/shebang、全仓文档 0/0、上下文反腐化 GC、D1–D6 终验 | 本报告第 1–3 节；`AGENTS.md` 与 `.agents/rules/*.md` 均 `< 9,000 B` | 全阶段汇总 | **DONE** |
 
 ---
@@ -96,7 +96,7 @@
    - **ADR-008 / P-007（`hook post-edit` 冷启动延迟）**：因单体 `dist/cli.cjs`（`1.21 MB`）顶层静态加载 `pele`，独立子进程冷启动墙钟约 `214–233ms`（而进程内 `pele.render()` P95 为 `1.663ms`），测试阈值合理放宽至 `<500ms`，模板中建议前置扩展名过滤。
    - **ADR-009 / P-009（`card.html` 体积预算修订）**：官方 `@modelcontextprotocol/ext-apps@2.2.0` 自带 `~225–258 KiB` 运行时（含 `zod v4`），故按官方指引不手写 `postMessage` 桥接，预算从早期纸面 `< 150 KiB` 修订为 `<= 358,400 B` raw / `<= 102,400 B` gzip；实测 `324,499 B` raw / `87,517 B` gz（相对 `10 MiB` `ui://` 上限约 `3.1%`）。
    - **ADR-010 / P-010（安全边界与打包注入）**：已闭环 `SEC-01`/`SEC-02` 根目录夹紧与 `replace()` 函数回调防 `$'` 展开。
-   - **ADR-011 / P-013（Wave 3 契约与 `NB-1`）**：确立 `renderAsciiDiagram` / `renderTerminalGraphic` 规范导出名；保留非阻塞差异 `NB-1`（`card-app.ts:542` `< 5.0px` vs `node-inspector.ts:721` `> 5.0px`）。
+   - **ADR-011 / P-013（Wave 3 契约与 `NB-1`）**：确立 `renderAsciiDiagram` / `renderTerminalGraphic` 规范导出名；原 Wave 3 非阻塞差异 `NB-1` 现已**对齐**（`src/apps/card-app.ts:590` 使用 `<= DRAG_DEADZONE_PX`，与 `src/apps/node-inspector.ts:721` 的 `> dragThresholdPx` 严格一致，详见 `ADR-012`）。
 2. **既有非阻塞跟踪注记（Wave 2 `NOTE-01..04` + Phase 5 观察）**：
    - `NOTE-01`：`.pele-card-status` 为未使用 CSS 规则。
    - `NOTE-02`：回退预览按钮混用 `disabled` 与 `aria-disabled` 语义待统一。
@@ -110,18 +110,19 @@
 
 ---
 
-## 6. Git 提交链状态（截至审计时刻）
+## 6. Git 提交链状态（Backfill #2 已回填）
 
 ```mermaid
 flowchart LR
   C0["a3a4a6e (origin/main)<br/>roadmap & governance"]
   C1["3df611b<br/>Wave 1 (P1)"]
   C2["8a4ff63<br/>Wave 2 (P2+P3)"]
-  C3["0a8da20 (HEAD)<br/>Wave 3 (P4)"]
-  C4["[待提交]<br/>Wave 4/5 (P5 + 终验报告)"]
+  C3["0a8da20<br/>Wave 3 (P4)"]
+  C4["2ae36bb (HEAD)<br/>Wave 4 (P5) + Phase 5 (v1.0.0)"]
 
   C0 --> C1 --> C2 --> C3 --> C4
 ```
 
-- 工作区统计（审计时 `git diff --stat`，不含未跟踪新文件 `agents/`、`dist/ai-cli.cjs`、`scripts/visual-verify.mjs`、`src/ai/`、`tests/ai-synergy.test.ts`、`tests/visual/`、`docs/roadmap/visual-qa/` 与本报告）：`47 files changed, 1022 insertions(+), 26154 deletions(-)`（含物理删除 `sidecars/pele_studio/` 与 `src/sidecar/`）。
-- **建议放行下一步**：由编排器按原子流程回填 `docs/roadmap/plans/P5_*.md` §5、`00_MASTER_IMPLEMENTATION_PLAN.md` §5 及 `EXECUTION_DECISION_LOG.md` ADR-006（Backfill #1），交 `release-git-operator` 执行 Wave 4/5 作用域原子提交并回填真实 short SHA（Backfill #2）。
+- **Wave 4/5 已提交记录**：`2ae36bb`（完整 SHA `2ae36bb9099c29c0a7377f8b612bf83c7d77e16c`）— `feat(wave4): add pele-architect subagent, isolated AI CLI, retire sidecar, pass D6 visual QA, and release v1.0.0`；`67 files changed, 8319 insertions(+), 3643 deletions(-)`。
+- **审计快照备注**：审计提交前（不含当时未跟踪新文件）的工作区 `git diff --stat` 为 `47 files changed, 1022 insertions(+), 26154 deletions(-)`（含物理删除 `sidecars/pele_studio/` 与 `src/sidecar/`）。
+- **状态**：Backfill #1、原子提交 `2ae36bb` 及 Backfill #2 均已完成；收口回填提交与 `git push origin main` 随即执行。
