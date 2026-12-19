@@ -20,6 +20,7 @@
 | **ADR-008** | 2026-12-19 | 已采纳 | Wave 1 实测决策：`hook post-edit` 冷启动延迟、`writeBlob` 显式清理与 `build.mjs` 润色延后 P2 | P1, P2 | 接受 `214–233ms` 子进程墙钟（相对 `2.94ms` 进程内渲染）并将测试上限放宽至 `<500ms`；`writeBlob` 需显式调 `pruneBlobs()`；`build.mjs` 润色移交 P2 |
 | **ADR-009** | 2026-12-19 | 已采纳 | 修订 `dist/ui/card.html` 体积预算为 `< 350 KiB` 原始 / `< 100 KiB` gzip，统一打包官方 `@modelcontextprotocol/ext-apps@2.2.0` | P2, P3, P5 | 遵循官方指引不手写 `postMessage` 桥接；全量 `ui://` 仍远低于 `10 MiB` 上限（`~3%`）；局部修订 ADR-005 与 ADR-007 第 3 条 |
 | **ADR-010** | 2026-12-19 | 已采纳 | Wave 2 测试契约迁移、`SEC-01`/`SEC-02` 根目录夹紧策略与 `buildUiApps()` 注入/SPDX 规则 | P2, P3, P5 | 更新 `mcp-sidecar.test.ts` 协议断言同时 100% 保留 `401`/`403`/`200`/`409`；会话根目录非空时强夹紧并兼容空根 CLI；`replace()` 函数替换防 `$'` 展开且 SPDX 置 DOCTYPE 后 |
+| **ADR-011** | 2026-12-19 | 已采纳 | Wave 3 规范导出名定稿、`studio-app` 行号偏移派生、`card-app` 零引擎耦合与 `NB-1` 死区备忘 | P4, P5 | 确立 `renderAsciiDiagram`（`mode`）与 `renderTerminalGraphic` 为规范导出；`studio-app` 从 `subtitle`/`SaveBlockResponse.codeStartLine` 派生 `lineOffset` 保 `StudioTreeItem` 冻结；`card-app` 仅依赖服务端 `entityMap` |
 
 ---
 
@@ -328,6 +329,30 @@ Error: validation failed in strict mode: 2 warnings
   - `node scripts/validate-staging.mjs`：exit `0`，`findings: []`，`components.hooks: 0`，`components.sidecars: 1`
   - `node dist/cli.cjs check . --strict-mermaid`：`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`
 - **影响阶段与后续动作**：关联 [P2 Dossier](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md) §5、[P3 Dossier](plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md) §5 及 P5 退役检查表。
+
+---
+
+## ADR-011：Wave 3 规范导出名定稿、`studio-app` 行号偏移派生、`card-app` 零引擎耦合与 `NB-1` 死区备忘
+
+- **状态**：已采纳（2026-12-19；替代 P4 早期草案中的 `renderDiagramAscii` / `renderTerminalGraphicOrFallback` 命名与 `format` 选项字段）
+- **背景**：
+  1. Wave 3（`P4`）落地 `src/core/ascii-renderer.ts`、`src/core/node-map.ts` 与 `src/apps/node-inspector.ts` 接线时，实际导出接口较早期 P4 草案有所收紧（`renderAsciiDiagram` 返回结构化 `AsciiRenderResult`、`mode` 区分 `'unicode' | 'ascii'`；`renderTerminalGraphic` 接收预渲染 `svg`、`protocol` 与 `fallbackText`）。
+  2. `studio-app.ts` 需要为 `buildEntityMap()` 提供 Markdown 块的宿主 `lineOffset`，但不宜改动已在 Wave 2 冻结的 `StudioTreeItem` 契约结构。
+  3. `card.html` 必须保持零 `pele` / 零 `node-map` 引擎打包（守住 ADR-009 `<= 358,400 B` raw / `<= 102,400 B` gzip 预算）。
+  4. 独立 QA 审计（Wave 3 **PASS — 0 blocking, NB-1..NB-4**）发现 `card-app.ts` 与 `node-inspector.ts` 在 `5.0px` 拖拽死区边界上存在 `<` vs `>` 细微差异（`NB-1`）。
+- **决策**：
+  1. **ASCII 与终端图形规范导出名**：以 `src/core/ascii-renderer.ts` 实际导出 **`renderAsciiDiagram(source, { mode, maxWidth })`** 与 **`renderTerminalGraphic(svg, protocol, fallbackText)`** 为唯一权威 API（替代 P4 草案名 `renderDiagramAscii` / `renderTerminalGraphicOrFallback` 与 `format` 字段）。可选光栅化依赖 `@resvg/resvg-js` 通过动态拼接包名（`'@resvg/' + 'resvg-js'`）在运行时按需探测，确保 `esbuild` 永不静态打包。
+  2. **`studio-app.ts` 零破坏派生 `lineOffset`**：不修改冻结的 `StudioTreeItem` 类型；改为通过 `parseLineOffsetFromSubtitle(active.subtitle, active.kind)`（匹配 `:(\d+)$`）以及保存响应 `SaveBlockResponse.codeStartLine`（`>= 1`）派生并更新 `activeLineOffset`。
+  3. **`card-app.ts` 严格零引擎耦合**：`card-app.ts` 与 `dist/ui/card.html` 严禁引入 `src/core/node-map.ts` 或 `obsidianmd/pele`；内联卡片节点检查器仅消费服务端通过 `structuredContent.entityMap` 预计算下发的语义实体索引（实测 `card.html` 保持 `322,910 B raw / 87,132 B gzip`，零 `pele`/`node-map` 打包残留）。
+  4. **`NB-1` 死区边界差异备忘（非阻塞）**：`src/apps/card-app.ts:542` 使用 `Math.hypot(dx, dy) < DRAG_DEADZONE_PX`（`>= 5.0px` 进入拖拽），而 `src/apps/node-inspector.ts:721` 使用 `Math.hypot(dx, dy) > dragThresholdPx`（`> 5.0px` 抑制点击）。两者仅在精确等于 `5.0px` 时存在边界差；暂不触发 Wave 3 返工，若 Phase 5 触碰 UI 代码时顺手统一即可。
+- **实测证据 / 验证门禁（Wave 3 QA）**：
+  - `npm run typecheck`：exit `0`
+  - `node scripts/build.mjs --require-ui`：`card.html (322910 B raw, 87132 B gzip [CLI gzip -c: 86756 B])`, `studio.html (1090991 B raw, 373192 B gzip)`, `file-viewer.html (1047847 B raw, 360434 B gzip)`
+  - `npm test`：`tests 81, suites 9, pass 81, fail 0, cancelled 0, skipped 0, duration_ms 6007.767026`
+  - `node scripts/validate-staging.mjs`：exit `0`, `findings: []`, `components.hooks: 0`, `components.sidecars: 1`
+  - `node dist/cli.cjs check . --strict-mermaid`：`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`
+  - D4 棘轮清零（`Object.entries/keys/for..in`: `0`；`node:*` in browser modules: `0`；`100vh`/`<12px`/`localStorage`/CDN/`@google/genai`/`sidecar_sdk`/`as any`: `0`；static `@resvg/resvg-js`: `0`）。
+- **影响阶段与后续动作**：关联 [P4 Dossier](plans/P4_Wave3_Node_Inspector_and_Terminal_ASCII.md) §2.4/§5 及 Phase 5（D6 截图与可选 `NB-1` 对齐）。
 
 ---
 

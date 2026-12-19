@@ -511,4 +511,11 @@ body {
     border-inline: none;
     border-block: 2px solid var(--pele-bg);
   }
+
+  .pele-preview-pane .pele-inspector-slot,
+  .pele-preview-pane .pele-inspector-bar {
+    inset-block-end: 10px;
+    max-inline-size: calc(100% - 16px);
+    padding: 4px 10px;
+  }
 }

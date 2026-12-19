@@ -3,7 +3,8 @@
 > **文档角色**：Wave 3（`v0.8.0`）独立研究与实施计划（Research & Plan Dossier），对应总计划需求 **P1-7 / 蓝图 §3.5**（`node-map.ts` + `node-inspector.ts`）与 **P3-1 / 蓝图 §4.1**（`ascii-renderer.ts` + 终端降级与可选图形协议探测）。  
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [下一代架构升级设计蓝图](../architecture-v2-upgrade-design.md) · [决策账本（ADR）](../EXECUTION_DECISION_LOG.md) · [高频陷阱反思录](../RECURRING_ERROR_REFLECTIONS.md)  
 > **前置依赖（Preconditions）**：**P1（Wave 1）、P2（Wave 2A）、P3（Wave 2B）必须完成并验收通过**，再执行 P4 全量合入与终验（注：在 P2 冻结 `ui://` 与 `structuredContent` 契约后，Stage 3.1 纯核心 `node-map.ts` 与 `ascii-renderer.ts` 可在互斥锁下提前并行开发；Stage 3.2 `node-inspector.ts` 须在 P3 预留 `#pele-inspector-bar` 与 CSS 钩子后接线）。  
-> **跨阶段契约状态**：已于 2026-12-19 与 Planner C（P3、`28e13b26-bbdb-4ac4-99a5-981dcfc28632`）完成 **P3 ↔ P4 契约冻结**，并同步回报 Master Agent。
+> **状态**：`[x] Verified (pending SHA)`（2026-12-19，Wave 3 独立 QA：**PASS — 0 blocking defects, 4 non-blocking notes NB-1..NB-4**）  
+> **跨阶段契约状态**：已于 2026-12-19 与 Planner C（P3、`28e13b26-bbdb-4ac4-99a5-981dcfc28632`）完成 **P3 ↔ P4 契约冻结**，并同步回报 Master Agent；实际落地导出名与接线约束以 [ADR-011](../EXECUTION_DECISION_LOG.md) 为准。
 
 ---
 
@@ -18,7 +19,7 @@
 | `src/core/markdown.ts` | 提供 `extractMermaidBlocks`（含 1-based `codeStartLine` / `fenceEndLine` 与 LF/CRLF 偏移）、`hashCode`、`HashConflictError`、`writeFileAtomic` | `buildEntityMap()` 复用 `codeStartLine` 偏移计算宿主 `.md` 绝对行号（`sourceStartLine` / `sourceEndLine`） |
 | `src/cli/index.ts` | `render` 当前仅支持 `-f svg \| html`（L52, L65, L99），无 `--width` 参数；无 `ascii` / `unicode` / `kitty` / `iterm2` 分支 | 扩展 `render -f svg\|html\|ascii\|unicode\|kitty\|iterm2 --width <n>`（默认宽 `80`） |
 | `src/mcp/worker.ts` | 当前为 `v0.1.0` 静态 `<agent-embed>` 逻辑，尚未接入 P2 的 `hostSupportsUi` 协商与 `structuredContent` | 在 P2 改造基线上集成：UI 宿主写入 `structuredContent.entityMap`；非 UI 宿主返回 Unicode/ASCII 字符图 |
-| `scripts/build.mjs` | 通过 `esbuild` 产出 `dist/cli.cjs`、`dist/mcp.cjs`、`dist/mcp-worker.cjs`、`dist/card-runtime.js`（以及 P2/P3 新增的 `dist/ui/*.html`），注入 `OWN_LICENSE_BANNER` / `BUNDLE_LICENSE_BANNER` | `node-inspector.ts` 随 P3 前端打入 `dist/ui/card.html`（须守住 `< 150 KiB` 预算）与 `studio.html` |
+| `scripts/build.mjs` | 通过 `esbuild` 产出 `dist/cli.cjs`、`dist/mcp.cjs`、`dist/mcp-worker.cjs`、`dist/card-runtime.js`（以及 P2/P3 新增的 `dist/ui/*.html`），注入 `OWN_LICENSE_BANNER` / `BUNDLE_LICENSE_BANNER` | `node-inspector.ts` 随 P3 前端打入 `dist/ui/card.html`（按 [ADR-009](../EXECUTION_DECISION_LOG.md) 守住 `<= 358,400 B` raw / `<= 102,400 B` gzip 预算，零 `pele` / `node-map`）与 `studio.html` |
 | `tests/core.test.ts` | 强制零 `100vh`、零 `font-size: <12px`、SPDX/上游版权头与 `dist/cli.cjs` 首行 shebang（陷阱 **P-004**） | 保持原断言零弱化（D3 门禁），所有 `.pele-inspector-*` 样式严格守住红线 |
 | `tests/cli.test.ts` | 覆盖 `render`（svg/html）、`check`、`extract`、`upgrade-cards` | 保留原用例全绿，新增 ASCII/Unicode/宽幅与退化用例 |
 
@@ -55,7 +56,7 @@
 | :--- | :--- | :--- | :--- |
 | **SVG 定位属性名** | Planner C 草案提议重写注入 `data-pele-entity-id` | `pele@1.13.0` 已在 19/20 类图谱原生发射 **`data-id`**，无需修改 SVG 字符串 | **锁定原生 `data-id`**；悬停与选中态由 `node-inspector.ts` 切换 `data-pele-hover="true"` / `data-pele-selected="true"` |
 | **`sourceFile` vs `filePath`** | 蓝图 §3.3 `structuredContent` 用 `sourceFile`；§3.5 `DiagramEntityMap` 用 `filePath` | 两处命名不同易在接线时产生 `undefined` | 保留两处契约名并在 `worker.ts` / `card-app.ts` 显式映射 `entityMap.filePath = structuredContent.sourceFile` |
-| **`ext-apps` `request()` 签名** | 初期结构化接口写为 `request?(params)` | `@modelcontextprotocol/ext-apps@2.2.0` 的 `app.request(req, resultSchema)` 要求传入第 2 参数 `@standard-schema/spec` | `InspectorAppClient.request?` 增补可选 `schema?: unknown`；由 P3 `bridge.ts` 提供零依赖校验器封装，避免将 `zod` 打入 `< 150 KiB` 的 `card.html` |
+| **`ext-apps` `request()` 签名** | 初期结构化接口写为 `request?(params)` | `@modelcontextprotocol/ext-apps@2.2.0` 的 `app.request(req, resultSchema)` 要求传入第 2 参数 `@standard-schema/spec` | `InspectorAppClient.request?` 增补可选 `schema?: unknown`；由 P3 `bridge.ts` 提供零依赖校验器封装（后续 `card.html` 体积预算已由 [ADR-009](../EXECUTION_DECISION_LOG.md) 修订为 `<= 358,400 B` raw / `<= 102,400 B` gzip，并统一打包官方 `ext-apps@2.2.0`） |
 | **ASCII 默认宽度 `maxWidth`** | 蓝图 §4.1 表格写默认 `100`；Wave 3 任务要求聚焦 80 列终端快照 | SSH / CI / 默认 POSIX 终端基准为 **80 列** | `ascii-renderer.ts` 默认 `maxWidth = 80`（可配置 `--width <n>`，已入账 [ADR-007 #6](../EXECUTION_DECISION_LOG.md)） |
 | **`er` 与 `mindmap` 内部 ID 错位** | 易误用 `entity.id` 或 `node.id` | `er` 的 `entity.id` 为 `entity-CUSTOMER-0`（SVG 是 `CUSTOMER`）；`mindmap` 的 `node.id` 为数字（SVG 是 `node.nodeId`） | 严格使用 `er` 的 Map key 与 `mindmap` 的 `node.nodeId` |
 | **`swimlane` 类型误判** | 易仅判断 `model.type` | `parse('swimlane-beta ...')` 返回 `model.type === 'flowchart'` | 统一通过 `detectType(normalized) ?? model.type`（并核验 `model.mermaidType === 'swimlane'`）识别 |
@@ -72,7 +73,7 @@
 flowchart LR
   Source["Mermaid / Pele 源码<br/>(.md 代码块或 .mmd 文件)"]
   NodeMap["src/core/node-map.ts<br/>(buildEntityMap, 零依赖)"]
-  Ascii["src/core/ascii-renderer.ts<br/>(renderDiagramAscii + CJK 列宽)"]
+  Ascii["src/core/ascii-renderer.ts<br/>(renderAsciiDiagram + CJK 列宽)"]
   Worker["src/mcp/worker.ts<br/>(hostSupportsUi 能力协商)"]
   CLI["src/cli/index.ts<br/>(render -f ascii/unicode/kitty/iterm2)"]
   Apps["P3 UI 宿主壳<br/>(card-app.ts / studio-app.ts)"]
@@ -251,20 +252,29 @@ sequenceDiagram
 
 ### 2.4 `src/core/ascii-renderer.ts` — 零依赖 AST 终端字符渲染器
 
+> **命名对齐说明（NB-2 / [ADR-011](../EXECUTION_DECISION_LOG.md)）**：实际落地规范导出名为 `renderAsciiDiagram`（选项字段 `mode`）与 `renderTerminalGraphic`（替代本 dossier 早期草案名 `renderDiagramAscii` / `renderTerminalGraphicOrFallback` 与 `format` 字段）。
+
 ```ts
-export type AsciiRenderFormat = 'unicode' | 'ascii';
-export type TerminalGraphicFormat = 'kitty' | 'iterm2';
+export type AsciiRenderMode = 'unicode' | 'ascii';
+export type TerminalGraphicProtocol = 'kitty' | 'iterm2';
 
 export interface AsciiRenderOptions {
-  format?: AsciiRenderFormat; // 默认 'unicode'
+  mode?: AsciiRenderMode;     // 默认 'unicode'（替代草案名 format）
   maxWidth?: number;          // 默认 80，最小夹紧为 32
 }
 
+export interface AsciiRenderResult {
+  text: string;
+  diagramType: string;
+  mode: AsciiRenderMode;
+  maxWidth: number;
+  width: number;
+  lines: number;
+}
+
 export interface TerminalGraphicResult {
-  supported: boolean;
-  protocol: TerminalGraphicFormat;
-  output: string;             // Kitty/iTerm2 转义序列，或降级后的 Unicode/ASCII 文本
-  rendererUsed?: 'resvg-js' | 'rsvg-convert';
+  payload: string;
+  protocolUsed: TerminalGraphicProtocol | 'unicode';
   fallbackReason?: string;
 }
 
@@ -274,16 +284,16 @@ export function truncateToWidth(text: string, maxCols: number, ellipsis?: string
 export function padToWidth(text: string, targetCols: number, align?: 'left' | 'center' | 'right'): string;
 
 // 主渲染入口（直接消费 pele.parse() AST，零外部依赖）
-export function renderDiagramAscii(
+export function renderAsciiDiagram(
   source: string,
   options?: AsciiRenderOptions
-): string;
+): AsciiRenderResult;
 
-// 可选终端高清协议封装（探测 @resvg/resvg-js 或 rsvg-convert，缺失则优雅退回 Unicode）
-export function renderTerminalGraphicOrFallback(
-  source: string,
-  protocol: TerminalGraphicFormat,
-  options?: AsciiRenderOptions & { svg?: string; theme?: ThemeMode }
+// 可选终端高清协议封装（探测 rsvg-convert 或动态 require @resvg/resvg-js，缺失则优雅退回 fallbackText）
+export function renderTerminalGraphic(
+  svg: string,
+  protocol: TerminalGraphicProtocol,
+  fallbackText: string
 ): TerminalGraphicResult;
 ```
 
@@ -315,7 +325,7 @@ swimlane-beta LR
 - 若探测成功：光栅化 `renderDiagram(source, { standaloneSvg: true, theme }).themedSvg` 为 PNG Buffer，按协议编码输出：
   - **Kitty Graphics Protocol**：`\x1b_Gf=100,a=T,m=1;<base64-chunk>\x1b\\`（每片 `<= 4096` 字节，末片 `m=0`）。
   - **iTerm2 Inline Images**：`\x1b]1337;File=inline=1;size=<bytes>:<base64>\x07`。
-- 若两者均未安装（或渲染失败）：`supported: false`，自动降级调用 `renderDiagramAscii(source, { format: 'unicode', maxWidth })`，CLI 向 `stderr` 输出一条简洁安装提示（`Install @resvg/resvg-js or rsvg-convert for kitty/iterm2 output; fell back to unicode.`），退出码仍为 **`0`**。
+- 若两者均未安装（或渲染失败）：`protocolUsed: 'unicode'`，`payload` 返回由 `renderAsciiDiagram(source, { mode: 'unicode', maxWidth })` 生成的回退文本，CLI 向 `stderr` 输出一条简洁安装提示（`Install @resvg/resvg-js or rsvg-convert for kitty/iterm2 output; fell back to unicode.`），退出码仍为 **`0`**。
 
 ### 2.5 CLI 与非 UI MCP 集成契约
 
@@ -325,7 +335,7 @@ swimlane-beta LR
    - **向后兼容**：`pele-diagrams render` 与 `agy-pele render` 同源入口，`svg`/`html` 输出行为 100% 不变。
 2. **`src/mcp/worker.ts`**：
    - **GUI 宿主（`hostSupportsUi === true`）**：`pele_render_card` 在 `structuredContent` 中附带 `entityMap: buildEntityMap(normalized, { filePath: sourceFile, blockIndex, lineOffset })`；若序列化字节 `> 800 KiB`，沿用 P2 的 `blobs/<itemId>.json` 暂存与 `pele_app_get_item` 分块拉取逻辑。
-   - **非 UI 宿主（`hostSupportsUi === false`，例如 `agy` CLI / SSH 终端）**：`pele_render_card` 在 `content[0].text` 中返回简短元数据头（图类型、宽高、语法状态）+ `renderDiagramAscii(code, { format: 'unicode', maxWidth: 80 })` 字符图，**严禁输出 `<agent-embed>` 或 HTML 碎片**。
+   - **非 UI 宿主（`hostSupportsUi === false`，例如 `agy` CLI / SSH 终端）**：`pele_render_card` 在 `content[0].text` 中返回简短元数据头（图类型、宽高、语法状态）+ `renderAsciiDiagram(code, { mode: 'unicode', maxWidth: 80 })` 字符图，**严禁输出 `<agent-embed>` 或 HTML 碎片**。
 
 ---
 
@@ -343,9 +353,9 @@ swimlane-beta LR
 | 轨道 | 负责角色 | `OWNED_FILES` | `FORBIDDEN_FILES` | 核心工作内容 |
 | :--- | :--- | :--- | :--- | :--- |
 | **Track C** | `ui-ux-stitch-engineer` | `src/apps/node-inspector.ts`<br/>`src/apps/card-app.ts`（仅接线槽位）<br/>`src/apps/studio-app.ts`（仅接线槽位）<br/>`src/apps/styles/inspector.css`（或 P3 既有样式文件）<br/>`tests/node-inspector.test.ts` | `src/core/*`、`src/cli/*`、`src/mcp/*`、`tests/core.test.ts`（禁改既有断言） | 落地 `mountNodeInspector()` 与 `.pele-inspector-*` 样式（`>= 12px`、零 `100vh`、零 `:root`、`[data-pele-hover]`/`[data-pele-selected]` 高亮环），接入 P3 预留 `#pele-inspector-bar` 与 `bridge.ts` 的 `createInspectorClient()`；补齐 Mock `-32601` 降级、多选、`5px` 拖拽死区与能力隐藏单测 |
-| **Track D** | `backend-core-engineer` | `src/cli/index.ts`<br/>`src/mcp/worker.ts`<br/>`tests/cli.test.ts`（仅新增断言，禁删改既有）<br/>`dist/*`（经 `npm run build` 重建）<br/>`docs/roadmap/RECURRING_ERROR_REFLECTIONS.md`（仅回填 P-001 新增 `pie`/`cynefin` `Map` 与 `er` key 陷阱） | `src/apps/*`、`src/core/node-map.ts`、`src/core/ascii-renderer.ts`、`tests/core.test.ts`、`package.json` | 接入 CLI `-f ascii\|unicode\|kitty\|iterm2 --width <n>`；接入 MCP `worker.ts` 的 `entityMap` 输出（注意 `entityMap.filePath = structuredContent.sourceFile`）与非 UI 宿主 Unicode 字符图降级；运行 `npm run build` 重建全部产物并确认 `dist/ui/card.html < 150 KiB`；同步补充 `agentflow` subgraph 的实际 SVG class 校验 |
+| **Track D** | `backend-core-engineer` | `src/cli/index.ts`<br/>`src/mcp/worker.ts`<br/>`tests/cli.test.ts`（仅新增断言，禁删改既有）<br/>`dist/*`（经 `npm run build` 重建）<br/>`docs/roadmap/RECURRING_ERROR_REFLECTIONS.md`（仅回填 P-001 新增 `pie`/`cynefin` `Map` 与 `er` key 陷阱） | `src/apps/*`、`src/core/node-map.ts`、`src/core/ascii-renderer.ts`、`tests/core.test.ts`、`package.json` | 接入 CLI `-f ascii\|unicode\|kitty\|iterm2 --width <n>`；接入 MCP `worker.ts` 的 `entityMap` 输出（注意 `entityMap.filePath = structuredContent.sourceFile`）与非 UI 宿主 Unicode 字符图降级；运行 `npm run build` 重建全部产物并确认 `dist/ui/card.html` 符合 ADR-009（`<= 358,400 B` raw / `<= 102,400 B` gzip）；同步补充 `agentflow` subgraph 的实际 SVG class 校验 |
 
-> **体积监控提示（P-004 与 P2 红线）**：Track C 完成接线并由 Track D 执行 `npm run build` 后，务必核验 `dist/ui/card.html` 是否仍严格 `< 150 KiB`（`node-inspector.ts` 目标体积 `< 12 KiB` minified，且不得引入 `zod` 或 `pele` 引擎至 `card.html`）。
+> **体积监控提示（P-004 与 [ADR-009](../EXECUTION_DECISION_LOG.md) 预算口径）**：Track C 完成接线并由 Track D 执行 `npm run build` 后，务必核验 `dist/ui/card.html` 严格守住 **ADR-009** 预算（`<= 358,400 B` raw / `<= 102,400 B` gzip，且不得引入 `pele` 或 `node-map` 引擎至 `card.html`）。
 
 ---
 
@@ -357,7 +367,7 @@ swimlane-beta LR
 | **D2 差分等价性** | 1. `pele-diagrams render -f unicode --width 80` 与 `agy-pele render -f unicode --width 80` 逐字节一致。<br/>2. 非 UI MCP `pele_render_card` 文本输出中的字符图与 CLI `render -f unicode --width 80` 一致。<br/>3. 既有 `render -f svg` / `-f html` 输出与 P3 基线无非预期退化。 | 执行双 shim CLI diff 对比与 MCP stdio 非 UI 握手测试（含在 `tests/cli.test.ts` / MCP 集成测试中） |
 | **D3 零妥协既有回归** | `tests/core.test.ts`、`tests/cli.test.ts`、`tests/mcp-sidecar.test.ts`（或 P2 演进后的 MCP 套件）**零弱化、零跳过、全量通过**。 | `npm test` |
 | **D4 零残留旧模式棘轮** | 1. `src/core/node-map.ts`、`src/core/ascii-renderer.ts` 对 Pele AST 集合零误用 `Object.entries` / `Object.keys` / `for...in`。<br/>2. `package.json` 零新增核心运行时依赖（无 `@resvg/resvg-js`、无 `zod`、无 `@google/genai`）。<br/>3. `src/apps/node-inspector.ts` 与 `dist/ui/*.html` 零 `100vh`、零 `font-size: <12px`、零宿主 `:root` 写入、零 `localStorage`、零外网 CDN。 | 见下方 **D4/D5 精确命令块**（棘轮 grep 须零命中，`dependencies` 仅含 `pele`） |
-| **D5 全栈构建/插件/文档 CI** | `tsc --noEmit` 通过；`dist/` 含完整 SPDX/上游版权头且 `dist/cli.cjs` 首行 `#!/usr/bin/env node\n`；`dist/ui/card.html < 150 KiB`；全仓 Markdown `--strict-mermaid` 0 error / 0 warning；暂存目录 `agy plugin validate --strict --json` 通过；治理文档均 `< 9,000` 字节 UTF-8。 | 见下方 **D4/D5 精确命令块** |
+| **D5 全栈构建/插件/文档 CI** | `tsc --noEmit` 通过；`dist/` 含完整 SPDX/上游版权头且 `dist/cli.cjs` 首行 `#!/usr/bin/env node\n`；`dist/ui/card.html` 符合 [ADR-009](../EXECUTION_DECISION_LOG.md)（`<= 358,400 B` raw / `<= 102,400 B` gzip）；全仓 Markdown `--strict-mermaid` 0 error / 0 warning；暂存目录 `agy plugin validate --strict --json` 通过；治理文档均 `< 9,000` 字节 UTF-8。 | 见下方 **D4/D5 精确命令块** |
 | **D6 无头 Chromium 视觉门禁** | 渲染含 `node-inspector` 的 `card.html` 与 `studio.html`（覆盖亮/暗态及 `flexoki`/`gov`/`github`/`host`/`print-mono` 代表主题）：1) 选中节点后可见清晰 `[data-pele-selected="true"]` 焦点环（`--pele-accent` 对比度可读）与浮动操作条（`.pele-inspector-bar`）；2) `sequence` 顶底参与者成对高亮；3) 悬停 `[data-pele-hover="true"]` 指针样式正确；4) 计算字号全部 `>= 12px`，无水平/垂直裁切或溢出；5) 模拟 `global` 能力缺失时操作条无死按钮；归档截图供 Phase 5 终验报告引用。 | 无头 Chromium / Playwright 截图脚本核验 + DOM computed-style 断言（输出路径在执行阶段记录于 §5） |
 
 **D4 / D5 可直接复制执行的精确验证命令**：
@@ -380,23 +390,35 @@ wc -c AGENTS.md .agents/rules/*.md
 
 ## §5 实际验证结果与代码行数变化（Actual Verification Results & LOC Delta）
 
-> **占位符（Placeholder）**：待 P4 实现与 `independent-qa-critic` 独立执行 D1–D6 审计完成后，按真实命令输出**原样回填**；严禁预先填入推测数据。
-
-- **执行日期**：*(pending)*
-- **Track A/B/C/D 完成状态**：*(pending)*
-- **D1–D6 实测输出摘要**：*(pending)*
-- **`dist/ui/card.html` 实测字节数（预算 `< 153,600` B / `150 KiB`）**：*(pending)*
-- **新增 / 修改文件 LOC Delta（`git diff --stat`）**：*(pending)*
-- **D6 视觉截图路径与计算样式审计结论**：*(pending)*
-- **关联回填**：*(pending — 同步更新 `00_MASTER_IMPLEMENTATION_PLAN.md` §5、`RECURRING_ERROR_REFLECTIONS.md` P-001 增补；`maxWidth=80` 已于 ADR-007 #6 落账)*
+- **执行日期**：2026-12-19
+- **QA 审计总评**：**PASS — 0 blocking defects, 4 non-blocking notes (`NB-1`..`NB-4`)**
+- **D1–D6 实测输出摘要（原样回填）**：
+  - `npm run typecheck`：exit `0`
+  - `node scripts/build.mjs --require-ui`：
+    - `card.html (322910 B raw, 87132 B gzip [CLI gzip -c: 86756 B])` — 严格低于 ADR-009 上限（`<= 358,400 B` raw / `<= 102,400 B` gzip），且 **zero `pele` / `node-map` bundled in `card.html`**
+    - `studio.html (1090991 B raw, 373192 B gzip)`
+    - `file-viewer.html (1047847 B raw, 360434 B gzip)`
+  - `npm test`：`tests 81, suites 9, pass 81, fail 0, cancelled 0, skipped 0, duration_ms 6007.767026`
+  - `node scripts/validate-staging.mjs`：exit `0`, `findings: []`, `components.hooks: 0`, `components.sidecars: 1`（按 [ADR-006](../EXECUTION_DECISION_LOG.md) 保留至 P5 退役）
+  - `node dist/cli.cjs check . --strict-mermaid`：`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`
+  - **Live CJK CLI smoke renders**：已验证 `flowchart LR`（unicode 与 pure ascii）及 `sequenceDiagram` CJK + `autonumber` 精确 72 列对齐。
+  - **D4 零残留棘轮**：全部清零 — `Object.entries/keys/for..in`: `0`；`node:*` in browser modules: `0`；`100vh`/`<12px`/`localStorage`/CDN/`@google/genai`/`sidecar_sdk`/`as any`: `0`；static `@resvg/resvg-js`: `0`（`src/core/ascii-renderer.ts` 通过动态 `runtimePkg = '@resvg/' + 'resvg-js'` 加载）。
+- **非阻塞审计备忘（`NB-1`..`NB-4`）**：
+  - **NB-1**：`src/apps/card-app.ts`（L542 `< DRAG_DEADZONE_PX`，即 `>= 5.0px` 触发拖拽）与 `src/apps/node-inspector.ts`（L721 `> dragThresholdPx`，即 `> 5.0px` 抑制点击）存在细微 `>= 5.0px` vs `> 5.0px` 死区边界不一致；Phase 5 若触碰 UI 可顺手对齐。
+  - **NB-2**：本 dossier 内残留的旧草案命名与旧 `< 150 KiB` 预算引用已在本轮回填中对齐至 ADR-009（`<= 358,400 B` raw / `<= 102,400 B` gzip）与 ADR-011（`renderAsciiDiagram` / `renderTerminalGraphic`、`mode` 选项）。
+  - **NB-3**：D6 无头 Chromium 截图与计算样式终验计划在 **Phase 5** 集中执行归档。
+  - **NB-4**：见 Wave 3 QA 完整记录（交接摘要未展开具体条目，本处不臆测补充）。
+- **工作区代码改动统计（`git diff --stat`，不含未跟踪新文件 `src/apps/node-inspector.ts`、`src/core/ascii-renderer.ts`、`src/core/node-map.ts`、`tests/ascii-renderer.test.ts`、`tests/node-map.test.ts`）**：
+  - `16 files changed, 9840 insertions(+), 5090 deletions(-)`（含预构建 `dist/*` 与此前暂留的 `P2`/`P3` Backfill #2 治理文档改动；精确 Wave 3 原子提交边界由 `release-git-operator` 暂存时界定）。
+- **关联回填**：已同步更新 [00_MASTER_IMPLEMENTATION_PLAN.md](../00_MASTER_IMPLEMENTATION_PLAN.md) §5、[EXECUTION_DECISION_LOG.md](../EXECUTION_DECISION_LOG.md)（`ADR-011`）、[RECURRING_ERROR_REFLECTIONS.md](../RECURRING_ERROR_REFLECTIONS.md)（`P-013`）。
 
 ---
 
 ## §6 Git 提交检查点（Git Commit Checkpoint）
 
-> **占位符（Placeholder）**：待 Audit 与 Backfill #1 完成后，由 `release-git-operator` 按作用域创建原子 Commit，并运行 `git rev-parse --short HEAD` 回填真实 SHA。
+> **占位符（Placeholder）**：待 Backfill #1 完成后，由 `release-git-operator` 按作用域创建原子 Commit，并运行 `git rev-parse --short HEAD` 回填真实 SHA。
 
-- **Stage 3.1 Commit SHA**：*(pending)*
-- **Stage 3.2 Commit SHA**：*(pending)*
+- **Stage 3.1 Commit SHA**：`[待原子提交后回填]`
+- **Stage 3.2 Commit SHA**：`[待原子提交后回填]`
 - **Commit Message 建议**：`feat(p4): add AST node-map inspector and zero-dep ASCII terminal renderer`
-- **已验证暂存边界**：*(pending)*
+- **已验证暂存边界**：`[待原子提交后回填]`

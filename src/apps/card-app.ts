@@ -40,6 +40,8 @@ import {
   type NodeInspectorHandle,
 } from './bridge.js';
 
+import { mountNodeInspector } from './node-inspector.js';
+
 export interface CardAppMountOptions {
   inspectorFactory?: NodeInspectorFactory;
   onReady?: (handle: CardAppHandle) => void;
@@ -54,6 +56,7 @@ export interface CardAppHandle {
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 4.0;
 const WHEEL_FACTOR = 1.12;
+const activeCardHandles = new WeakMap<HTMLElement, CardAppHandle>();
 
 export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle | null {
   const cardEl = document.getElementById('pele-card');
@@ -77,19 +80,28 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     return null;
   }
 
+  activeCardHandles.get(cardEl)?.destroy();
+
   const app = createMcpApp('pele-card', '1.0.0');
   const queue = new RpcQueue(4);
+  const listenerAbort = new AbortController();
+  const listenerOpts = { signal: listenerAbort.signal };
 
+  let destroyed = false;
   let hostTheme: 'light' | 'dark' | undefined;
   let hostMaxHeight: number | undefined;
   let auxPaneSupported = true;
   let stopThemeObserver: (() => void) | null = null;
   let stopSepObserver: (() => void) | null = null;
   let inspectorHandle: NodeInspectorHandle | null = null;
-  let pendingInspectorFactory: NodeInspectorFactory | null = options.inspectorFactory ?? null;
+  let activeInspectorFactory: NodeInspectorFactory | null = null;
+  let pendingInspectorFactory: NodeInspectorFactory = options.inspectorFactory ?? mountNodeInspector;
+  let lastInspectorActive: boolean | null = null;
 
   let currentPayload: PeleRenderCardStructuredContent | null = null;
+  let currentRenderedItemId: string | null = null;
   let currentEntityMap: DiagramEntityMap | null = null;
+  let currentViewMode = cardEl.getAttribute('data-view-mode') || 'diagram';
   let currentHeightMode: HeightMode = 'auto';
   let currentFixedHeight: number | undefined;
   let currentPngScale = 2;
@@ -129,6 +141,7 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
 
   const applyTransform = () => {
     panLayerEl.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale})`;
+    stageEl.style.setProperty('--pele-zoom-scale', String(scale));
     if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(scale * 100)}%`;
   };
 
@@ -198,11 +211,30 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     };
   };
 
-  const mountOrUpdateInspector = () => {
-    if (!inspectorSlotEl) return;
-    if (!inspectorHandle && pendingInspectorFactory) {
-      inspectorHandle = pendingInspectorFactory({
+  const syncInspectorVisibility = (force = false) => {
+    const hasEntities = Boolean(currentEntityMap && currentEntityMap.entities.length > 0);
+    const active = currentViewMode !== 'code' && hasEntities;
+    cardEl.classList.toggle('has-inspector', active);
+    if (inspectorHandle && (force || active !== lastInspectorActive)) {
+      lastInspectorActive = active;
+      inspectorHandle.setEnabled(active);
+    }
+  };
+
+  const mountOrUpdateInspector = (forceRecreate = false) => {
+    if (destroyed || !inspectorSlotEl) return;
+    if (inspectorHandle && (forceRecreate || activeInspectorFactory !== pendingInspectorFactory)) {
+      inspectorHandle.destroy();
+      inspectorHandle = null;
+      activeInspectorFactory = null;
+      lastInspectorActive = null;
+    }
+    if (!inspectorHandle) {
+      activeInspectorFactory = pendingInspectorFactory;
+      lastInspectorActive = null;
+      inspectorHandle = activeInspectorFactory({
         app: createInspectorClient(app, () => {
+          if (destroyed) return;
           auxPaneSupported = false;
           inspectorHandle?.updateCapabilities(getCaps());
         }),
@@ -212,27 +244,39 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
         getEntityMap: () => currentEntityMap,
         getCapabilities: getCaps,
         onStatus: (msg) => announce(msg),
-        enabled: true,
+        enabled: currentViewMode !== 'code',
         dragThresholdPx: DRAG_DEADZONE_PX,
       });
-      cardEl.classList.add('has-inspector');
     }
-    if (inspectorHandle) {
-      inspectorHandle.updateCapabilities(getCaps());
-      inspectorHandle.updateEntityMap(currentEntityMap);
-    }
+    inspectorHandle.updateCapabilities(getCaps());
+    inspectorHandle.updateEntityMap(currentEntityMap);
+    syncInspectorVisibility(false);
   };
 
   const showError = (msg: string) => {
     if (skeletonEl) skeletonEl.hidden = true;
+    currentEntityMap = null;
+    currentRenderedItemId = null;
+    inspectorHandle?.clearSelection();
+    mountOrUpdateInspector();
     const errDiv = document.createElement('div');
     errDiv.className = 'pele-card-error';
     errDiv.textContent = msg;
     panLayerEl.replaceChildren(errDiv);
   };
 
-  const applyDiagramContent = (svg: string, code: string, entityMap: DiagramEntityMap | null) => {
+  const applyDiagramContent = (
+    svg: string,
+    code: string,
+    entityMap: DiagramEntityMap | null,
+    itemId?: string
+  ) => {
+    if (destroyed) return;
     if (skeletonEl) skeletonEl.hidden = true;
+    if (itemId !== undefined && itemId !== currentRenderedItemId) {
+      inspectorHandle?.clearSelection();
+      currentRenderedItemId = itemId;
+    }
     panLayerEl.innerHTML = svg;
     const svgEl = panLayerEl.querySelector('svg');
     if (svgEl) {
@@ -246,7 +290,9 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     codeEl.textContent = code;
     currentEntityMap = entityMap;
     mountOrUpdateInspector();
-    requestAnimationFrame(() => fitToStage());
+    requestAnimationFrame(() => {
+      if (!destroyed) fitToStage();
+    });
   };
 
   const hydrateOversized = async (itemId: string, sourceFile?: string, blockIndex?: number) => {
@@ -263,7 +309,7 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
       { itemId, kind: 'blob', includeEntityMap: true },
       `blob:${itemId}`
     );
-    if (activeFetchItemId !== itemId) return;
+    if (destroyed || activeFetchItemId !== itemId) return;
     activeFetchItemId = null;
 
     if (!res.ok || !res.data?.item) {
@@ -276,13 +322,13 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     if (typeof item.width === 'number' && item.width > 0) currentWidth = Math.ceil(item.width);
     if (typeof item.height === 'number' && item.height > 0) currentHeight = Math.ceil(item.height);
     const mapped = mapEntityMapWithSourceFile(item.entityMap, sourceFile ?? item.filePath, blockIndex ?? item.blockIndex);
-    applyDiagramContent(item.svg || '', item.code || '', mapped);
+    applyDiagramContent(item.svg || '', item.code || '', mapped, itemId);
     reportSizeNow();
     announce('已加载完整图表', 'ok');
   };
 
   const handleToolResultPayload = (raw: unknown) => {
-    if (!isRecord(raw)) return;
+    if (destroyed || !isRecord(raw)) return;
     const payload = raw as unknown as PeleRenderCardStructuredContent;
     if (payload.ok !== true || typeof payload.itemId !== 'string') return;
 
@@ -313,6 +359,9 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     reportSizeNow();
 
     if (payload.oversized) {
+      currentEntityMap = null;
+      inspectorHandle?.clearSelection();
+      mountOrUpdateInspector();
       codeEl.textContent = payload.code || '// 正在从本地缓存加载完整源码…';
       void hydrateOversized(payload.itemId, payload.sourceFile, payload.blockIndex);
       return;
@@ -323,7 +372,7 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
       payload.sourceFile,
       payload.blockIndex
     );
-    applyDiagramContent(payload.svg || '', payload.code || '', mapped);
+    applyDiagramContent(payload.svg || '', payload.code || '', mapped, payload.itemId);
   };
 
   const applyHostCtx = (ctx: McpUiHostContext | undefined) => {
@@ -353,72 +402,106 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
   // Wire view toggle buttons
   const viewBtns = Array.from(cardEl.querySelectorAll<HTMLButtonElement>('button[data-view]'));
   for (const btn of viewBtns) {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.view;
-      if (!mode) return;
-      cardEl.setAttribute('data-view-mode', mode);
-      viewBtns.forEach((b) =>
-        b.setAttribute('aria-pressed', b.dataset.view === mode ? 'true' : 'false')
-      );
-      requestAnimationFrame(() => {
-        if (mode !== 'code') fitToStage();
-      });
-    });
+    btn.addEventListener(
+      'click',
+      () => {
+        const mode = btn.dataset.view;
+        if (!mode) return;
+        currentViewMode = mode;
+        cardEl.setAttribute('data-view-mode', mode);
+        viewBtns.forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.view === mode ? 'true' : 'false')
+        );
+        syncInspectorVisibility(false);
+        requestAnimationFrame(() => {
+          if (!destroyed && mode !== 'code') fitToStage();
+        });
+      },
+      listenerOpts
+    );
   }
 
-  themeSelect?.addEventListener('change', () => {
-    const mode = normalizeThemeMode(themeSelect.value);
-    setTheme(mode, true);
-    const label = themeSelect.selectedOptions[0]?.textContent || mode;
-    announce(`配色：${label}`);
-  });
+  themeSelect?.addEventListener(
+    'change',
+    () => {
+      const mode = normalizeThemeMode(themeSelect.value);
+      setTheme(mode, true);
+      const label = themeSelect.selectedOptions[0]?.textContent || mode;
+      announce(`配色：${label}`);
+    },
+    listenerOpts
+  );
 
-  document.getElementById('pele-zoom-in')?.addEventListener('click', () => zoomAt(1.2));
-  document.getElementById('pele-zoom-out')?.addEventListener('click', () => zoomAt(1 / 1.2));
-  document.getElementById('pele-zoom-reset')?.addEventListener('click', () => fitToStage());
+  document.getElementById('pele-zoom-in')?.addEventListener('click', () => zoomAt(1.2), listenerOpts);
+  document.getElementById('pele-zoom-out')?.addEventListener('click', () => zoomAt(1 / 1.2), listenerOpts);
+  document.getElementById('pele-zoom-reset')?.addEventListener('click', () => fitToStage(), listenerOpts);
 
-  heightBtn?.addEventListener('click', () => {
-    currentHeightMode = currentHeightMode === 'auto' ? 'compact' : 'auto';
-    heightBtn.setAttribute('aria-pressed', currentHeightMode === 'auto' ? 'true' : 'false');
-    reportSizeNow();
-    requestAnimationFrame(() => fitToStage());
-    announce(currentHeightMode === 'auto' ? '已切至自适应高度' : '已切至紧凑高度');
-  });
+  heightBtn?.addEventListener(
+    'click',
+    () => {
+      currentHeightMode = currentHeightMode === 'auto' ? 'compact' : 'auto';
+      heightBtn.setAttribute('aria-pressed', currentHeightMode === 'auto' ? 'true' : 'false');
+      reportSizeNow();
+      requestAnimationFrame(() => {
+        if (!destroyed) fitToStage();
+      });
+      announce(currentHeightMode === 'auto' ? '已切至自适应高度' : '已切至紧凑高度');
+    },
+    listenerOpts
+  );
 
-  fullscreenBtn?.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement === cardEl) {
-        await document.exitFullscreen();
-      } else if (typeof cardEl.requestFullscreen === 'function') {
-        await cardEl.requestFullscreen();
-      } else {
-        throw new Error('Fullscreen unsupported');
+  fullscreenBtn?.addEventListener(
+    'click',
+    async () => {
+      try {
+        if (document.fullscreenElement === cardEl) {
+          await document.exitFullscreen();
+        } else if (typeof cardEl.requestFullscreen === 'function') {
+          await cardEl.requestFullscreen();
+        } else {
+          throw new Error('Fullscreen unsupported');
+        }
+      } catch {
+        announce('当前宿主限制内联全屏，请打开右侧 Pele Studio 工作台查看', 'neutral');
       }
-    } catch {
-      announce('当前宿主限制内联全屏，请打开右侧 Pele Studio 工作台查看', 'neutral');
-    }
-  });
+    },
+    listenerOpts
+  );
 
-  document.addEventListener('fullscreenchange', () => {
-    const isFs = document.fullscreenElement === cardEl;
-    fullscreenBtn?.setAttribute('aria-pressed', isFs ? 'true' : 'false');
-    requestAnimationFrame(() => fitToStage());
-  });
+  document.addEventListener(
+    'fullscreenchange',
+    () => {
+      const isFs = document.fullscreenElement === cardEl;
+      fullscreenBtn?.setAttribute('aria-pressed', isFs ? 'true' : 'false');
+      requestAnimationFrame(() => {
+        if (!destroyed) fitToStage();
+      });
+    },
+    listenerOpts
+  );
 
-  document.getElementById('pele-export-svg')?.addEventListener('click', () => {
-    const svg = panLayerEl.querySelector('svg');
-    if (!svg) return;
-    downloadSvgFromElement(svg, cardEl, currentSlug, true);
-    announce('SVG 已导出', 'ok');
-  });
+  document.getElementById('pele-export-svg')?.addEventListener(
+    'click',
+    () => {
+      const svg = panLayerEl.querySelector('svg');
+      if (!svg) return;
+      downloadSvgFromElement(svg, cardEl, currentSlug, true);
+      announce('SVG 已导出', 'ok');
+    },
+    listenerOpts
+  );
 
-  document.getElementById('pele-export-png')?.addEventListener('click', () => {
-    const svg = panLayerEl.querySelector('svg');
-    if (!svg) return;
-    void downloadPngFromElement(svg, cardEl, currentSlug, currentPngScale, true)
-      .then(() => announce(`PNG (${currentPngScale}x) 已导出`, 'ok'))
-      .catch(() => announce('PNG 导出失败', 'error'));
-  });
+  document.getElementById('pele-export-png')?.addEventListener(
+    'click',
+    () => {
+      const svg = panLayerEl.querySelector('svg');
+      if (!svg) return;
+      void downloadPngFromElement(svg, cardEl, currentSlug, currentPngScale, true)
+        .then(() => announce(`PNG (${currentPngScale}x) 已导出`, 'ok'))
+        .catch(() => announce('PNG 导出失败', 'error'));
+    },
+    listenerOpts
+  );
 
   // Ctrl/Cmd + Wheel cursor-anchored zoom
   stageEl.addEventListener(
@@ -428,34 +511,45 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
       event.preventDefault();
       zoomAt(event.deltaY < 0 ? WHEEL_FACTOR : 1 / WHEEL_FACTOR, event.clientX, event.clientY);
     },
-    { passive: false }
+    { passive: false, signal: listenerAbort.signal }
   );
 
   // Drag pan with 5px deadzone so node-inspector clicks never misfire
-  stageEl.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    activePointerId = event.pointerId;
-    pointerStartX = event.clientX;
-    pointerStartY = event.clientY;
-    originPanX = panX;
-    originPanY = panY;
-    didExceedDeadzone = false;
-  });
+  stageEl.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.button !== 0) return;
+      if (inspectorSlotEl && event.target instanceof Node && inspectorSlotEl.contains(event.target)) {
+        return;
+      }
+      activePointerId = event.pointerId;
+      pointerStartX = event.clientX;
+      pointerStartY = event.clientY;
+      originPanX = panX;
+      originPanY = panY;
+      didExceedDeadzone = false;
+    },
+    listenerOpts
+  );
 
-  stageEl.addEventListener('pointermove', (event) => {
-    if (activePointerId !== event.pointerId) return;
-    const dx = event.clientX - pointerStartX;
-    const dy = event.clientY - pointerStartY;
-    if (!didExceedDeadzone) {
-      if (Math.hypot(dx, dy) < DRAG_DEADZONE_PX) return;
-      didExceedDeadzone = true;
-      stageEl.setPointerCapture(event.pointerId);
-      stageEl.classList.add('is-dragging');
-    }
-    panX = originPanX + dx;
-    panY = originPanY + dy;
-    applyTransform();
-  });
+  stageEl.addEventListener(
+    'pointermove',
+    (event) => {
+      if (activePointerId !== event.pointerId) return;
+      const dx = event.clientX - pointerStartX;
+      const dy = event.clientY - pointerStartY;
+      if (!didExceedDeadzone) {
+        if (Math.hypot(dx, dy) < DRAG_DEADZONE_PX) return;
+        didExceedDeadzone = true;
+        stageEl.setPointerCapture(event.pointerId);
+        stageEl.classList.add('is-dragging');
+      }
+      panX = originPanX + dx;
+      panY = originPanY + dy;
+      applyTransform();
+    },
+    listenerOpts
+  );
 
   const endDrag = (event: PointerEvent) => {
     if (activePointerId !== event.pointerId) return;
@@ -465,11 +559,12 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     activePointerId = null;
     stageEl.classList.remove('is-dragging');
   };
-  stageEl.addEventListener('pointerup', endDrag);
-  stageEl.addEventListener('pointercancel', endDrag);
+  stageEl.addEventListener('pointerup', endDrag, listenerOpts);
+  stageEl.addEventListener('pointercancel', endDrag, listenerOpts);
 
   // Register listeners via non-deprecated addEventListener BEFORE app.connect() (ADR-009)!
   app.addEventListener('toolinput', (params) => {
+    if (destroyed) return;
     const args = isRecord(params.arguments) ? params.arguments : undefined;
     const pendingTitle = typeof args?.title === 'string' && args.title.trim() ? args.title.trim() : undefined;
     if (pendingTitle && titleEl) {
@@ -483,6 +578,7 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
   });
 
   app.addEventListener('toolresult', (result) => {
+    if (destroyed) return;
     if (result.isError) {
       showError('图表渲染失败，请检查 Mermaid 语法。');
       return;
@@ -491,38 +587,54 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
   });
 
   app.addEventListener('toolcancelled', () => {
+    if (destroyed) return;
     if (skeletonEl) skeletonEl.hidden = true;
     announce('渲染已取消');
   });
 
   app.addEventListener('hostcontextchanged', (ctx) => {
+    if (destroyed) return;
     applyHostCtx(ctx);
   });
 
   void app
     .connect()
     .then(() => {
+      if (destroyed) return;
       applyHostCtx(app.getHostContext());
       mountOrUpdateInspector();
     })
     .catch((err) => {
+      if (destroyed) return;
       announce(err instanceof Error ? err.message : '宿主连接失败', 'error');
     });
 
   const handle: CardAppHandle = {
     attachInspector(factory: NodeInspectorFactory) {
+      if (destroyed) return;
       pendingInspectorFactory = factory;
-      mountOrUpdateInspector();
+      mountOrUpdateInspector(true);
     },
     getCapabilities: getCaps,
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      listenerAbort.abort();
       stopThemeObserver?.();
       stopSepObserver?.();
       inspectorHandle?.destroy();
+      inspectorHandle = null;
+      activeInspectorFactory = null;
+      lastInspectorActive = null;
+      cardEl.classList.remove('has-inspector');
       if (statusTimer !== null) clearTimeout(statusTimer);
+      if (activeCardHandles.get(cardEl) === handle) {
+        activeCardHandles.delete(cardEl);
+      }
     },
   };
 
+  activeCardHandles.set(cardEl, handle);
   options.onReady?.(handle);
   return handle;
 }

@@ -246,6 +246,11 @@ test('initialize negotiation and stdio resources/tools dispatch (UI vs CLI host)
         width: number;
         height: number;
         svg: string;
+        entityMap?: {
+          diagramType: string;
+          filePath?: string;
+          entities: Array<{ id: string }>;
+        };
       }>(cardRes.result as Record<string, unknown>);
       assert.equal(cardStructured.ok, true);
       assert.equal(cardStructured.oversized, false);
@@ -254,6 +259,10 @@ test('initialize negotiation and stdio resources/tools dispatch (UI vs CLI host)
       assert.equal(cardStructured.slug, 'ui-flow');
       assert.ok(cardStructured.width > 0 && cardStructured.height > 0);
       assert.ok(cardStructured.svg.includes('<svg'));
+      assert.ok(cardStructured.entityMap);
+      assert.equal(cardStructured.entityMap.diagramType, 'flowchart');
+      assert.equal(cardStructured.entityMap.filePath, undefined);
+      assert.ok(cardStructured.entityMap.entities.length >= 2);
 
       // Ensure brain/<convId> is NOT cluttered with pele-*.html files
       const brainEntries = fs.readdirSync(path.join(appDataDir, 'brain', convId));
@@ -283,6 +292,9 @@ test('initialize negotiation and stdio resources/tools dispatch (UI vs CLI host)
       };
       const text = result.content[0].text;
       assert.ok(text.includes('CLI Flow'));
+      assert.ok(text.includes('╭'), `Expected Unicode box top-left in CLI output:\n${text}`);
+      assert.ok(text.includes('│'), `Expected Unicode box vertical bar in CLI output:\n${text}`);
+      assert.ok(text.includes('▶'), `Expected Unicode arrow in CLI output:\n${text}`);
       assert.ok(!text.includes('<agent-embed'));
       assert.ok(!text.includes('sidecar://'));
       assert.ok(!text.includes('<html'));
@@ -359,11 +371,13 @@ test('pele_render_card >800 KiB blob chunking, hydration, traversal reject, and 
       width: number;
       height: number;
       payloadBytes: number;
+      entityMap?: unknown;
     }>(res);
     assert.equal(payload.ok, true);
     assert.equal(payload.oversized, true);
     assert.equal(payload.svg, '');
     assert.equal(payload.code, '');
+    assert.equal(payload.entityMap, undefined);
     assert.ok(payload.width > 0 && payload.height > 0);
     assert.ok(payload.payloadBytes > MAX_INLINE_RESULT_BYTES);
 
@@ -374,10 +388,20 @@ test('pele_render_card >800 KiB blob chunking, hydration, traversal reject, and 
       { conversationId: convId, hostSupportsUi: true }
     );
     assert.equal(hydratedRes.isError, undefined);
-    const hydrated = getStructured<{ ok: boolean; item: { svg: string; code: string } }>(hydratedRes);
+    const hydrated = getStructured<{
+      ok: boolean;
+      item: {
+        svg: string;
+        code: string;
+        entityMap?: { diagramType: string; entities: Array<{ id: string }> };
+      };
+    }>(hydratedRes);
     assert.equal(hydrated.ok, true);
     assert.ok(hydrated.item.svg.includes('<svg'));
     assert.equal(hydrated.item.code, hugeCode);
+    assert.ok(hydrated.item.entityMap);
+    assert.equal(hydrated.item.entityMap.diagramType, 'flowchart');
+    assert.ok(hydrated.item.entityMap.entities.length >= 400);
 
     // Reject path traversal itemId
     const badIdRes = handleToolCall('pele_app_get_item', { itemId: '../etc/passwd' });
@@ -806,4 +830,40 @@ test('Zero legacy sidecar_sdk / sidecar:// / @google/genai tokens in src/preview
       }
     }
   }
+});
+
+test('pele_render_card maps entityMap.filePath === sourceFile and Markdown lineOffset', async () => {
+  await withTempEnv(async ({ workspaceDir, convId }) => {
+    const mdPath = path.join(workspaceDir, 'arch.md');
+    const code = 'flowchart LR\n  Alpha["Alpha"] --> Beta["Beta"]';
+    fs.writeFileSync(mdPath, `# Header\n\nIntro line.\n\n\`\`\`mermaid\n${code}\n\`\`\`\n`, 'utf8');
+
+    const res = handleToolCall(
+      'pele_render_card',
+      { title: 'Mapped Flow', code, sourceFile: mdPath, blockIndex: 0 },
+      { conversationId: convId, hostSupportsUi: true, workspaceRoots: [workspaceDir] }
+    );
+    const structured = getStructured<{
+      ok: boolean;
+      sourceFile?: string;
+      blockIndex?: number;
+      entityMap?: {
+        diagramType: string;
+        filePath?: string;
+        blockIndex?: number;
+        entities: Array<{ id: string; sourceStartLine: number }>;
+      };
+    }>(res);
+    assert.equal(structured.ok, true);
+    assert.equal(structured.sourceFile, mdPath);
+    assert.equal(structured.blockIndex, 0);
+    assert.ok(structured.entityMap);
+    assert.equal(structured.entityMap.diagramType, 'flowchart');
+    assert.equal(structured.entityMap.filePath, structured.sourceFile);
+    assert.equal(structured.entityMap.blockIndex, 0);
+    const beta = structured.entityMap.entities.find((e) => e.id === 'Beta');
+    assert.ok(beta);
+    // Line 6 is `flowchart LR`, line 7 is `  Alpha["Alpha"] --> Beta["Beta"]`
+    assert.equal(beta.sourceStartLine, 7);
+  });
 });

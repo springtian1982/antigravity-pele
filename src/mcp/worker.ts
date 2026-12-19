@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { renderAsciiDiagram } from '../core/ascii-renderer.js';
 import { checkDiagramPaths } from '../core/checker.js';
 import { extractMermaidBlocks, hashCode, writeFileAtomic } from '../core/markdown.js';
+import { extractDiagramEntityMap } from '../core/node-map.js';
 import { normalizeThemeMode, type ThemeMode } from '../core/palette.js';
 import {
   isPathInsideAllowedRoots,
@@ -501,6 +503,38 @@ function handleRenderCard(args: Record<string, unknown>, ctx: ToolCallContext): 
   }
 
   const normalizedCode = code.replace(/\r\n/g, '\n');
+  let lineOffset = 1;
+  if (sourceFile && blockIndex !== undefined) {
+    const workspaceRoots = resolveWorkspaceRoots(args.workspaceRoots, ctx.workspaceRoots);
+    const allowedRoots = [
+      ...workspaceRoots,
+      ...(ctx.conversationId && isValidConversationId(ctx.conversationId)
+        ? [resolveBrainDir(ctx.conversationId)]
+        : []),
+    ];
+    if (allowedRoots.length > 0 && isPathInsideAllowedRoots(sourceFile, allowedRoots)) {
+      const ext = path.extname(sourceFile).toLowerCase();
+      if (ext === '.md' || ext === '.markdown') {
+        try {
+          if (fs.existsSync(sourceFile) && fs.statSync(sourceFile).isFile()) {
+            const { blocks } = extractMermaidBlocks(fs.readFileSync(sourceFile, 'utf8'));
+            const block = blocks[blockIndex];
+            if (block && block.codeStartLine >= 1) {
+              lineOffset = block.codeStartLine;
+            }
+          }
+        } catch {
+          // Non-fatal: keep lineOffset = 1 when source metadata cannot be read
+        }
+      }
+    }
+  }
+  const entityMap = extractDiagramEntityMap(normalizedCode, {
+    filePath: sourceFile,
+    blockIndex,
+    lineOffset,
+  });
+
   const sourceHash = hashCode(normalizedCode);
   const blobHash = hashCode(
     `${sourceHash}|${theme}|${title}|${heightMode}|${fixedHeight ?? ''}|${maxHeight}|${sourceFile ?? ''}|${blockIndex ?? ''}`
@@ -529,6 +563,7 @@ function handleRenderCard(args: Record<string, unknown>, ctx: ToolCallContext): 
     sourceHash,
     ...(sourceFile !== undefined ? { sourceFile } : {}),
     ...(blockIndex !== undefined ? { blockIndex } : {}),
+    entityMap,
   };
 
   let contentText: string;
@@ -557,9 +592,19 @@ function handleRenderCard(args: Record<string, unknown>, ctx: ToolCallContext): 
         'Note: Pele-exclusive extended diagram type (not natively supported by GitHub Mermaid).'
       );
     }
-    lines.push(`Source (${srcLines.length} lines):`, ...previewLines);
-    if (srcLines.length > 12) {
-      lines.push(`... (${srcLines.length - 12} more lines)`);
+    let renderedUnicode: string | undefined;
+    try {
+      renderedUnicode = renderAsciiDiagram(normalizedCode, { mode: 'unicode', maxWidth: 80 }).text;
+    } catch {
+      // Non-fatal: fall back to source preview summary below
+    }
+    if (renderedUnicode) {
+      lines.push('', renderedUnicode);
+    } else {
+      lines.push(`Source (${srcLines.length} lines):`, ...previewLines);
+      if (srcLines.length > 12) {
+        lines.push(`... (${srcLines.length - 12} more lines)`);
+      }
     }
     contentText = lines.join('\n');
   }

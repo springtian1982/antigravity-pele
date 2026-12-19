@@ -56,195 +56,6 @@ var import_node_fs6 = __toESM(require("node:fs"), 1);
 var import_node_os2 = __toESM(require("node:os"), 1);
 var import_node_path6 = __toESM(require("node:path"), 1);
 
-// src/core/checker.ts
-var import_node_fs2 = __toESM(require("node:fs"), 1);
-var import_node_path2 = __toESM(require("node:path"), 1);
-
-// src/core/markdown.ts
-var import_node_crypto = __toESM(require("node:crypto"), 1);
-var import_node_fs = __toESM(require("node:fs"), 1);
-var import_node_path = __toESM(require("node:path"), 1);
-var HashConflictError = class extends Error {
-  code = "HASH_CONFLICT";
-  constructor(message) {
-    super(message);
-    this.name = "HashConflictError";
-  }
-};
-function hashCode(code) {
-  const normalized = code.replace(/\r\n/g, "\n");
-  return import_node_crypto.default.createHash("sha256").update(normalized, "utf8").digest("hex").slice(0, 16);
-}
-function splitLinesWithOffsets(raw) {
-  const lines = [];
-  let pos = 0;
-  while (pos <= raw.length) {
-    const lfIdx = raw.indexOf("\n", pos);
-    if (lfIdx === -1) {
-      lines.push({
-        text: raw.slice(pos),
-        startOffset: pos,
-        endOffset: raw.length,
-        eolLength: 0
-      });
-      break;
-    }
-    const hasCr = lfIdx > pos && raw.charCodeAt(lfIdx - 1) === 13;
-    const textEnd = hasCr ? lfIdx - 1 : lfIdx;
-    lines.push({
-      text: raw.slice(pos, textEnd),
-      startOffset: pos,
-      endOffset: textEnd,
-      eolLength: hasCr ? 2 : 1
-    });
-    pos = lfIdx + 1;
-    if (pos === raw.length) {
-      break;
-    }
-  }
-  return lines;
-}
-function extractTitleHint(info, code, lastHeading, index) {
-  if (info && info.trim()) {
-    const cleaned = info.trim().replace(/^["']|["']$/g, "");
-    if (cleaned) return cleaned;
-  }
-  const fmMatch = /^---\n[\s\S]*?title:\s*["']?([^\n"']+)["']?[\s\S]*?\n---/m.exec(code);
-  if (fmMatch?.[1]?.trim()) return fmMatch[1].trim();
-  const titleLine = /^\s*title\s+([^\r\n]+)/m.exec(code);
-  if (titleLine?.[1]?.trim()) return titleLine[1].trim();
-  if (lastHeading) return lastHeading;
-  return `Diagram ${index + 1}`;
-}
-function extractMermaidBlocks(markdownContent) {
-  const eol = markdownContent.includes("\r\n") ? "\r\n" : "\n";
-  const lines = splitLinesWithOffsets(markdownContent);
-  const blocks = [];
-  const openFenceRe = /^([ \t]*)(`{3,}|~{3,})[ \t]*([^\r\n]*)$/;
-  const headingRe = /^#{1,6}\s+(.+?)\s*#*$/;
-  let inOtherFence = false;
-  let otherFenceChar = "";
-  let otherFenceLen = 0;
-  let inMermaid = false;
-  let mIndent = "";
-  let mFenceChar = "";
-  let mFenceLen = 0;
-  let mInfo = "";
-  let mFenceStartLine = 0;
-  let mCodeStartLine = 0;
-  let mCodeStartOffset = 0;
-  let mCodeLines = [];
-  let lastHeading;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const lineNum = i + 1;
-    if (inOtherFence) {
-      const trimmed = line.text.trimStart();
-      if (trimmed.startsWith(otherFenceChar.repeat(otherFenceLen)) && trimmed.slice(otherFenceLen).replace(new RegExp(`^${otherFenceChar}+`), "").trim() === "") {
-        inOtherFence = false;
-      }
-      continue;
-    }
-    if (inMermaid) {
-      const trimmed = line.text.trimStart();
-      const closeRe = new RegExp(`^${mFenceChar}{${mFenceLen},}[ \\t]*$`);
-      if (closeRe.test(trimmed)) {
-        const prevLine = lines[i - 1];
-        const codeEndOffset = mCodeLines.length === 0 ? mCodeStartOffset : prevLine.endOffset;
-        const code = mCodeLines.join("\n");
-        const index = blocks.length;
-        blocks.push({
-          index,
-          title: extractTitleHint(mInfo, code, lastHeading, index),
-          code,
-          indent: mIndent,
-          fenceStartLine: mFenceStartLine,
-          codeStartLine: mCodeStartLine,
-          fenceEndLine: lineNum,
-          codeStartOffset: mCodeStartOffset,
-          codeEndOffset,
-          blockHash: hashCode(code)
-        });
-        inMermaid = false;
-        mCodeLines = [];
-      } else {
-        const unindented = mIndent && line.text.startsWith(mIndent) ? line.text.slice(mIndent.length) : line.text;
-        mCodeLines.push(unindented);
-      }
-      continue;
-    }
-    const headingMatch = headingRe.exec(line.text);
-    if (headingMatch) {
-      lastHeading = headingMatch[1].trim();
-      continue;
-    }
-    const openMatch = openFenceRe.exec(line.text);
-    if (openMatch) {
-      const indent = openMatch[1];
-      const fence = openMatch[2];
-      const infoRaw = openMatch[3].trim();
-      const fenceChar = fence[0];
-      const fenceLen = fence.length;
-      const langToken = infoRaw.split(/\s+/)[0]?.toLowerCase() ?? "";
-      if (langToken === "mermaid") {
-        inMermaid = true;
-        mIndent = indent;
-        mFenceChar = fenceChar;
-        mFenceLen = fenceLen;
-        mInfo = infoRaw.slice("mermaid".length).trim();
-        mFenceStartLine = lineNum;
-        mCodeStartLine = lineNum + 1;
-        mCodeStartOffset = line.endOffset + line.eolLength;
-        mCodeLines = [];
-      } else {
-        inOtherFence = true;
-        otherFenceChar = fenceChar;
-        otherFenceLen = fenceLen;
-      }
-    }
-  }
-  return { eol, blocks };
-}
-function writeFileAtomic(filePath, content) {
-  import_node_fs.default.mkdirSync(import_node_path.default.dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.pele-tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  try {
-    import_node_fs.default.writeFileSync(tmpPath, content, "utf8");
-    import_node_fs.default.renameSync(tmpPath, filePath);
-  } finally {
-    try {
-      if (import_node_fs.default.existsSync(tmpPath)) import_node_fs.default.rmSync(tmpPath, { force: true });
-    } catch {
-    }
-  }
-}
-function replaceMermaidBlockInFile(filePath, blockIndex, expectedHash, newCode) {
-  const raw = import_node_fs.default.readFileSync(filePath, "utf8");
-  const { eol, blocks } = extractMermaidBlocks(raw);
-  const block = blocks[blockIndex];
-  if (!block) {
-    throw new Error(`Mermaid block #${blockIndex} not found in ${filePath}`);
-  }
-  if (block.blockHash !== expectedHash) {
-    throw new HashConflictError(
-      `Block #${blockIndex} in ${filePath} changed on disk (expected ${expectedHash}, found ${block.blockHash}).`
-    );
-  }
-  const normalizedNew = newCode.replace(/\r\n/g, "\n").replace(/\n+$/, "");
-  const indentedBody = normalizedNew.split("\n").map((line) => line.length > 0 && block.indent ? `${block.indent}${line}` : line).join(eol);
-  const before = raw.slice(0, block.codeStartOffset);
-  const after = raw.slice(block.codeEndOffset);
-  const replacement = block.codeEndOffset === block.codeStartOffset && indentedBody.length > 0 ? `${indentedBody}${eol}` : indentedBody;
-  const updatedRaw = `${before}${replacement}${after}`;
-  writeFileAtomic(filePath, updatedRaw);
-  const reParsed = extractMermaidBlocks(updatedRaw).blocks[blockIndex];
-  return {
-    updatedHash: reParsed?.blockHash ?? hashCode(normalizedNew),
-    codeStartLine: reParsed?.codeStartLine ?? block.codeStartLine,
-    fenceEndLine: reParsed?.fenceEndLine ?? block.fenceEndLine
-  };
-}
-
 // node_modules/pele/dist/pele.js
 var V1 = [["flowchart", "flowchart-elk", /^\s*flowchart-elk/], ["mindmap", "mindmap", /^\s*mindmap/], ["architecture", "architecture", /^\s*architecture/], ["agentflow", "agentflow", /^\s*agentflow-beta\b/], ["c4", "c4", /^\s*(?:C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)/], ["kanban", "kanban", /^\s*kanban/], ["class", "classDiagram", /^\s*classDiagram/], ["er", "er", /^\s*erDiagram/], ["gantt", "gantt", /^\s*gantt/], ["info", "info", /^\s*info/], ["pie", "pie", /^\s*pie/], ["requirement", "requirement", /^\s*requirement(Diagram)?/], ["sequence", "sequence", /^\s*sequenceDiagram/], ["swimlane", "swimlane", /^\s*swimlane-beta\b/], ["flowchart", "flowchart-v2", /^\s*(graph|flowchart)/], ["timeline", "timeline", /^\s*timeline/], ["gitGraph", "gitGraph", /^\s*gitGraph/], ["state", "stateDiagram", /^\s*stateDiagram/], ["journey", "journey", /^\s*journey/], ["quadrantChart", "quadrantChart", /^\s*quadrantChart/], ["sankey", "sankey", /^\s*sankey(-beta)?/], ["packet", "packet", /^\s*packet(-beta)?/], ["xychart", "xychart", /^\s*xychart(-beta)?/], ["block", "block", /^\s*block(-beta)?/], ["eventmodeling", "eventmodeling", /^\s*eventmodeling/], ["treeView", "treeView", /^\s*treeView-beta/], ["radar", "radar", /^\s*radar-beta/], ["ishikawa", "ishikawa", /^\s*ishikawa(-beta)?\b/i], ["treemap", "treemap", /^\s*treemap/], ["railroad", "railroad", /^\s*railroad-beta/i], ["railroad", "railroadEbnf", /^\s*railroad-ebnf-beta/i], ["railroad", "railroadAbnf", /^\s*railroad-abnf-beta/i], ["railroad", "railroadPeg", /^\s*railroad-peg-beta/i], ["venn", "venn", /^\s*venn-beta/], ["wardley", "wardley", /^\s*wardley-beta/i], ["cynefin", "cynefin", /^\s*cynefin-beta(?:[\s:]|$)/], ["usecase", "usecase", /^\s*usecase-beta(?:\s|$)/]];
 function Jd(e) {
@@ -4164,7 +3975,7 @@ function dr(e, t) {
     i ? i.push(t[n]) : e.set(r, [t[n]]);
   }
 }
-function fs2(e, t, n, r) {
+function fs(e, t, n, r) {
   if (t === 0) return e.x;
   let i = e.y - e.h / 2, s = e.x - e.w / 2, a = t / 2, o = [s + r - 6 + a, e.x, s + e.w - r + 6 - a], c = n.get(Math.round(i));
   if (c === void 0) return o[0];
@@ -5151,7 +4962,7 @@ function Wg(e, t, n, r) {
     let q = m[ne], k = p[ne], J = q.node, te = k.x, se = k.y, re = Nt(J.cssClasses.replace(/^default\s?/, "")), P = We(J.id);
     if (k.isGroup) {
       Tn(q.style.shape) && U.push({ box: [te - k.w / 2, se - k.h / 2, te + k.w / 2, se + k.h / 2], shape: q.style.shape });
-      let de = fs2(k, q.label.width, N, Vo);
+      let de = fs(k, q.label.width, N, Vo);
       A += `<g class="pele-cluster pele-flow${re}" data-id="${P}"><rect x="${f(te - k.w / 2)}" y="${f(se - k.h / 2)}" width="${f(k.w)}" height="${f(k.h)}"${xt(Hu(J.colorIndex ?? js.size, "0.06", q.style) + q.style.shape)}/>` + Ce(q.label, de, se - k.h / 2 + 8 + q.label.height / 2, ` class="pele-cluster-label"${Dt(q.style, "var(--_m)")}${q.style.text}`, h) + "</g>";
       continue;
     }
@@ -8648,7 +8459,7 @@ function q2(e, t, n, r, i) {
   for (let ge = 0; ge < C.length; ge++) {
     let xe = C[ge], ie = Z[ge], pe = xe.node, Re = ie.x + ee, be = ie.y + ae, Se = We(pe.id), Ne = ie.isGroup ? ie.w : xe.w, De = ie.isGroup ? ie.h : xe.h;
     if (pe.isGroup) {
-      let fe = ie.isGroup ? fs2(ie, xe.label.width, V, ti) : ie.x, _e = be - De / 2 + 8 + xe.label.height / 2, Fe = ' class="pele-cluster-label" fill="var(--_m)"', me = ie.isGroup && yc(ie, xe.label.width, fe, V);
+      let fe = ie.isGroup ? fs(ie, xe.label.width, V, ti) : ie.x, _e = be - De / 2 + 8 + xe.label.height / 2, Fe = ' class="pele-cluster-label" fill="var(--_m)"', me = ie.isGroup && yc(ie, xe.label.width, fe, V);
       me && (le += Ec(xe.label, fe + ee, _e, Fe, Se, a.nodes, ge)), X += `<g class="pele-cluster pele-namespace" data-id="${Se}"><rect x="${f(Re - Ne / 2)}" y="${f(be - De / 2)}" width="${f(Ne)}" height="${f(De)}" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)"${ft}/>` + (me ? "" : Ce(xe.label, fe + ee, _e, Fe)) + "</g>";
       continue;
     }
@@ -9634,7 +9445,7 @@ function Ry(e, t, n, r) {
     let D = d[A], U = m[A], B = D.node, F = Nt(B.cssClasses.replace(/^default\s?/, ""));
     if (U.isGroup) {
       D.w = U.w, D.h = U.h;
-      let P = U.x - U.w / 2, ee = U.y - U.h / 2, ae = fs2(U, D.label.width, z, da);
+      let P = U.x - U.w / 2, ee = U.y - U.h / 2, ae = fs(U, D.label.width, z, da);
       Tn(D.style.shape) && R.push({ box: [P, ee, P + U.w, ee + U.h], shape: D.style.shape }), T += `<g class="pele-cluster${F}" data-id="${We(B.id)}"><rect x="${f(P)}" y="${f(ee)}" width="${f(U.w)}" height="${f(U.h)}" fill="var(--_a)"${Dn(D.style.shape) ? "" : ' fill-opacity="0.5"'} stroke="var(--_b)"${xt(D.style.shape)}/>` + Ce(D.label, ae, ee + 8 + D.label.height / 2, ` class="pele-cluster-label"${Dt(D.style, "var(--_m)")}${D.style.text}`, u) + "</g>";
       continue;
     }
@@ -11187,7 +10998,7 @@ function lC(e, t, n, r, i, s) {
     }
     if (ne.isGroup) {
       Tn(Y.style.shape) && A.push({ box: [k - ne.w / 2, J - ne.h / 2, k + ne.w / 2, J + ne.h / 2], shape: Y.style.shape });
-      let V = fs2(ne, Y.label.width, _, a), X = J - ne.h / 2 + 8 + Y.label.height / 2, le = yc(ne, Y.label.width, V, _), de = ` class="pele-cluster-label"${le ? ' fill="var(--_m)"' : Dt(Y.style, "var(--_m)")}${Y.style.text}`;
+      let V = fs(ne, Y.label.width, _, a), X = J - ne.h / 2 + 8 + Y.label.height / 2, le = yc(ne, Y.label.width, V, _), de = ` class="pele-cluster-label"${le ? ' fill="var(--_m)"' : Dt(Y.style, "var(--_m)")}${Y.style.text}`;
       le && (N += Ec(Y.label, V, X, de, se, S, Q, y)), g += `<g class="pele-cluster${te}" data-id="${se}"><rect x="${f(k - ne.w / 2)}" y="${f(J - ne.h / 2)}" width="${f(ne.w)}" height="${f(ne.h)}" fill="var(--_a)"${Dn(Y.style.shape) ? "" : ' fill-opacity="0.5"'} stroke="var(--_b)"${xt(Y.style.shape)}/>` + (le ? "" : Ce(Y.label, V, X, de, y)) + "</g>";
       continue;
     }
@@ -22417,6 +22228,1789 @@ function validateDiagram(source, options = {}) {
   }
 }
 
+// src/core/ascii-renderer.ts
+var UNICODE_GLYPHS = {
+  tl: "\u256D",
+  tr: "\u256E",
+  bl: "\u2570",
+  br: "\u256F",
+  h: "\u2500",
+  v: "\u2502",
+  lt: "\u251C",
+  rt: "\u2524",
+  tt: "\u252C",
+  bt: "\u2534",
+  cross: "\u253C",
+  arrowR: "\u2500\u2500\u25B6",
+  arrowL: "\u25C0\u2500\u2500",
+  arrowD: "\u25BC",
+  dashedR: "\u254C\u254C\u25B6",
+  dashedL: "\u25C0\u254C\u254C",
+  lineH: "\u2500",
+  dashH: "\u254C",
+  headR: "\u25B6",
+  headL: "\u25C0",
+  treeMid: "\u251C\u2500\u2500 ",
+  treeEnd: "\u2514\u2500\u2500 ",
+  treePipe: "\u2502   ",
+  barFull: "\u2588",
+  barEmpty: "\u2591",
+  bullet: "\u2022",
+  ellipsis: "\u2026",
+  done: "\u2713",
+  active: "\u25CF",
+  crit: "!",
+  milestone: "\u25C6",
+  dot: "\xB7"
+};
+var ASCII_GLYPHS = {
+  tl: "+",
+  tr: "+",
+  bl: "+",
+  br: "+",
+  h: "-",
+  v: "|",
+  lt: "+",
+  rt: "+",
+  tt: "+",
+  bt: "+",
+  cross: "+",
+  arrowR: "-->",
+  arrowL: "<--",
+  arrowD: "v",
+  dashedR: "..>",
+  dashedL: "<..",
+  lineH: "-",
+  dashH: ".",
+  headR: ">",
+  headL: "<",
+  treeMid: "+-- ",
+  treeEnd: "\\-- ",
+  treePipe: "|   ",
+  barFull: "#",
+  barEmpty: "-",
+  bullet: "*",
+  ellipsis: "...",
+  done: "[x]",
+  active: "[*]",
+  crit: "[!]",
+  milestone: "<>",
+  dot: "."
+};
+var DEFAULT_MAX_WIDTH = 80;
+var MIN_MAX_WIDTH = 32;
+var MARK_RE = new RegExp("^\\p{M}$", "u");
+function mapEntries(value) {
+  return value instanceof Map ? Array.from(value.entries()) : [];
+}
+function mapValues(value) {
+  return value instanceof Map ? Array.from(value.values()) : [];
+}
+function setValues(value) {
+  return value instanceof Set ? Array.from(value.values()) : [];
+}
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+function isZeroWidthCodePoint(cp2) {
+  if (cp2 <= 31 || cp2 >= 127 && cp2 <= 159) return true;
+  if (cp2 >= 8203 && cp2 <= 8207 || cp2 >= 8234 && cp2 <= 8238 || cp2 >= 8288 && cp2 <= 8303 || cp2 >= 65024 && cp2 <= 65039 || cp2 === 65279 || cp2 >= 917760 && cp2 <= 917999) {
+    return true;
+  }
+  return false;
+}
+function isWideCodePoint(cp2) {
+  if (cp2 < 4352) return false;
+  return cp2 >= 4352 && cp2 <= 4447 || cp2 === 8986 || cp2 === 8987 || cp2 === 9001 || cp2 === 9002 || cp2 >= 9193 && cp2 <= 9203 || cp2 >= 9208 && cp2 <= 9210 || cp2 === 9725 || cp2 === 9726 || cp2 === 9748 || cp2 === 9749 || cp2 >= 9800 && cp2 <= 9811 || cp2 === 9855 || cp2 === 9875 || cp2 === 9889 || cp2 === 9898 || cp2 === 9899 || cp2 === 9917 || cp2 === 9918 || cp2 === 9924 || cp2 === 9925 || cp2 === 9934 || cp2 === 9940 || cp2 === 9962 || cp2 === 9970 || cp2 === 9971 || cp2 === 9973 || cp2 === 9978 || cp2 === 9981 || cp2 === 9989 || cp2 === 9994 || cp2 === 9995 || cp2 === 10024 || cp2 === 10060 || cp2 === 10062 || cp2 >= 10067 && cp2 <= 10069 || cp2 === 10071 || cp2 >= 10133 && cp2 <= 10135 || cp2 === 10160 || cp2 === 10175 || cp2 === 11035 || cp2 === 11036 || cp2 === 11088 || cp2 === 11093 || cp2 >= 11904 && cp2 <= 12350 || cp2 >= 12352 && cp2 <= 12871 || cp2 >= 12880 && cp2 <= 19903 || cp2 >= 19968 && cp2 <= 42191 || cp2 >= 43360 && cp2 <= 43391 || cp2 >= 44032 && cp2 <= 55203 || cp2 >= 63744 && cp2 <= 64255 || cp2 >= 65040 && cp2 <= 65049 || cp2 >= 65072 && cp2 <= 65135 || cp2 >= 65281 && cp2 <= 65376 || cp2 >= 65504 && cp2 <= 65510 || cp2 >= 127232 && cp2 <= 127487 || cp2 >= 127488 && cp2 <= 127743 || cp2 >= 127744 && cp2 <= 128591 || cp2 >= 128640 && cp2 <= 128767 || cp2 >= 129280 && cp2 <= 129535 || cp2 >= 129648 && cp2 <= 129791 || cp2 >= 131072 && cp2 <= 196605 || cp2 >= 196608 && cp2 <= 262141;
+}
+function charWidth(ch2) {
+  const cp2 = ch2.codePointAt(0);
+  if (cp2 === void 0 || isZeroWidthCodePoint(cp2) || MARK_RE.test(ch2)) {
+    return 0;
+  }
+  return isWideCodePoint(cp2) ? 2 : 1;
+}
+function displayWidth(text) {
+  let width = 0;
+  let afterZwj = false;
+  for (const ch2 of text) {
+    const cp2 = ch2.codePointAt(0);
+    if (cp2 === 8205) {
+      afterZwj = true;
+      continue;
+    }
+    const w = charWidth(ch2);
+    if (w === 0) continue;
+    if (afterZwj) {
+      afterZwj = false;
+      continue;
+    }
+    width += w;
+  }
+  return width;
+}
+function truncateToWidth(text, maxCols, ellipsis = "\u2026") {
+  const limit = Math.max(0, Math.floor(maxCols));
+  if (limit === 0) return "";
+  if (displayWidth(text) <= limit) return text;
+  const ellipsisWidth = displayWidth(ellipsis);
+  if (ellipsisWidth >= limit) {
+    let tiny = "";
+    let tinyW = 0;
+    for (const ch2 of ellipsis) {
+      const w = charWidth(ch2);
+      if (tinyW + w > limit) break;
+      tiny += ch2;
+      tinyW += w;
+    }
+    return tiny;
+  }
+  const budget = limit - ellipsisWidth;
+  let out = "";
+  let used = 0;
+  let afterZwj = false;
+  for (const ch2 of text) {
+    const cp2 = ch2.codePointAt(0);
+    if (cp2 === 8205) {
+      afterZwj = true;
+      out += ch2;
+      continue;
+    }
+    const w = charWidth(ch2);
+    if (w === 0) {
+      out += ch2;
+      continue;
+    }
+    if (afterZwj) {
+      afterZwj = false;
+      out += ch2;
+      continue;
+    }
+    if (used + w > budget) break;
+    out += ch2;
+    used += w;
+  }
+  return out + ellipsis;
+}
+function padToWidth(text, targetCols, align = "left", ellipsis = "\u2026") {
+  const target = Math.max(0, Math.floor(targetCols));
+  const clipped = displayWidth(text) > target ? truncateToWidth(text, target, ellipsis) : text;
+  const gap = Math.max(0, target - displayWidth(clipped));
+  if (gap === 0) return clipped;
+  if (align === "right") return " ".repeat(gap) + clipped;
+  if (align === "center") {
+    const left = Math.floor(gap / 2);
+    return " ".repeat(left) + clipped + " ".repeat(gap - left);
+  }
+  return clipped + " ".repeat(gap);
+}
+function getGlyphs(mode) {
+  return mode === "ascii" ? ASCII_GLYPHS : UNICODE_GLYPHS;
+}
+function clampMaxWidth(raw) {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return DEFAULT_MAX_WIDTH;
+  return Math.max(MIN_MAX_WIDTH, Math.floor(raw));
+}
+function sanitizeLabel(raw, mode) {
+  if (!raw) return "";
+  let text = raw.replace(/<br\s*\/?>/gi, " ").replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim();
+  if (mode === "ascii") {
+    text = text.replace(/…/g, "...").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/•/g, "*").replace(/→/g, "->").replace(/←/g, "<-").replace(/×/g, "x").replace(/✓/g, "v").replace(/[^\x20-\x7e]/g, (ch2) => displayWidth(ch2) >= 2 ? ch2 : "?");
+  }
+  return text;
+}
+function wrapToWidth(text, maxCols, g) {
+  const limit = Math.max(4, Math.floor(maxCols));
+  if (text.length === 0) return [""];
+  if (displayWidth(text) <= limit) return [text];
+  const lines = [];
+  let current = "";
+  let curW = 0;
+  const pushCurrent = () => {
+    const trimmed = current.trimEnd();
+    if (trimmed.length > 0) lines.push(trimmed);
+    current = "";
+    curW = 0;
+  };
+  for (const ch2 of text) {
+    const w = charWidth(ch2);
+    if (curW + w > limit && current.length > 0) {
+      const lastSpace = current.lastIndexOf(" ");
+      if (lastSpace > 0 && ch2 !== " ") {
+        const head = current.slice(0, lastSpace).trimEnd();
+        const tail = current.slice(lastSpace + 1);
+        lines.push(head);
+        current = tail;
+        curW = displayWidth(tail);
+      } else {
+        pushCurrent();
+      }
+    }
+    if (current.length === 0 && ch2 === " ") continue;
+    current += ch2;
+    curW += w;
+  }
+  if (current.trimEnd().length > 0) {
+    lines.push(current.trimEnd());
+  }
+  return lines.length > 0 ? lines : [truncateToWidth(text, limit, g.ellipsis)];
+}
+function renderBox(lines, innerWidth, g, title) {
+  const w = Math.max(1, Math.floor(innerWidth));
+  const totalInner = w + 2;
+  let top = g.tl + g.h.repeat(totalInner) + g.tr;
+  if (title) {
+    const maxTitleW = Math.max(1, totalInner - 3);
+    const t = truncateToWidth(title, maxTitleW, g.ellipsis);
+    const tW = displayWidth(t);
+    const rightLen = Math.max(1, totalInner - tW - 3);
+    top = `${g.tl}${g.h} ${t} ${g.h.repeat(rightLen)}${g.tr}`;
+  }
+  const body = (lines.length > 0 ? lines : [""]).map(
+    (line) => `${g.v} ${padToWidth(line, w, "left", g.ellipsis)} ${g.v}`
+  );
+  const bottom = g.bl + g.h.repeat(totalInner) + g.br;
+  return [top, ...body, bottom];
+}
+function renderSectionCard(title, bodyLines, maxWidth, g) {
+  const innerMax = Math.max(12, maxWidth - 4);
+  const expanded = [];
+  for (const raw of bodyLines) {
+    if (raw === "") {
+      expanded.push("");
+      continue;
+    }
+    const wrapped = wrapToWidth(raw, innerMax, g);
+    expanded.push(...wrapped);
+  }
+  const contentW = expanded.reduce((acc, l) => Math.max(acc, displayWidth(l)), 0);
+  const titleW = displayWidth(title) + 3;
+  const innerWidth = Math.min(innerMax, Math.max(12, contentW, titleW));
+  return renderBox(expanded, innerWidth, g, title);
+}
+function joinHorizontal(blocks, gap) {
+  if (blocks.length === 0) return [];
+  const maxH = blocks.reduce((acc, b) => Math.max(acc, b.length), 0);
+  const widths = blocks.map((b) => b.reduce((acc, l) => Math.max(acc, displayWidth(l)), 0));
+  const out = [];
+  for (let r = 0; r < maxH; r++) {
+    const rowParts = blocks.map((b, i) => {
+      const line = b[r] ?? "";
+      return padToWidth(line, widths[i], "left", "");
+    });
+    out.push(rowParts.join(gap));
+  }
+  return out;
+}
+function buildBar(ratio, width, g) {
+  const w = Math.max(1, Math.floor(width));
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+  const filled = Math.round(clamped * w);
+  return g.barFull.repeat(filled) + g.barEmpty.repeat(w - filled);
+}
+function finalizeResult(lines, diagramType, mode, maxWidth, fallbackReason) {
+  const g = getGlyphs(mode);
+  const clipped = lines.map((raw) => {
+    const noTrail = raw.replace(/\s+$/u, "");
+    return displayWidth(noTrail) > maxWidth ? truncateToWidth(noTrail, maxWidth, g.ellipsis) : noTrail;
+  });
+  while (clipped.length > 0 && clipped[0].length === 0) clipped.shift();
+  while (clipped.length > 0 && clipped[clipped.length - 1].length === 0) clipped.pop();
+  const safeLines = clipped.length > 0 ? clipped : [`[${diagramType}]`];
+  const width = safeLines.reduce((acc, l) => Math.max(acc, displayWidth(l)), 0);
+  const result = {
+    text: safeLines.join("\n"),
+    diagramType,
+    mode,
+    width
+  };
+  if (fallbackReason) {
+    result.fallbackReason = fallbackReason;
+  }
+  return result;
+}
+function normalizeDirection(raw) {
+  const up2 = (raw ?? "TD").toUpperCase();
+  if (up2 === "LR" || up2 === "RL" || up2 === "BT" || up2 === "TB") return up2;
+  return "TD";
+}
+function ensureNode(nodeById, nodes, id2, label) {
+  const existing = nodeById.get(id2);
+  if (existing) return existing;
+  const created = { id: id2, label: label || id2 };
+  nodeById.set(id2, created);
+  nodes.push(created);
+  return created;
+}
+function extractFlowLikeGraph(model, mode) {
+  const nodes = [];
+  const nodeById = /* @__PURE__ */ new Map();
+  const groups = [];
+  const edges = [];
+  for (const [id2, rawNode] of mapEntries(model.nodes)) {
+    const label = sanitizeLabel(rawNode.text ?? id2, mode) || id2;
+    ensureNode(nodeById, nodes, id2, label);
+  }
+  if ("connectors" in model) {
+    for (const [id2, rawConn] of mapEntries(model.connectors)) {
+      const label = sanitizeLabel(rawConn.text ?? id2, mode) || id2;
+      ensureNode(nodeById, nodes, id2, label);
+    }
+  }
+  for (const sg2 of asArray(model.subgraphs)) {
+    const members = asArray(sg2.nodes);
+    const label = sanitizeLabel(sg2.title || sg2.id, mode) || sg2.id;
+    groups.push({ id: sg2.id, label, members });
+    for (const memberId of members) {
+      const n = nodeById.get(memberId);
+      if (n && !n.group) n.group = sg2.id;
+    }
+  }
+  for (const edge of asArray(model.edges)) {
+    ensureNode(nodeById, nodes, edge.start, sanitizeLabel(edge.start, mode));
+    ensureNode(nodeById, nodes, edge.end, sanitizeLabel(edge.end, mode));
+    edges.push({
+      from: edge.start,
+      to: edge.end,
+      label: sanitizeLabel(edge.text, mode),
+      dashed: edge.stroke === "dotted"
+    });
+  }
+  return {
+    title: model.title ? sanitizeLabel(model.title, mode) : void 0,
+    direction: normalizeDirection(model.direction),
+    nodes,
+    nodeById,
+    edges,
+    groups
+  };
+}
+function extractStateGraph(model, mode) {
+  const nodes = [];
+  const nodeById = /* @__PURE__ */ new Map();
+  const edges = [];
+  const groups = [];
+  for (const [id2, st] of mapEntries(
+    model.states
+  )) {
+    const isStartOrEnd = st.type === "start" || st.type === "end" || id2.endsWith("_start") || id2.endsWith("_end");
+    let label = id2;
+    if (isStartOrEnd) {
+      label = mode === "ascii" ? "(*)" : "\u25CF";
+    } else if (typeof st.description === "string" && st.description.trim()) {
+      label = sanitizeLabel(st.description, mode);
+    } else if (Array.isArray(st.descriptions) && st.descriptions.length > 0) {
+      label = sanitizeLabel(st.descriptions.join(" "), mode);
+    }
+    ensureNode(nodeById, nodes, id2, label);
+    const subDocs = asArray(st.doc);
+    const members = [];
+    for (const stmt of subDocs) {
+      if (typeof stmt !== "object" || stmt === null) continue;
+      if (stmt.stmt === "state" && stmt.id) {
+        ensureNode(nodeById, nodes, stmt.id, sanitizeLabel(stmt.id, mode));
+        members.push(stmt.id);
+      } else if (stmt.stmt === "relation" && stmt.state1 && stmt.state2) {
+        ensureNode(nodeById, nodes, stmt.state1.id, sanitizeLabel(stmt.state1.id, mode));
+        ensureNode(nodeById, nodes, stmt.state2.id, sanitizeLabel(stmt.state2.id, mode));
+        members.push(stmt.state1.id, stmt.state2.id);
+        edges.push({
+          from: stmt.state1.id,
+          to: stmt.state2.id,
+          label: sanitizeLabel(stmt.description, mode),
+          dashed: false
+        });
+      }
+    }
+    if (members.length > 0) {
+      const uniqueMembers = Array.from(new Set(members));
+      groups.push({ id: id2, label: sanitizeLabel(id2, mode), members: uniqueMembers });
+      for (const mId of uniqueMembers) {
+        const mn2 = nodeById.get(mId);
+        if (mn2 && !mn2.group) mn2.group = id2;
+      }
+    }
+  }
+  for (const rel of asArray(model.relations)) {
+    const startEndFallback = (id2) => id2.endsWith("_start") || id2.endsWith("_end") ? mode === "ascii" ? "(*)" : "\u25CF" : sanitizeLabel(id2, mode);
+    ensureNode(nodeById, nodes, rel.id1, startEndFallback(rel.id1));
+    ensureNode(nodeById, nodes, rel.id2, startEndFallback(rel.id2));
+    edges.push({
+      from: rel.id1,
+      to: rel.id2,
+      label: sanitizeLabel(rel.relationTitle, mode),
+      dashed: false
+    });
+  }
+  return {
+    title: model.title ? sanitizeLabel(model.title, mode) : void 0,
+    direction: normalizeDirection(model.direction),
+    nodes,
+    nodeById,
+    edges,
+    groups
+  };
+}
+function extractArchitectureGraph(model, mode) {
+  const nodes = [];
+  const nodeById = /* @__PURE__ */ new Map();
+  const groups = [];
+  const groupMembers = /* @__PURE__ */ new Map();
+  for (const [id2, grp] of mapEntries(
+    model.groups
+  )) {
+    const members = [];
+    groupMembers.set(id2, members);
+    groups.push({ id: id2, label: sanitizeLabel(grp.title || id2, mode) || id2, members });
+  }
+  for (const [id2, n] of mapEntries(
+    model.nodes
+  )) {
+    const rawLabel = n.type === "service" ? n.title || id2 : id2;
+    const node = ensureNode(nodeById, nodes, id2, sanitizeLabel(rawLabel, mode) || id2);
+    if (n.in) {
+      node.group = n.in;
+      const members = groupMembers.get(n.in);
+      if (members) members.push(id2);
+    }
+  }
+  const edges = [];
+  for (const e of asArray(model.edges)) {
+    ensureNode(nodeById, nodes, e.lhsId, sanitizeLabel(e.lhsId, mode));
+    ensureNode(nodeById, nodes, e.rhsId, sanitizeLabel(e.rhsId, mode));
+    edges.push({
+      from: e.lhsId,
+      to: e.rhsId,
+      label: sanitizeLabel(e.title, mode),
+      dashed: false
+    });
+  }
+  return {
+    title: model.title ? sanitizeLabel(model.title, mode) : void 0,
+    direction: "LR",
+    nodes,
+    nodeById,
+    edges,
+    groups
+  };
+}
+function extractBlockGraph(model, mode) {
+  const nodes = [];
+  const nodeById = /* @__PURE__ */ new Map();
+  const edges = [];
+  const groups = [];
+  const visit = (blk) => {
+    if (blk.type === "space" || blk.type === "edge") return;
+    if (Array.isArray(blk.children) && blk.children.length > 0 && blk.id !== "root") {
+      const members = [];
+      for (const child of blk.children) {
+        if (child.type !== "space" && child.type !== "edge") {
+          members.push(child.id);
+        }
+        visit(child);
+      }
+      if (members.length > 0) {
+        groups.push({ id: blk.id, label: sanitizeLabel(blk.label || blk.id, mode), members });
+      }
+      return;
+    }
+    if (blk.id && blk.id !== "root") {
+      ensureNode(nodeById, nodes, blk.id, sanitizeLabel(blk.label || blk.id, mode));
+    }
+  };
+  for (const blk of asArray(model.blocks)) visit(blk);
+  for (const [id2, blk] of mapEntries(model.byId)) {
+    if (id2 !== "root" && blk.type !== "space" && blk.type !== "edge" && (!blk.children || blk.children.length === 0)) {
+      ensureNode(nodeById, nodes, id2, sanitizeLabel(blk.label || id2, mode));
+    }
+  }
+  for (const e of asArray(model.edges)) {
+    if (e.start && e.end) {
+      ensureNode(nodeById, nodes, e.start, sanitizeLabel(e.start, mode));
+      ensureNode(nodeById, nodes, e.end, sanitizeLabel(e.end, mode));
+      edges.push({
+        from: e.start,
+        to: e.end,
+        label: sanitizeLabel(e.label, mode),
+        dashed: e.pattern === "dotted"
+      });
+    }
+  }
+  return {
+    title: model.title ? sanitizeLabel(model.title, mode) : void 0,
+    direction: "LR",
+    nodes,
+    nodeById,
+    edges,
+    groups
+  };
+}
+function computeTopologicalRanks(graph) {
+  const adj = /* @__PURE__ */ new Map();
+  for (const n of graph.nodes) adj.set(n.id, []);
+  for (const e of graph.edges) {
+    if (e.from === e.to) continue;
+    adj.get(e.from)?.push(e);
+  }
+  const color = /* @__PURE__ */ new Map();
+  const backEdges = /* @__PURE__ */ new Set();
+  const dfs = (id2) => {
+    color.set(id2, 1);
+    for (const e of adj.get(id2) ?? []) {
+      const c = color.get(e.to) ?? 0;
+      if (c === 1) {
+        backEdges.add(e);
+      } else if (c === 0) {
+        dfs(e.to);
+      }
+    }
+    color.set(id2, 2);
+  };
+  for (const n of graph.nodes) {
+    if ((color.get(n.id) ?? 0) === 0) dfs(n.id);
+  }
+  const rankOf = /* @__PURE__ */ new Map();
+  for (const n of graph.nodes) rankOf.set(n.id, 0);
+  const dagEdges = graph.edges.filter((e) => e.from !== e.to && !backEdges.has(e));
+  for (let iter = 0; iter < graph.nodes.length; iter++) {
+    let changed = false;
+    for (const e of dagEdges) {
+      const next = (rankOf.get(e.from) ?? 0) + 1;
+      if (next > (rankOf.get(e.to) ?? 0)) {
+        rankOf.set(e.to, next);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  const rankMap = /* @__PURE__ */ new Map();
+  for (const n of graph.nodes) {
+    const r = rankOf.get(n.id) ?? 0;
+    const bucket = rankMap.get(r);
+    if (bucket) bucket.push(n);
+    else rankMap.set(r, [n]);
+  }
+  const sortedKeys = Array.from(rankMap.keys()).sort((a, b) => a - b);
+  const ranks = sortedKeys.map((k) => rankMap.get(k) ?? []);
+  return { ranks, rankOf, backEdges };
+}
+function renderDirectedGraph(graph, diagramType, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const lines = [];
+  let fallbackReason;
+  if (graph.title) {
+    lines.push(...renderBox([graph.title], Math.min(maxWidth - 4, displayWidth(graph.title)), g));
+  }
+  if (graph.nodes.length === 0) {
+    lines.push(...renderSectionCard(diagramType, ["(empty diagram)"], maxWidth, g));
+    return finalizeResult(lines, diagramType, mode, maxWidth);
+  }
+  if (graph.groups.length > 0 && diagramType === "swimlane") {
+    const nodeToGroup = /* @__PURE__ */ new Map();
+    for (const grp of graph.groups) {
+      for (const mId of grp.members) nodeToGroup.set(mId, grp.id);
+    }
+    for (const grp of graph.groups) {
+      const grpNodes = grp.members.map((id2) => graph.nodeById.get(id2)).filter((n) => Boolean(n));
+      const internalEdges = graph.edges.filter(
+        (e) => nodeToGroup.get(e.from) === grp.id && nodeToGroup.get(e.to) === grp.id
+      );
+      const body = [];
+      if (grpNodes.length === 0) {
+        body.push("(empty lane)");
+      } else {
+        const subGraph = {
+          direction: "LR",
+          nodes: grpNodes,
+          nodeById: new Map(grpNodes.map((n) => [n.id, n])),
+          edges: internalEdges,
+          groups: []
+        };
+        const subLines = renderRankChain(subGraph, Math.max(16, maxWidth - 6), g, false);
+        body.push(...subLines.lines);
+      }
+      lines.push(...renderSectionCard(grp.label, body, maxWidth, g));
+    }
+    const crossEdges = graph.edges.filter(
+      (e) => nodeToGroup.get(e.from) !== nodeToGroup.get(e.to)
+    );
+    const ungrouped = graph.nodes.filter((n) => !nodeToGroup.has(n.id));
+    if (ungrouped.length > 0) {
+      lines.push(
+        ...renderSectionCard(
+          "Nodes",
+          ungrouped.map((n) => `${g.bullet} ${n.label}`),
+          maxWidth,
+          g
+        )
+      );
+    }
+    if (crossEdges.length > 0) {
+      lines.push(
+        ...renderSectionCard(
+          "Flows",
+          crossEdges.map((e) => formatEdgeSummary(e, graph.nodeById, g)),
+          maxWidth,
+          g
+        )
+      );
+    }
+    return finalizeResult(lines, diagramType, mode, maxWidth);
+  }
+  if (graph.groups.length > 0) {
+    for (const grp of graph.groups) {
+      const names = grp.members.map((id2) => graph.nodeById.get(id2)?.label ?? id2).join(", ");
+      lines.push(truncateToWidth(`[${grp.label}]: ${names}`, maxWidth, g.ellipsis));
+    }
+    lines.push("");
+  }
+  const preferHorizontal = graph.direction === "LR" || graph.direction === "RL" || diagramType === "block" && graph.nodes.length <= 4;
+  const rendered = renderRankChain(graph, maxWidth, g, preferHorizontal);
+  lines.push(...rendered.lines);
+  if (rendered.overflowFallback) {
+    fallbackReason = "horizontal layout exceeded maxWidth; switched to vertical layered layout";
+  }
+  return finalizeResult(lines, diagramType, mode, maxWidth, fallbackReason);
+}
+function formatEdgeSummary(edge, nodeById, g) {
+  const fromLabel = nodeById.get(edge.from)?.label ?? edge.from;
+  const toLabel = nodeById.get(edge.to)?.label ?? edge.to;
+  const arrow = edge.dashed ? g.dashedR : g.arrowR;
+  return edge.label ? `${fromLabel} ${arrow} (${edge.label}) ${toLabel}` : `${fromLabel} ${arrow} ${toLabel}`;
+}
+function renderRankChain(graph, maxWidth, g, preferHorizontal) {
+  const { ranks, rankOf, backEdges } = computeTopologicalRanks(graph);
+  const orderedRanks = graph.direction === "RL" || graph.direction === "BT" ? [...ranks].reverse() : ranks;
+  if (preferHorizontal && orderedRanks.every((r) => r.length === 1)) {
+    const boxes = orderedRanks.map((r) => {
+      const label = r[0].label;
+      const inner = Math.min(Math.max(1, displayWidth(label)), Math.max(4, Math.floor((maxWidth - 10) / orderedRanks.length)));
+      return renderBox(wrapToWidth(label, inner, g), inner, g);
+    });
+    const connector = ` ${g.arrowR} `;
+    const totalWidth = boxes.reduce((acc, b) => acc + displayWidth(b[0] ?? ""), 0) + Math.max(0, boxes.length - 1) * displayWidth(connector);
+    if (totalWidth <= maxWidth) {
+      const parts = [];
+      for (let i = 0; i < boxes.length; i++) {
+        parts.push(boxes[i]);
+        if (i < boxes.length - 1) {
+          const fromId = orderedRanks[i][0].id;
+          const toId = orderedRanks[i + 1][0].id;
+          const direct = graph.edges.find((e) => e.from === fromId && e.to === toId);
+          const midLine = direct?.dashed ? ` ${g.dashedR} ` : connector;
+          const h = boxes[i].length;
+          const arrowCol = Array.from(
+            { length: h },
+            (_, idx) => idx === Math.floor(h / 2) ? midLine : " ".repeat(displayWidth(midLine))
+          );
+          parts.push(arrowCol);
+        }
+      }
+      const out2 = joinHorizontal(parts, "");
+      const extraEdges = graph.edges.filter((e) => {
+        const rf2 = rankOf.get(e.from) ?? 0;
+        const rt = rankOf.get(e.to) ?? 0;
+        return e.label.length > 0 || backEdges.has(e) || e.from === e.to || Math.abs(rt - rf2) !== 1;
+      });
+      if (extraEdges.length > 0) {
+        out2.push("");
+        for (const e of extraEdges) {
+          out2.push(truncateToWidth(`${g.bullet} ${formatEdgeSummary(e, graph.nodeById, g)}`, maxWidth, g.ellipsis));
+        }
+      }
+      return { lines: out2, overflowFallback: false };
+    }
+  }
+  const out = [];
+  const gap = "  ";
+  const gapW = displayWidth(gap);
+  for (let rIdx = 0; rIdx < orderedRanks.length; rIdx++) {
+    const rank = orderedRanks[rIdx];
+    const maxBoxInner = Math.max(4, maxWidth - 4);
+    const rankBoxes = rank.map((n) => {
+      const inner = Math.min(maxBoxInner, Math.max(1, displayWidth(n.label)));
+      return renderBox(wrapToWidth(n.label, inner, g), inner, g);
+    });
+    let row = [];
+    let rowW = 0;
+    for (const box of rankBoxes) {
+      const bw2 = displayWidth(box[0] ?? "");
+      const addW = row.length === 0 ? bw2 : gapW + bw2;
+      if (row.length > 0 && rowW + addW > maxWidth) {
+        out.push(...joinHorizontal(row, gap));
+        row = [box];
+        rowW = bw2;
+      } else {
+        row.push(box);
+        rowW += addW;
+      }
+    }
+    if (row.length > 0) {
+      out.push(...joinHorizontal(row, gap));
+    }
+    if (rIdx < orderedRanks.length - 1) {
+      const nextRankIds = new Set(orderedRanks[rIdx + 1].map((n) => n.id));
+      const rankIds = new Set(rank.map((n) => n.id));
+      const edgesBetween = graph.edges.filter(
+        (e) => rankIds.has(e.from) && nextRankIds.has(e.to) || rankIds.has(e.to) && nextRankIds.has(e.from)
+      );
+      const firstBoxW = displayWidth(rankBoxes[0]?.[0] ?? "   ");
+      const stemPad = " ".repeat(Math.min(Math.max(1, Math.floor(firstBoxW / 2)), maxWidth - 2));
+      const labeled = edgesBetween.find((e) => e.label.length > 0);
+      out.push(`${stemPad}${g.v}${labeled ? ` ${truncateToWidth(labeled.label, maxWidth - stemPad.length - 3, g.ellipsis)}` : ""}`);
+      out.push(`${stemPad}${g.arrowD}`);
+    }
+  }
+  const needsEdgeList = graph.edges.length > 0 && (orderedRanks.some((r) => r.length > 1) || graph.edges.some((e) => e.label.length > 0 || backEdges.has(e) || e.from === e.to || Math.abs((rankOf.get(e.to) ?? 0) - (rankOf.get(e.from) ?? 0)) > 1));
+  if (needsEdgeList) {
+    out.push("");
+    for (const e of graph.edges) {
+      out.push(truncateToWidth(`${g.bullet} ${formatEdgeSummary(e, graph.nodeById, g)}`, maxWidth, g.ellipsis));
+    }
+  }
+  return {
+    lines: out,
+    overflowFallback: preferHorizontal
+  };
+}
+function isDottedSeqType(type) {
+  if (type === void 0) return false;
+  return type === 1 || type === 4 || type === 6 || type === 25 || type === 34 || type >= 51 && type <= 58;
+}
+function renderSequence(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const actors = mapEntries(model.actors).map(
+    ([key, actor]) => ({
+      id: key,
+      label: sanitizeLabel(actor.description || actor.name || key, mode) || key
+    })
+  );
+  const actorIdx = /* @__PURE__ */ new Map();
+  actors.forEach((a, i) => actorIdx.set(a.id, i));
+  const messages = asArray(model.messages).filter(
+    (m) => typeof m.from === "string" && typeof m.to === "string" && m.from.length > 0 && m.to.length > 0
+  );
+  const lines = [];
+  if (model.title) {
+    const t = sanitizeLabel(model.title, mode);
+    lines.push(...renderBox([t], Math.min(maxWidth - 4, displayWidth(t)), g));
+  }
+  if (actors.length === 0) {
+    lines.push(...renderSectionCard("sequence", ["(no participants)"], maxWidth, g));
+    return finalizeResult(lines, "sequence", mode, maxWidth);
+  }
+  const slotWidth = Math.floor((maxWidth - Math.max(0, actors.length - 1)) / actors.length);
+  if (slotWidth < 6) {
+    const body = messages.map((m, i) => {
+      const from = actors[actorIdx.get(m.from) ?? -1]?.label ?? m.from;
+      const to2 = actors[actorIdx.get(m.to) ?? -1]?.label ?? m.to;
+      const txt = typeof m.message === "string" ? sanitizeLabel(m.message, mode) : "";
+      const arrow = isDottedSeqType(m.type) ? g.dashedR : g.arrowR;
+      return `[${i + 1}] ${from} ${arrow} ${to2}${txt ? `: ${txt}` : ""}`;
+    });
+    lines.push(...renderSectionCard("sequence", body.length > 0 ? body : ["(no messages)"], maxWidth, g));
+    return finalizeResult(
+      lines,
+      "sequence",
+      mode,
+      maxWidth,
+      "too many sequence actors for column layout; rendered compact transcript"
+    );
+  }
+  const boxInner = Math.max(2, Math.min(18, slotWidth - 4));
+  const boxWidth = boxInner + 4;
+  const colGap = actors.length > 1 ? Math.max(1, Math.min(6, Math.floor((maxWidth - actors.length * boxWidth) / (actors.length - 1)))) : 0;
+  const step = boxWidth + colGap;
+  const centers = actors.map((_, i) => i * step + Math.floor(boxWidth / 2));
+  const totalCanvasW = Math.min(maxWidth, centers[centers.length - 1] + Math.ceil(boxWidth / 2) + 6);
+  const sq = mode === "ascii" ? { tl: "+", tr: "+", bl: "+", br: "+" } : { tl: "\u250C", tr: "\u2510", bl: "\u2514", br: "\u2518" };
+  const seqGlyphs = { ...g, tl: sq.tl, tr: sq.tr, bl: sq.bl, br: sq.br };
+  const headerBoxes = actors.map((a) => renderBox([a.label], boxInner, seqGlyphs));
+  lines.push(...joinHorizontal(headerBoxes, " ".repeat(colGap)));
+  const buildLifelineRow = () => {
+    const row = Array.from({ length: totalCanvasW }, () => " ");
+    for (const c of centers) {
+      if (c < row.length) row[c] = g.v;
+    }
+    return row;
+  };
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    const fi2 = actorIdx.get(m.from) ?? 0;
+    const ti2 = actorIdx.get(m.to) ?? 0;
+    const text = typeof m.message === "string" ? sanitizeLabel(m.message, mode) : "";
+    const labelText = `[${i + 1}]${text ? ` ${text}` : ""}`;
+    const dotted = isDottedSeqType(m.type);
+    const stroke = dotted ? g.dashH : g.lineH;
+    const leftC = Math.min(centers[fi2], centers[ti2]);
+    const rightC = Math.max(centers[fi2], centers[ti2]);
+    const labelRow = buildLifelineRow();
+    const labelStart = fi2 === ti2 ? Math.min(centers[fi2] + 1, totalCanvasW - 1) : leftC + 1;
+    const labelMax = Math.max(1, maxWidth - labelStart);
+    const clippedLabel = truncateToWidth(labelText, labelMax, g.ellipsis);
+    lines.push(placeTextOnLifeline(labelRow, labelStart, clippedLabel, maxWidth));
+    const arrowRow = buildLifelineRow();
+    if (fi2 === ti2) {
+      const c = centers[fi2];
+      const selfStr = dotted ? `${g.dashH}${g.headL}${g.dashH}` : `${g.lineH}${g.headL}${g.lineH}`;
+      const renderedSelf = placeTextOnLifeline(arrowRow, c, `${g.lt}${selfStr}`, maxWidth);
+      lines.push(renderedSelf);
+    } else if (fi2 < ti2) {
+      for (let x = leftC + 1; x < rightC; x++) {
+        arrowRow[x] = stroke;
+      }
+      if (rightC - 1 > leftC) arrowRow[rightC - 1] = g.headR;
+      if ((m.type === 33 || m.type === 34) && leftC + 1 < rightC) {
+        arrowRow[leftC + 1] = g.headL;
+      }
+      lines.push(arrowRow.join("").trimEnd());
+    } else {
+      for (let x = leftC + 1; x < rightC; x++) {
+        arrowRow[x] = stroke;
+      }
+      if (leftC + 1 < rightC) arrowRow[leftC + 1] = g.headL;
+      if ((m.type === 33 || m.type === 34) && rightC - 1 > leftC) {
+        arrowRow[rightC - 1] = g.headR;
+      }
+      lines.push(arrowRow.join("").trimEnd());
+    }
+  }
+  lines.push(buildLifelineRow().join("").trimEnd());
+  lines.push(...joinHorizontal(headerBoxes, " ".repeat(colGap)));
+  return finalizeResult(lines, "sequence", mode, maxWidth);
+}
+function placeTextOnLifeline(baseCells, startCol, text, maxWidth) {
+  const cellAt = /* @__PURE__ */ new Map();
+  baseCells.forEach((ch2, col2) => {
+    if (ch2 !== " ") cellAt.set(col2, ch2);
+  });
+  const textW = displayWidth(text);
+  const endCol = startCol + textW;
+  for (let c = startCol; c < endCol; c++) {
+    cellAt.delete(c);
+  }
+  const textEnd = Math.min(maxWidth, Math.max(baseCells.length, endCol));
+  const out = [];
+  let col = 0;
+  let wroteText = false;
+  while (col < textEnd) {
+    if (col === startCol && !wroteText) {
+      out.push(text);
+      col += textW;
+      wroteText = true;
+      continue;
+    }
+    out.push(cellAt.get(col) ?? " ");
+    col += 1;
+  }
+  return out.join("").trimEnd();
+}
+function renderTreeNodes(roots, diagramType, mode, maxWidth, title) {
+  const g = getGlyphs(mode);
+  const lines = [];
+  if (title) {
+    lines.push(truncateToWidth(title, maxWidth, g.ellipsis));
+    lines.push(g.h.repeat(Math.min(maxWidth, Math.max(4, displayWidth(title)))));
+  }
+  const visit = (node, prefix, isLast, isRoot) => {
+    if (isRoot) {
+      lines.push(truncateToWidth(node.label, maxWidth, g.ellipsis));
+    } else {
+      const connector = isLast ? g.treeEnd : g.treeMid;
+      lines.push(truncateToWidth(`${prefix}${connector}${node.label}`, maxWidth, g.ellipsis));
+    }
+    const childPrefix = isRoot ? "" : prefix + (isLast ? "    " : g.treePipe);
+    node.children.forEach((child, idx) => {
+      visit(child, childPrefix, idx === node.children.length - 1, false);
+    });
+  };
+  if (roots.length === 0) {
+    lines.push(...renderSectionCard(diagramType, ["(empty tree)"], maxWidth, g));
+  } else {
+    roots.forEach((root, idx) => visit(root, "", idx === roots.length - 1, true));
+  }
+  return finalizeResult(lines, diagramType, mode, maxWidth);
+}
+function convertMindmapNode(node, mode) {
+  return {
+    label: sanitizeLabel(node.descr || node.nodeId, mode) || node.nodeId,
+    children: asArray(node.children).map((c) => convertMindmapNode(c, mode))
+  };
+}
+function renderMindmap(model, mode, maxWidth) {
+  const all = asArray(model.nodes);
+  const rootNodes = all.filter((n) => n.isRoot);
+  const roots = (rootNodes.length > 0 ? rootNodes : all.slice(0, 1)).map((n) => convertMindmapNode(n, mode));
+  return renderTreeNodes(roots, "mindmap", mode, maxWidth, model.title ? sanitizeLabel(model.title, mode) : void 0);
+}
+function convertTreeViewNode(node, mode) {
+  const base = sanitizeLabel(node.name, mode) || node.name;
+  const label = node.nodeType === "directory" && !base.endsWith("/") ? `${base}/` : base;
+  return {
+    label,
+    children: asArray(node.children).map((c) => convertTreeViewNode(c, mode))
+  };
+}
+function renderTreeView(model, mode, maxWidth) {
+  const root = model.root;
+  const entries = root && root.level === -1 && root.name === "/" ? asArray(root.children) : root ? [root] : [];
+  const roots = entries.map((n) => convertTreeViewNode(n, mode));
+  return renderTreeNodes(roots, "treeView", mode, maxWidth, model.title ? sanitizeLabel(model.title, mode) : void 0);
+}
+function convertIshikawaNode(node, mode) {
+  return {
+    label: sanitizeLabel(node.text, mode) || node.text,
+    children: asArray(node.children).map((c) => convertIshikawaNode(c, mode))
+  };
+}
+function renderIshikawa(model, mode, maxWidth) {
+  const roots = model.root ? [convertIshikawaNode(model.root, mode)] : [];
+  return renderTreeNodes(
+    roots,
+    "ishikawa",
+    mode,
+    maxWidth,
+    model.title ? sanitizeLabel(model.title, mode) : "Ishikawa"
+  );
+}
+function renderPie(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const entries = mapEntries(model.sections).map(([label, value]) => ({
+    label: sanitizeLabel(label, mode) || label,
+    value: typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0
+  }));
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Pie";
+  if (entries.length === 0) {
+    return finalizeResult(renderSectionCard(title, ["(no slices)"], maxWidth, g), "pie", mode, maxWidth);
+  }
+  const total = entries.reduce((sum, e) => sum + e.value, 0) || 1;
+  const innerW = Math.max(20, maxWidth - 4);
+  const labelCap = Math.max(8, Math.floor(innerW * 0.38));
+  const labelW = Math.min(labelCap, entries.reduce((m, e) => Math.max(m, displayWidth(e.label)), 0));
+  const valStrs = entries.map((e) => {
+    const pct = (e.value / total * 100).toFixed(1) + "%";
+    return model.showData ? `${pct} (${e.value})` : pct;
+  });
+  const valW = valStrs.reduce((m, s) => Math.max(m, displayWidth(s)), 0);
+  const barW = Math.max(6, innerW - labelW - valW - 4);
+  const rows = entries.map((e, i) => {
+    const lbl = padToWidth(e.label, labelW, "left", g.ellipsis);
+    const bar = buildBar(e.value / total, barW, g);
+    const val = padToWidth(valStrs[i], valW, "right", g.ellipsis);
+    return `${lbl} ${g.v} ${bar} ${val}`;
+  });
+  return finalizeResult(renderSectionCard(title, rows, maxWidth, g), "pie", mode, maxWidth);
+}
+function renderXyChart(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "XY Chart";
+  const plots = asArray(model.plots);
+  if (plots.length === 0) {
+    return finalizeResult(renderSectionCard(title, ["(no series)"], maxWidth, g), "xychart", mode, maxWidth);
+  }
+  const innerW = Math.max(20, maxWidth - 4);
+  const body = [];
+  plots.forEach((plot, idx) => {
+    const heading = plot.title ? `${plot.type.toUpperCase()}: ${sanitizeLabel(plot.title, mode)}` : `${plot.type.toUpperCase()} #${idx + 1}`;
+    body.push(heading);
+    const pts = asArray(plot.data).map(([cat, v]) => ({
+      cat: sanitizeLabel(String(cat), mode),
+      val: typeof v === "number" && Number.isFinite(v) ? v : 0
+    }));
+    const maxVal = pts.reduce((m, p) => Math.max(m, Math.abs(p.val)), 0) || 1;
+    const labelW = Math.min(Math.max(6, Math.floor(innerW * 0.3)), pts.reduce((m, p) => Math.max(m, displayWidth(p.cat)), 0));
+    const valW = pts.reduce((m, p) => Math.max(m, displayWidth(String(p.val))), 0);
+    const barW = Math.max(6, innerW - labelW - valW - 5);
+    for (const pt of pts) {
+      const lbl = padToWidth(pt.cat, labelW, "left", g.ellipsis);
+      const ratio = Math.max(0, pt.val) / maxVal;
+      const bar = buildBar(ratio, barW, g);
+      const marker = plot.type === "line" ? g.active : g.v;
+      const val = padToWidth(String(pt.val), valW, "right", g.ellipsis);
+      body.push(`${lbl} ${marker} ${bar} ${val}`);
+    }
+    if (idx < plots.length - 1) body.push("");
+  });
+  return finalizeResult(renderSectionCard(title, body, maxWidth, g), "xychart", mode, maxWidth);
+}
+function resolveGanttTasks(model) {
+  try {
+    if (typeof model.getTasks === "function") {
+      const computed = model.getTasks();
+      if (Array.isArray(computed) && computed.length > 0) return computed;
+    }
+  } catch {
+  }
+  return asArray(model.tasks);
+}
+function renderGantt(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Gantt";
+  const tasks = resolveGanttTasks(model);
+  if (tasks.length === 0) {
+    return finalizeResult(renderSectionCard(title, ["(no tasks)"], maxWidth, g), "gantt", mode, maxWidth);
+  }
+  let minMs = Infinity;
+  let maxMs = -Infinity;
+  for (const t of tasks) {
+    if (t.startTime instanceof Date && Number.isFinite(t.startTime.getTime())) {
+      minMs = Math.min(minMs, t.startTime.getTime());
+    }
+    if (t.endTime instanceof Date && Number.isFinite(t.endTime.getTime())) {
+      maxMs = Math.max(maxMs, t.endTime.getTime());
+    }
+  }
+  const hasTimeline = Number.isFinite(minMs) && Number.isFinite(maxMs) && maxMs > minMs;
+  const spanMs = hasTimeline ? maxMs - minMs : 1;
+  const innerW = Math.max(20, maxWidth - 4);
+  const nameCap = Math.max(10, Math.floor(innerW * 0.36));
+  const nameW = Math.min(nameCap, tasks.reduce((m, t) => Math.max(m, displayWidth(sanitizeLabel(t.task, mode))), 0));
+  const barW = Math.max(10, innerW - nameW - 8);
+  const sectionOrder = [];
+  const grouped = /* @__PURE__ */ new Map();
+  for (const s of asArray(model.sections)) {
+    const key = sanitizeLabel(s, mode);
+    if (!grouped.has(key)) {
+      grouped.set(key, []);
+      sectionOrder.push(key);
+    }
+  }
+  for (const t of tasks) {
+    const key = sanitizeLabel(t.section, mode) || "Tasks";
+    if (!grouped.has(key)) {
+      grouped.set(key, []);
+      sectionOrder.push(key);
+    }
+    grouped.get(key).push(t);
+  }
+  const body = [];
+  for (const sec of sectionOrder) {
+    const secTasks = grouped.get(sec) ?? [];
+    if (secTasks.length === 0) continue;
+    body.push(`[${sec}]`);
+    for (const t of secTasks) {
+      const label = padToWidth(sanitizeLabel(t.task, mode), nameW, "left", g.ellipsis);
+      const status = t.milestone ? g.milestone : t.done ? g.done : t.active ? g.active : t.crit ? g.crit : g.dot;
+      if (hasTimeline && t.startTime instanceof Date && t.endTime instanceof Date) {
+        const sIdx = Math.max(0, Math.min(barW - 1, Math.floor((t.startTime.getTime() - minMs) / spanMs * barW)));
+        const eIdx = Math.max(sIdx + 1, Math.min(barW, Math.ceil((t.endTime.getTime() - minMs) / spanMs * barW)));
+        const bar = g.barEmpty.repeat(sIdx) + g.barFull.repeat(eIdx - sIdx) + g.barEmpty.repeat(barW - eIdx);
+        body.push(`${padToWidth(status, 3, "left", "")} ${label} ${bar}`);
+      } else {
+        const rawRange = [t.raw?.start, t.raw?.end].filter(Boolean).join("..");
+        body.push(`${padToWidth(status, 3, "left", "")} ${label} ${rawRange}`);
+      }
+    }
+  }
+  return finalizeResult(renderSectionCard(title, body, maxWidth, g), "gantt", mode, maxWidth);
+}
+function renderKanban(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const sections = asArray(model.sections);
+  const lines = [];
+  if (model.title) {
+    const t = sanitizeLabel(model.title, mode);
+    lines.push(...renderBox([t], Math.min(maxWidth - 4, displayWidth(t)), g));
+  }
+  if (sections.length === 0) {
+    lines.push(...renderSectionCard("kanban", ["(no columns)"], maxWidth, g));
+    return finalizeResult(lines, "kanban", mode, maxWidth);
+  }
+  const formatCard = (item) => {
+    const parts = [`${g.bullet} ${sanitizeLabel(item.label, mode)}`];
+    if (item.assigned) parts.push(`@${sanitizeLabel(item.assigned, mode)}`);
+    if (item.priority) parts.push(`[${sanitizeLabel(item.priority, mode)}]`);
+    return parts.join(" ");
+  };
+  const gap = " ";
+  const colOuterW = Math.floor((maxWidth - (sections.length - 1)) / sections.length);
+  if (colOuterW >= 16) {
+    const colInner = colOuterW - 4;
+    const cols = sections.map((sec) => {
+      const title = sanitizeLabel(sec.label || sec.id, mode);
+      const cards = [];
+      for (const item of asArray(sec.items)) {
+        cards.push(...wrapToWidth(formatCard(item), colInner, g));
+      }
+      if (cards.length === 0) cards.push("(empty)");
+      return renderBox(cards, colInner, g, title);
+    });
+    const maxH = cols.reduce((m, c) => Math.max(m, c.length), 0);
+    const paddedCols = cols.map((c) => {
+      if (c.length === maxH) return c;
+      const fill = `${g.v}${" ".repeat(colInner + 2)}${g.v}`;
+      return [...c.slice(0, -1), ...Array.from({ length: maxH - c.length }, () => fill), c[c.length - 1]];
+    });
+    lines.push(...joinHorizontal(paddedCols, gap));
+    return finalizeResult(lines, "kanban", mode, maxWidth);
+  }
+  for (const sec of sections) {
+    const title = sanitizeLabel(sec.label || sec.id, mode);
+    const cards = asArray(sec.items).map(formatCard);
+    lines.push(...renderSectionCard(title, cards.length > 0 ? cards : ["(empty)"], maxWidth, g));
+  }
+  return finalizeResult(lines, "kanban", mode, maxWidth, "kanban columns stacked vertically to fit maxWidth");
+}
+function renderWardley(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Wardley Map";
+  const body = [];
+  const bandOf = (x) => {
+    const v = typeof x === "number" && Number.isFinite(x) ? x : 0;
+    if (v < 25) return "Genesis";
+    if (v < 50) return "Custom";
+    if (v < 75) return "Product";
+    return "Commodity";
+  };
+  for (const n of asArray(model.nodes)) {
+    const x = typeof n.x === "number" ? Math.round(n.x) : 0;
+    const y = typeof n.y === "number" ? Math.round(n.y) : 0;
+    const kind = n.className ? `[${n.className}] ` : "";
+    body.push(`${g.bullet} ${kind}${sanitizeLabel(n.label || n.id, mode)} (${bandOf(x)}: x=${x}, y=${y})`);
+  }
+  const links = asArray(model.links);
+  if (links.length > 0) {
+    if (body.length > 0) body.push("");
+    for (const l of links) {
+      const arrow = l.dashed ? g.dashedR : g.arrowR;
+      body.push(`${sanitizeLabel(l.source, mode)} ${arrow} ${sanitizeLabel(l.target, mode)}`);
+    }
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty map)"], maxWidth, g), "wardley", mode, maxWidth);
+}
+function renderVenn(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Venn";
+  const joiner = mode === "ascii" ? " & " : " \u2229 ";
+  const body = [];
+  for (const s of asArray(model.subsets)) {
+    const key = asArray(s.sets).map((x) => sanitizeLabel(x, mode)).join(joiner);
+    const lbl = s.label ? `: ${sanitizeLabel(s.label, mode)}` : "";
+    body.push(`${g.bullet} {${key}} (size=${s.size})${lbl}`);
+  }
+  for (const tn2 of asArray(model.textNodes)) {
+    const key = asArray(tn2.sets).map((x) => sanitizeLabel(x, mode)).join(joiner);
+    body.push(`  ${g.dot} [${key}] ${sanitizeLabel(tn2.label || tn2.id, mode)}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty venn)"], maxWidth, g), "venn", mode, maxWidth);
+}
+function renderC4(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : `C4 ${model.c4Type ?? "Diagram"}`;
+  const body = [];
+  const realBoundaries = asArray(model.boundaries).filter((b) => b.alias !== "global");
+  const shapes = asArray(model.shapes);
+  const byBoundary = /* @__PURE__ */ new Map();
+  for (const s of shapes) {
+    const key = s.parent?.alias && s.parent.alias !== "global" ? s.parent.alias : "";
+    const arr = byBoundary.get(key) ?? [];
+    arr.push(s);
+    byBoundary.set(key, arr);
+  }
+  for (const s of byBoundary.get("") ?? []) {
+    const techn = s.techn ? ` (${sanitizeLabel(s.techn, mode)})` : "";
+    body.push(`${g.bullet} [${s.kind}] ${sanitizeLabel(s.label || s.alias, mode)}${techn}`);
+  }
+  for (const b of realBoundaries) {
+    body.push(`[Boundary: ${sanitizeLabel(b.label || b.alias, mode)}]`);
+    for (const s of byBoundary.get(b.alias) ?? []) {
+      const techn = s.techn ? ` (${sanitizeLabel(s.techn, mode)})` : "";
+      body.push(`  ${g.bullet} [${s.kind}] ${sanitizeLabel(s.label || s.alias, mode)}${techn}`);
+    }
+  }
+  const rels = asArray(model.rels);
+  if (rels.length > 0) {
+    if (body.length > 0) body.push("");
+    for (const r of rels) {
+      const lbl = sanitizeLabel(r.label, mode);
+      body.push(`${r.from} ${g.arrowR}${lbl ? ` (${lbl})` : ""} ${r.to}`);
+    }
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty C4)"], maxWidth, g), "c4", mode, maxWidth);
+}
+function renderCynefin(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Cynefin";
+  const body = [];
+  for (const [domainName, domain] of mapEntries(model.domains)) {
+    body.push(`[${sanitizeLabel(domainName, mode)}]`);
+    for (const item of asArray(domain.items)) {
+      body.push(`  ${g.bullet} ${sanitizeLabel(item.label, mode)}`);
+    }
+  }
+  const transitions = asArray(model.transitions);
+  if (transitions.length > 0) {
+    if (body.length > 0) body.push("");
+    for (const tr2 of transitions) {
+      const lbl = tr2.label ? ` (${sanitizeLabel(tr2.label, mode)})` : "";
+      body.push(`${tr2.from} ${g.arrowR}${lbl} ${tr2.to}`);
+    }
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty cynefin)"], maxWidth, g), "cynefin", mode, maxWidth);
+}
+function renderEr(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "ER Diagram";
+  const body = [];
+  const internalToKey = /* @__PURE__ */ new Map();
+  for (const [key, ent] of mapEntries(
+    model.entities
+  )) {
+    internalToKey.set(ent.id, key);
+    const label = sanitizeLabel(ent.alias || ent.label || key, mode) || key;
+    body.push(`[${label}]`);
+    for (const attr of asArray(ent.attributes)) {
+      const keys = asArray(attr.keys).join(",");
+      body.push(`  ${g.bullet} ${attr.type} ${attr.name}${keys ? ` (${keys})` : ""}`);
+    }
+  }
+  const rels = asArray(model.relationships);
+  if (rels.length > 0) {
+    if (body.length > 0) body.push("");
+    for (const r of rels) {
+      const a = internalToKey.get(r.entityA) ?? r.entityA;
+      const b = internalToKey.get(r.entityB) ?? r.entityB;
+      const role = r.roleA ? ` : ${sanitizeLabel(r.roleA, mode)}` : "";
+      body.push(`${a} ${g.arrowR} ${b}${role}`);
+    }
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty ER)"], maxWidth, g), "er", mode, maxWidth);
+}
+function renderClass(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Class Diagram";
+  const body = [];
+  for (const [id2, cls] of mapEntries(
+    model.classes
+  )) {
+    body.push(`[${sanitizeLabel(cls.label || id2, mode)}]`);
+    for (const m of asArray(cls.members)) {
+      body.push(`  ${g.bullet} ${sanitizeLabel(m.text || m.id, mode)}`);
+    }
+    for (const m of asArray(cls.methods)) {
+      body.push(`  ${g.bullet} ${sanitizeLabel(m.text || m.id, mode)}`);
+    }
+  }
+  const rels = asArray(model.relations);
+  if (rels.length > 0) {
+    if (body.length > 0) body.push("");
+    for (const r of rels) {
+      const lbl = r.title ? ` (${sanitizeLabel(r.title, mode)})` : "";
+      body.push(`${r.id1} ${g.arrowR}${lbl} ${r.id2}`);
+    }
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty class)"], maxWidth, g), "class", mode, maxWidth);
+}
+function renderGit(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Git Graph";
+  const commits = mapValues(model.commits).sort(
+    (a, b) => a.seq - b.seq
+  );
+  const branches = mapEntries(model.branches).map(([b]) => b);
+  const body = [];
+  if (branches.length > 0) {
+    body.push(`Branches: ${branches.join(", ")}`);
+    body.push("");
+  }
+  for (const c of commits) {
+    const tags = asArray(c.tags);
+    const tagStr = tags.length > 0 ? ` [${tags.join(", ")}]` : "";
+    const msg = c.message ? ` ${sanitizeLabel(c.message, mode)}` : "";
+    body.push(`${g.active} (${c.branch}) ${c.id}${msg}${tagStr}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(no commits)"], maxWidth, g), "gitGraph", mode, maxWidth);
+}
+function renderTimeline(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Timeline";
+  const body = [];
+  let lastSection = "";
+  for (const p of asArray(model.periods)) {
+    const sec = sanitizeLabel(p.section, mode);
+    if (sec && sec !== lastSection) {
+      body.push(`[${sec}]`);
+      lastSection = sec;
+    }
+    const evs = asArray(p.events).map((e) => sanitizeLabel(e, mode)).join(" | ");
+    body.push(`  ${g.bullet} ${sanitizeLabel(p.text, mode)}${evs ? `: ${evs}` : ""}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty timeline)"], maxWidth, g), "timeline", mode, maxWidth);
+}
+function renderJourney(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "User Journey";
+  const body = [];
+  let lastSec = "";
+  for (const t of asArray(model.tasks)) {
+    const sec = sanitizeLabel(t.section, mode);
+    if (sec && sec !== lastSec) {
+      body.push(`[${sec}]`);
+      lastSec = sec;
+    }
+    const bar = buildBar(Math.max(0, Math.min(5, t.score)) / 5, 5, g);
+    const people = asArray(t.people).join(", ");
+    body.push(`  ${g.bullet} ${sanitizeLabel(t.task, mode)} ${bar} ${t.score}/5${people ? ` (${people})` : ""}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty journey)"], maxWidth, g), "journey", mode, maxWidth);
+}
+function renderQuadrant(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Quadrant Chart";
+  const body = [];
+  if (model.xAxisLeft || model.xAxisRight) {
+    body.push(`X: ${sanitizeLabel(model.xAxisLeft?.text, mode)} ${g.arrowR} ${sanitizeLabel(model.xAxisRight?.text, mode)}`);
+  }
+  if (model.yAxisBottom || model.yAxisTop) {
+    body.push(`Y: ${sanitizeLabel(model.yAxisBottom?.text, mode)} ${g.arrowR} ${sanitizeLabel(model.yAxisTop?.text, mode)}`);
+  }
+  asArray(model.quadrants).forEach((q, idx) => {
+    if (q?.text) body.push(`Q${idx + 1}: ${sanitizeLabel(q.text, mode)}`);
+  });
+  for (const p of asArray(model.points)) {
+    body.push(`${g.bullet} ${sanitizeLabel(p.text?.text, mode)} (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty quadrant)"], maxWidth, g), "quadrantChart", mode, maxWidth);
+}
+function renderRequirement(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Requirements";
+  const body = [];
+  for (const [id2, r] of mapEntries(
+    model.requirements
+  )) {
+    body.push(`${g.bullet} [${r.type}] ${sanitizeLabel(r.name || id2, mode)}${r.text ? `: ${sanitizeLabel(r.text, mode)}` : ""}`);
+  }
+  for (const [id2, el2] of mapEntries(
+    model.elements
+  )) {
+    body.push(`${g.dot} [element] ${sanitizeLabel(el2.name || id2, mode)} (${sanitizeLabel(el2.type, mode)})`);
+  }
+  for (const rel of asArray(model.relations)) {
+    body.push(`${rel.src} ${g.arrowR} (${sanitizeLabel(rel.type, mode)}) ${rel.dst}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty requirements)"], maxWidth, g), "requirement", mode, maxWidth);
+}
+function renderSankey(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Sankey";
+  const links = asArray(model.links);
+  const maxVal = links.reduce((m, l) => Math.max(m, l.value), 0) || 1;
+  const body = links.map((l) => {
+    const bar = buildBar(l.value / maxVal, 10, g);
+    return `${sanitizeLabel(l.source?.id, mode)} ${g.arrowR} ${sanitizeLabel(l.target?.id, mode)} ${bar} ${l.value}`;
+  });
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(no flows)"], maxWidth, g), "sankey", mode, maxWidth);
+}
+function renderPacket(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : `Packet (${model.bitsPerRow} bits/row)`;
+  const body = [];
+  asArray(model.rows).forEach((row, idx) => {
+    const fields = asArray(row).map((blk) => `[${blk.start}-${blk.end}: ${sanitizeLabel(blk.label, mode)}]`).join(" ");
+    body.push(`R${idx}: ${fields}`);
+  });
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty packet)"], maxWidth, g), "packet", mode, maxWidth);
+}
+function renderRadar(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Radar";
+  const axes = asArray(model.axes);
+  const curves = asArray(model.curves);
+  const maxVal = model.options?.max ?? (curves.reduce((m, c) => Math.max(m, ...asArray(c.entries)), 0) || 1);
+  const body = [];
+  if (axes.length > 0) {
+    body.push(`Axes: ${axes.map((a) => sanitizeLabel(a.label || a.name, mode)).join(", ")}`);
+  }
+  for (const c of curves) {
+    body.push(`[${sanitizeLabel(c.label || c.name, mode)}]`);
+    asArray(c.entries).forEach((v, idx) => {
+      const axisName = axes[idx] ? sanitizeLabel(axes[idx].label || axes[idx].name, mode) : `#${idx + 1}`;
+      body.push(`  ${axisName}: ${buildBar(v / maxVal, 10, g)} ${v}`);
+    });
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty radar)"], maxWidth, g), "radar", mode, maxWidth);
+}
+function convertTreemapNode(node, mode) {
+  const val = typeof node.value === "number" ? `: ${node.value}` : "";
+  return {
+    label: `${sanitizeLabel(node.name, mode)}${val}`,
+    children: asArray(node.children).map((c) => convertTreemapNode(c, mode))
+  };
+}
+function renderTreemap(model, mode, maxWidth) {
+  const roots = asArray(model.roots).map((n) => convertTreemapNode(n, mode));
+  return renderTreeNodes(roots, "treemap", mode, maxWidth, model.title ? sanitizeLabel(model.title, mode) : void 0);
+}
+function formatRailroadNode(node, mode) {
+  switch (node.type) {
+    case "terminal":
+      return `"${sanitizeLabel(node.value, mode)}"`;
+    case "nonterminal":
+      return sanitizeLabel(node.name, mode);
+    case "special":
+      return `? ${sanitizeLabel(node.text, mode)} ?`;
+    case "sequence":
+      return asArray(node.elements).map((e) => formatRailroadNode(e, mode)).join(" ");
+    case "choice":
+      return "(" + asArray(node.alternatives).map((e) => formatRailroadNode(e, mode)).join(" | ") + ")";
+    case "optional":
+      return `[${formatRailroadNode(node.element, mode)}]`;
+    case "repetition":
+      return `{${formatRailroadNode(node.element, mode)}}`;
+    default:
+      return "";
+  }
+}
+function renderRailroad(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : `Railroad (${model.notation})`;
+  const body = asArray(model.rules).map(
+    (r) => `${sanitizeLabel(r.name, mode)} = ${formatRailroadNode(r.definition, mode)};`
+  );
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(no rules)"], maxWidth, g), "railroad", mode, maxWidth);
+}
+function renderEventModeling(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Event Modeling";
+  const body = [];
+  for (const box of asArray(model.boxes)) {
+    body.push(`${g.bullet} [${box.kind}] ${sanitizeLabel(box.name || box.id, mode)} (${sanitizeLabel(box.lane?.label, mode)})`);
+  }
+  for (const rel of asArray(model.relations)) {
+    body.push(`${sanitizeLabel(rel.source?.name || rel.source?.id, mode)} ${g.arrowR} ${sanitizeLabel(rel.target?.name || rel.target?.id, mode)}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty event model)"], maxWidth, g), "eventmodeling", mode, maxWidth);
+}
+function renderUsecase(model, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  const title = model.title ? sanitizeLabel(model.title, mode) : "Use Case";
+  const body = [];
+  for (const [id2, actor] of mapEntries(model.actors)) {
+    body.push(`${g.bullet} [actor] ${sanitizeLabel(actor.label || id2, mode)}`);
+  }
+  for (const [id2, uc2] of mapEntries(model.useCases)) {
+    body.push(`${g.bullet} [usecase] ${sanitizeLabel(uc2.label || id2, mode)}`);
+  }
+  for (const [id2, b] of mapEntries(model.systemBoundaries)) {
+    const members = setValues(b.members).length > 0 ? setValues(b.members) : asArray(b.members);
+    body.push(`[boundary: ${sanitizeLabel(b.label || id2, mode)}] ${members.join(", ")}`);
+  }
+  for (const rel of asArray(model.relationships)) {
+    const lbl = rel.label ? ` (${sanitizeLabel(rel.label, mode)})` : "";
+    body.push(`${rel.source} ${g.arrowR}${lbl} ${rel.target}`);
+  }
+  return finalizeResult(renderSectionCard(title, body.length > 0 ? body : ["(empty usecase)"], maxWidth, g), "usecase", mode, maxWidth);
+}
+function renderInfo(diagramType, mode, maxWidth) {
+  const g = getGlyphs(mode);
+  return finalizeResult(
+    renderSectionCard("Pele Info", ["Zero-dependency Mermaid & Pele renderer"], maxWidth, g),
+    diagramType,
+    mode,
+    maxWidth
+  );
+}
+function renderAsciiDiagram(source, options = {}) {
+  const mode = options.mode === "ascii" ? "ascii" : "unicode";
+  const maxWidth = clampMaxWidth(options.maxWidth);
+  const normalized = normalizeLineEndings(source);
+  const detected = x_(normalized);
+  const model = A_(normalized);
+  const effectiveType = detected ?? model.type;
+  switch (effectiveType) {
+    case "flowchart":
+    case "swimlane":
+      return renderDirectedGraph(
+        extractFlowLikeGraph(model, mode),
+        effectiveType,
+        mode,
+        maxWidth
+      );
+    case "agentflow":
+      return renderDirectedGraph(
+        extractFlowLikeGraph(model, mode),
+        effectiveType,
+        mode,
+        maxWidth
+      );
+    case "state":
+      return renderDirectedGraph(
+        extractStateGraph(model, mode),
+        effectiveType,
+        mode,
+        maxWidth
+      );
+    case "architecture":
+      return renderDirectedGraph(
+        extractArchitectureGraph(model, mode),
+        effectiveType,
+        mode,
+        maxWidth
+      );
+    case "block":
+      return renderDirectedGraph(
+        extractBlockGraph(model, mode),
+        effectiveType,
+        mode,
+        maxWidth
+      );
+    case "sequence":
+      return renderSequence(model, mode, maxWidth);
+    case "mindmap":
+      return renderMindmap(model, mode, maxWidth);
+    case "treeView":
+      return renderTreeView(model, mode, maxWidth);
+    case "ishikawa":
+      return renderIshikawa(model, mode, maxWidth);
+    case "pie":
+      return renderPie(model, mode, maxWidth);
+    case "xychart":
+      return renderXyChart(model, mode, maxWidth);
+    case "gantt":
+      return renderGantt(model, mode, maxWidth);
+    case "kanban":
+      return renderKanban(model, mode, maxWidth);
+    case "wardley":
+      return renderWardley(model, mode, maxWidth);
+    case "venn":
+      return renderVenn(model, mode, maxWidth);
+    case "c4":
+      return renderC4(model, mode, maxWidth);
+    case "cynefin":
+      return renderCynefin(model, mode, maxWidth);
+    case "er":
+      return renderEr(model, mode, maxWidth);
+    case "class":
+      return renderClass(model, mode, maxWidth);
+    case "gitGraph":
+      return renderGit(model, mode, maxWidth);
+    case "timeline":
+      return renderTimeline(model, mode, maxWidth);
+    case "journey":
+      return renderJourney(model, mode, maxWidth);
+    case "quadrantChart":
+      return renderQuadrant(model, mode, maxWidth);
+    case "requirement":
+      return renderRequirement(model, mode, maxWidth);
+    case "sankey":
+      return renderSankey(model, mode, maxWidth);
+    case "packet":
+      return renderPacket(model, mode, maxWidth);
+    case "radar":
+      return renderRadar(model, mode, maxWidth);
+    case "treemap":
+      return renderTreemap(model, mode, maxWidth);
+    case "railroad":
+      return renderRailroad(model, mode, maxWidth);
+    case "eventmodeling":
+      return renderEventModeling(model, mode, maxWidth);
+    case "usecase":
+      return renderUsecase(model, mode, maxWidth);
+    case "info":
+      return renderInfo(effectiveType, mode, maxWidth);
+    default: {
+      const g = getGlyphs(mode);
+      return finalizeResult(
+        renderSectionCard(effectiveType, ["Structured summary unavailable for this diagram type"], maxWidth, g),
+        effectiveType,
+        mode,
+        maxWidth,
+        `no specialized ASCII layout for "${effectiveType}"; rendered fallback card`
+      );
+    }
+  }
+}
+
+// src/core/checker.ts
+var import_node_fs2 = __toESM(require("node:fs"), 1);
+var import_node_path2 = __toESM(require("node:path"), 1);
+
+// src/core/markdown.ts
+var import_node_crypto = __toESM(require("node:crypto"), 1);
+var import_node_fs = __toESM(require("node:fs"), 1);
+var import_node_path = __toESM(require("node:path"), 1);
+var HashConflictError = class extends Error {
+  code = "HASH_CONFLICT";
+  constructor(message) {
+    super(message);
+    this.name = "HashConflictError";
+  }
+};
+function hashCode(code) {
+  const normalized = code.replace(/\r\n/g, "\n");
+  return import_node_crypto.default.createHash("sha256").update(normalized, "utf8").digest("hex").slice(0, 16);
+}
+function splitLinesWithOffsets(raw) {
+  const lines = [];
+  let pos = 0;
+  while (pos <= raw.length) {
+    const lfIdx = raw.indexOf("\n", pos);
+    if (lfIdx === -1) {
+      lines.push({
+        text: raw.slice(pos),
+        startOffset: pos,
+        endOffset: raw.length,
+        eolLength: 0
+      });
+      break;
+    }
+    const hasCr = lfIdx > pos && raw.charCodeAt(lfIdx - 1) === 13;
+    const textEnd = hasCr ? lfIdx - 1 : lfIdx;
+    lines.push({
+      text: raw.slice(pos, textEnd),
+      startOffset: pos,
+      endOffset: textEnd,
+      eolLength: hasCr ? 2 : 1
+    });
+    pos = lfIdx + 1;
+    if (pos === raw.length) {
+      break;
+    }
+  }
+  return lines;
+}
+function extractTitleHint(info, code, lastHeading, index) {
+  if (info && info.trim()) {
+    const cleaned = info.trim().replace(/^["']|["']$/g, "");
+    if (cleaned) return cleaned;
+  }
+  const fmMatch = /^---\n[\s\S]*?title:\s*["']?([^\n"']+)["']?[\s\S]*?\n---/m.exec(code);
+  if (fmMatch?.[1]?.trim()) return fmMatch[1].trim();
+  const titleLine = /^\s*title\s+([^\r\n]+)/m.exec(code);
+  if (titleLine?.[1]?.trim()) return titleLine[1].trim();
+  if (lastHeading) return lastHeading;
+  return `Diagram ${index + 1}`;
+}
+function extractMermaidBlocks(markdownContent) {
+  const eol = markdownContent.includes("\r\n") ? "\r\n" : "\n";
+  const lines = splitLinesWithOffsets(markdownContent);
+  const blocks = [];
+  const openFenceRe = /^([ \t]*)(`{3,}|~{3,})[ \t]*([^\r\n]*)$/;
+  const headingRe = /^#{1,6}\s+(.+?)\s*#*$/;
+  let inOtherFence = false;
+  let otherFenceChar = "";
+  let otherFenceLen = 0;
+  let inMermaid = false;
+  let mIndent = "";
+  let mFenceChar = "";
+  let mFenceLen = 0;
+  let mInfo = "";
+  let mFenceStartLine = 0;
+  let mCodeStartLine = 0;
+  let mCodeStartOffset = 0;
+  let mCodeLines = [];
+  let lastHeading;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const lineNum = i + 1;
+    if (inOtherFence) {
+      const trimmed = line.text.trimStart();
+      if (trimmed.startsWith(otherFenceChar.repeat(otherFenceLen)) && trimmed.slice(otherFenceLen).replace(new RegExp(`^${otherFenceChar}+`), "").trim() === "") {
+        inOtherFence = false;
+      }
+      continue;
+    }
+    if (inMermaid) {
+      const trimmed = line.text.trimStart();
+      const closeRe = new RegExp(`^${mFenceChar}{${mFenceLen},}[ \\t]*$`);
+      if (closeRe.test(trimmed)) {
+        const prevLine = lines[i - 1];
+        const codeEndOffset = mCodeLines.length === 0 ? mCodeStartOffset : prevLine.endOffset;
+        const code = mCodeLines.join("\n");
+        const index = blocks.length;
+        blocks.push({
+          index,
+          title: extractTitleHint(mInfo, code, lastHeading, index),
+          code,
+          indent: mIndent,
+          fenceStartLine: mFenceStartLine,
+          codeStartLine: mCodeStartLine,
+          fenceEndLine: lineNum,
+          codeStartOffset: mCodeStartOffset,
+          codeEndOffset,
+          blockHash: hashCode(code)
+        });
+        inMermaid = false;
+        mCodeLines = [];
+      } else {
+        const unindented = mIndent && line.text.startsWith(mIndent) ? line.text.slice(mIndent.length) : line.text;
+        mCodeLines.push(unindented);
+      }
+      continue;
+    }
+    const headingMatch = headingRe.exec(line.text);
+    if (headingMatch) {
+      lastHeading = headingMatch[1].trim();
+      continue;
+    }
+    const openMatch = openFenceRe.exec(line.text);
+    if (openMatch) {
+      const indent = openMatch[1];
+      const fence = openMatch[2];
+      const infoRaw = openMatch[3].trim();
+      const fenceChar = fence[0];
+      const fenceLen = fence.length;
+      const langToken = infoRaw.split(/\s+/)[0]?.toLowerCase() ?? "";
+      if (langToken === "mermaid") {
+        inMermaid = true;
+        mIndent = indent;
+        mFenceChar = fenceChar;
+        mFenceLen = fenceLen;
+        mInfo = infoRaw.slice("mermaid".length).trim();
+        mFenceStartLine = lineNum;
+        mCodeStartLine = lineNum + 1;
+        mCodeStartOffset = line.endOffset + line.eolLength;
+        mCodeLines = [];
+      } else {
+        inOtherFence = true;
+        otherFenceChar = fenceChar;
+        otherFenceLen = fenceLen;
+      }
+    }
+  }
+  return { eol, blocks };
+}
+function writeFileAtomic(filePath, content) {
+  import_node_fs.default.mkdirSync(import_node_path.default.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.pele-tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    import_node_fs.default.writeFileSync(tmpPath, content, "utf8");
+    import_node_fs.default.renameSync(tmpPath, filePath);
+  } finally {
+    try {
+      if (import_node_fs.default.existsSync(tmpPath)) import_node_fs.default.rmSync(tmpPath, { force: true });
+    } catch {
+    }
+  }
+}
+function replaceMermaidBlockInFile(filePath, blockIndex, expectedHash, newCode) {
+  const raw = import_node_fs.default.readFileSync(filePath, "utf8");
+  const { eol, blocks } = extractMermaidBlocks(raw);
+  const block = blocks[blockIndex];
+  if (!block) {
+    throw new Error(`Mermaid block #${blockIndex} not found in ${filePath}`);
+  }
+  if (block.blockHash !== expectedHash) {
+    throw new HashConflictError(
+      `Block #${blockIndex} in ${filePath} changed on disk (expected ${expectedHash}, found ${block.blockHash}).`
+    );
+  }
+  const normalizedNew = newCode.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+  const indentedBody = normalizedNew.split("\n").map((line) => line.length > 0 && block.indent ? `${block.indent}${line}` : line).join(eol);
+  const before = raw.slice(0, block.codeStartOffset);
+  const after = raw.slice(block.codeEndOffset);
+  const replacement = block.codeEndOffset === block.codeStartOffset && indentedBody.length > 0 ? `${indentedBody}${eol}` : indentedBody;
+  const updatedRaw = `${before}${replacement}${after}`;
+  writeFileAtomic(filePath, updatedRaw);
+  const reParsed = extractMermaidBlocks(updatedRaw).blocks[blockIndex];
+  return {
+    updatedHash: reParsed?.blockHash ?? hashCode(normalizedNew),
+    codeStartLine: reParsed?.codeStartLine ?? block.codeStartLine,
+    fenceEndLine: reParsed?.fenceEndLine ?? block.fenceEndLine
+  };
+}
+
 // src/core/checker.ts
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
@@ -22505,6 +24099,854 @@ function checkDiagramPaths(inputs, options = {}) {
     warningCount,
     diagnostics
   };
+}
+
+// src/core/node-map.ts
+var DEFAULT_MAX_SNIPPET_CHARS = 240;
+function escapeSvgSelectorValue(value) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r/g, "\\d ").replace(/\n/g, "\\a ").replace(/\f/g, "\\c ");
+}
+function iterateMapEntries(value) {
+  if (value instanceof Map) {
+    const out = [];
+    for (const [k, v] of value.entries()) {
+      if (typeof k === "string") {
+        out.push([k, v]);
+      }
+    }
+    return out;
+  }
+  return [];
+}
+function asArray2(value) {
+  return Array.isArray(value) ? value : [];
+}
+function asRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : null;
+}
+function asString(value) {
+  return typeof value === "string" ? value : void 0;
+}
+function asFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : void 0;
+}
+function normalizeLabel(raw, fallback) {
+  const source = (raw ?? "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
+  return source || fallback;
+}
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function truncateSnippet(text, maxChars) {
+  if (text.length <= maxChars) return text;
+  if (maxChars <= 1) return text.slice(0, maxChars);
+  return `${text.slice(0, maxChars - 1)}\u2026`;
+}
+function sliceSnippet(lines, startIdx, endIdxInclusive, maxChars) {
+  const safeStart = Math.max(0, Math.min(lines.length - 1, startIdx));
+  const safeEnd = Math.max(safeStart, Math.min(lines.length - 1, Math.min(safeStart + 2, endIdxInclusive)));
+  const joined = lines.slice(safeStart, safeEnd + 1).map((line) => line.trim()).filter(Boolean).join("\n");
+  return truncateSnippet(joined, maxChars);
+}
+function locateEntityLines(lines, id2, label, lineOffset, maxSnippetChars) {
+  if (lines.length === 0) {
+    return { sourceStartLine: lineOffset, sourceEndLine: lineOffset, snippet: "" };
+  }
+  const trimmedId = id2.trim();
+  const idPattern = trimmedId ? new RegExp(`(?:^|[^A-Za-z0-9_-])${escapeRegExp(trimmedId)}(?:$|[^A-Za-z0-9_-])`) : null;
+  const trimmedLabel = label.trim();
+  let foundIdx = -1;
+  if (idPattern) {
+    for (let i = 1; i < lines.length; i += 1) {
+      if (idPattern.test(lines[i])) {
+        foundIdx = i;
+        break;
+      }
+    }
+    if (foundIdx === -1 && idPattern.test(lines[0])) {
+      foundIdx = 0;
+    }
+  }
+  if (foundIdx === -1 && trimmedLabel) {
+    for (let i = 1; i < lines.length; i += 1) {
+      if (lines[i].includes(trimmedLabel)) {
+        foundIdx = i;
+        break;
+      }
+    }
+    if (foundIdx === -1 && lines[0].includes(trimmedLabel)) {
+      foundIdx = 0;
+    }
+  }
+  if (foundIdx === -1) {
+    foundIdx = 0;
+  }
+  return {
+    sourceStartLine: lineOffset + foundIdx,
+    sourceEndLine: lineOffset + foundIdx,
+    snippet: sliceSnippet(lines, foundIdx, foundIdx + 2, maxSnippetChars)
+  };
+}
+function buildSelector(prefix, id2) {
+  return `${prefix}[data-id="${escapeSvgSelectorValue(id2)}"]`;
+}
+var EntityMapBuilder = class {
+  constructor(lines, lineOffset, maxSnippetChars) {
+    this.lines = lines;
+    this.lineOffset = lineOffset;
+    this.maxSnippetChars = maxSnippetChars;
+  }
+  entitiesById = /* @__PURE__ */ new Map();
+  neighborSets = /* @__PURE__ */ new Map();
+  add(params) {
+    const id2 = params.id;
+    if (!id2 || this.entitiesById.has(id2)) return;
+    const label = normalizeLabel(params.label, id2);
+    let span;
+    if (params.explicitSpan && params.explicitSpan.startLine >= 1) {
+      const startRel = params.explicitSpan.startLine;
+      const endRel = Math.max(startRel, params.explicitSpan.endLine);
+      span = {
+        sourceStartLine: this.lineOffset + startRel - 1,
+        sourceEndLine: this.lineOffset + endRel - 1,
+        snippet: sliceSnippet(this.lines, startRel - 1, endRel - 1, this.maxSnippetChars)
+      };
+    } else {
+      span = locateEntityLines(this.lines, id2, label, this.lineOffset, this.maxSnippetChars);
+    }
+    const node = {
+      id: id2,
+      label,
+      kind: params.kind,
+      svgSelector: params.svgSelector,
+      sourceStartLine: span.sourceStartLine,
+      sourceEndLine: span.sourceEndLine,
+      neighbors: [],
+      snippet: span.snippet
+    };
+    if (params.role) {
+      node.role = params.role;
+    }
+    this.entitiesById.set(id2, node);
+    this.neighborSets.set(id2, /* @__PURE__ */ new Set());
+  }
+  link(a, b) {
+    if (!a || !b || a === b) return;
+    const setA = this.neighborSets.get(a);
+    if (setA) setA.add(b);
+    const setB = this.neighborSets.get(b);
+    if (setB) setB.add(a);
+  }
+  linkDirectedParent(parentId, childId) {
+    this.link(parentId, childId);
+  }
+  build() {
+    const out = [];
+    for (const [id2, node] of this.entitiesById.entries()) {
+      const set = this.neighborSets.get(id2);
+      if (set && set.size > 0) {
+        node.neighbors = Array.from(set).filter((n) => n !== id2 && this.entitiesById.has(n));
+      }
+      out.push(node);
+    }
+    return out;
+  }
+};
+function collectStateRelations(doc, out) {
+  for (const item of asArray2(doc)) {
+    const rec = asRecord(item);
+    if (!rec) continue;
+    if (rec.stmt === "relation") {
+      const s12 = asRecord(rec.state1);
+      const s22 = asRecord(rec.state2);
+      const from = asString(s12?.id);
+      const to2 = asString(s22?.id);
+      if (from && to2) {
+        out.push({ from, to: to2 });
+      }
+    }
+    if (rec.doc) {
+      collectStateRelations(rec.doc, out);
+    }
+  }
+}
+function buildAgentflowMappingIndex(mappings) {
+  const nodeSpans = /* @__PURE__ */ new Map();
+  const subgraphSpans = /* @__PURE__ */ new Map();
+  for (const raw of asArray2(mappings)) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const id2 = asString(item.id);
+    const stmtType = asString(item.type);
+    const pos = asRecord(item.position);
+    if (!id2 || !stmtType || !pos) continue;
+    const startLine = asFiniteNumber(pos.startLine);
+    const endLine = asFiniteNumber(pos.endLine) ?? startLine;
+    if (startLine === void 0 || startLine < 1 || endLine === void 0) continue;
+    if (stmtType === "subgraph") {
+      if (!subgraphSpans.has(id2)) {
+        subgraphSpans.set(id2, { startLine, endLine });
+      }
+    } else if (stmtType === "vertex" || stmtType === "connector") {
+      if (!nodeSpans.has(id2)) {
+        nodeSpans.set(id2, { startLine, endLine });
+      }
+    }
+  }
+  return { nodeSpans, subgraphSpans };
+}
+function extractFlowchartOrSwimlane(model, builder, isSwimlane) {
+  for (const rawSg of asArray2(model.subgraphs)) {
+    const sg2 = asRecord(rawSg);
+    if (!sg2) continue;
+    const id2 = asString(sg2.id);
+    if (!id2) continue;
+    builder.add({
+      id: id2,
+      label: asString(sg2.title) ?? id2,
+      kind: isSwimlane ? "lane" : "subgraph",
+      role: isSwimlane ? "lane" : void 0,
+      svgSelector: buildSelector(isSwimlane ? "g.pele-cluster.pele-lane" : "g.pele-cluster", id2)
+    });
+  }
+  for (const [key, rawNode] of iterateMapEntries(model.nodes)) {
+    const node = asRecord(rawNode);
+    const label = asString(node?.text) ?? key;
+    builder.add({
+      id: key,
+      label,
+      kind: "node",
+      svgSelector: buildSelector("g.pele-node", key)
+    });
+  }
+  for (const rawEdge of asArray2(model.edges)) {
+    const edge = asRecord(rawEdge);
+    if (!edge) continue;
+    builder.link(asString(edge.start), asString(edge.end));
+  }
+  for (const rawSg of asArray2(model.subgraphs)) {
+    const sg2 = asRecord(rawSg);
+    if (!sg2) continue;
+    const sgId = asString(sg2.id);
+    if (!sgId) continue;
+    for (const memberId of asArray2(sg2.nodes)) {
+      if (typeof memberId === "string") {
+        builder.linkDirectedParent(sgId, memberId);
+      }
+    }
+  }
+}
+function extractAgentflow(model, builder) {
+  const { nodeSpans, subgraphSpans } = buildAgentflowMappingIndex(model.mappings);
+  for (const rawSg of asArray2(model.subgraphs)) {
+    const sg2 = asRecord(rawSg);
+    if (!sg2) continue;
+    const id2 = asString(sg2.id);
+    if (!id2) continue;
+    builder.add({
+      id: id2,
+      label: asString(sg2.title) ?? id2,
+      kind: "subgraph",
+      svgSelector: buildSelector("g.pele-cluster.pele-flow", id2),
+      explicitSpan: subgraphSpans.get(id2)
+    });
+  }
+  for (const [key, rawNode] of iterateMapEntries(model.nodes)) {
+    const node = asRecord(rawNode);
+    const isConnector = Boolean(node?.isConnector);
+    builder.add({
+      id: key,
+      label: asString(node?.text) ?? key,
+      kind: "node",
+      role: isConnector ? "connector" : void 0,
+      svgSelector: buildSelector("g.pele-node", key),
+      explicitSpan: nodeSpans.get(key)
+    });
+  }
+  for (const [key, rawConn] of iterateMapEntries(model.connectors)) {
+    const conn = asRecord(rawConn);
+    builder.add({
+      id: key,
+      label: asString(conn?.text) ?? key,
+      kind: "node",
+      role: "connector",
+      svgSelector: buildSelector("g.pele-node", key),
+      explicitSpan: nodeSpans.get(key)
+    });
+  }
+  for (const rawEdge of asArray2(model.edges)) {
+    const edge = asRecord(rawEdge);
+    if (!edge) continue;
+    builder.link(asString(edge.start), asString(edge.end));
+  }
+  for (const rawSg of asArray2(model.subgraphs)) {
+    const sg2 = asRecord(rawSg);
+    if (!sg2) continue;
+    const sgId = asString(sg2.id);
+    for (const memberId of asArray2(sg2.nodes)) {
+      if (typeof memberId === "string") {
+        builder.linkDirectedParent(sgId, memberId);
+      }
+    }
+  }
+}
+function extractSequence(model, builder) {
+  for (const [key, rawActor] of iterateMapEntries(model.actors)) {
+    const actor = asRecord(rawActor);
+    const actorType = asString(actor?.type);
+    builder.add({
+      id: key,
+      label: asString(actor?.description) ?? key,
+      kind: "participant",
+      role: actorType === "actor" ? "actor" : "participant",
+      // Matches both header `g.pele-node.pele-actor[data-id]` and `.pele-actor-footer[data-id]`.
+      svgSelector: buildSelector("g.pele-actor", key)
+    });
+  }
+  for (const rawMsg of asArray2(model.messages)) {
+    const msg = asRecord(rawMsg);
+    if (!msg) continue;
+    const from = asString(msg.from);
+    const to2 = asString(msg.to);
+    if (from && to2) {
+      builder.link(from, to2);
+    }
+  }
+}
+function extractState(model, builder) {
+  for (const [key, rawState] of iterateMapEntries(model.states)) {
+    const st = asRecord(rawState);
+    const isComposite = Array.isArray(st?.doc) && st.doc.length > 0;
+    const descriptions = asArray2(st?.descriptions);
+    const firstDesc = descriptions.find((d) => typeof d === "string" && d.trim().length > 0);
+    const label = asString(st?.description) || firstDesc || key;
+    if (isComposite) {
+      builder.add({
+        id: key,
+        label,
+        kind: "subgraph",
+        svgSelector: buildSelector("g.pele-cluster.pele-state-composite", key)
+      });
+    } else {
+      builder.add({
+        id: key,
+        label,
+        kind: "state",
+        svgSelector: buildSelector("g.pele-node", key)
+      });
+    }
+  }
+  for (const rawRel of asArray2(model.relations)) {
+    const rel = asRecord(rawRel);
+    if (!rel) continue;
+    builder.link(asString(rel.id1), asString(rel.id2));
+  }
+  const nestedRels = [];
+  collectStateRelations(model.rootDoc, nestedRels);
+  for (const [, rawState] of iterateMapEntries(model.states)) {
+    const st = asRecord(rawState);
+    if (st?.doc) {
+      collectStateRelations(st.doc, nestedRels);
+    }
+  }
+  for (const rel of nestedRels) {
+    builder.link(rel.from, rel.to);
+  }
+}
+function extractClass(model, builder) {
+  for (const [key, rawNs] of iterateMapEntries(model.namespaces)) {
+    const ns2 = asRecord(rawNs);
+    builder.add({
+      id: key,
+      label: asString(ns2?.label) ?? key,
+      kind: "subgraph",
+      role: "namespace",
+      svgSelector: buildSelector("g.pele-cluster.pele-namespace", key)
+    });
+  }
+  for (const [key, rawCls] of iterateMapEntries(model.classes)) {
+    const cls = asRecord(rawCls);
+    builder.add({
+      id: key,
+      label: asString(cls?.label) ?? key,
+      kind: "class",
+      svgSelector: buildSelector("g.pele-node.pele-class", key)
+    });
+  }
+  for (const rawRel of asArray2(model.relations)) {
+    const rel = asRecord(rawRel);
+    if (!rel) continue;
+    builder.link(asString(rel.id1), asString(rel.id2));
+  }
+  for (const [nsKey, rawNs] of iterateMapEntries(model.namespaces)) {
+    const ns2 = asRecord(rawNs);
+    if (!ns2) continue;
+    if (ns2.classes instanceof Map) {
+      for (const [clsKey] of iterateMapEntries(ns2.classes)) {
+        builder.linkDirectedParent(nsKey, clsKey);
+      }
+    } else {
+      for (const clsId of asArray2(ns2.classes)) {
+        if (typeof clsId === "string") {
+          builder.linkDirectedParent(nsKey, clsId);
+        }
+      }
+    }
+  }
+}
+function extractEr(model, builder) {
+  const internalIdToKey = /* @__PURE__ */ new Map();
+  for (const [key, rawEntity] of iterateMapEntries(model.entities)) {
+    const entity = asRecord(rawEntity);
+    const internalId = asString(entity?.id);
+    if (internalId) {
+      internalIdToKey.set(internalId, key);
+    }
+    internalIdToKey.set(key, key);
+    const label = asString(entity?.alias) || asString(entity?.label) || key;
+    builder.add({
+      id: key,
+      label,
+      kind: "erEntity",
+      svgSelector: buildSelector("g.pele-node.pele-entity", key)
+    });
+  }
+  for (const rawSg of asArray2(model.subgraphs)) {
+    const sg2 = asRecord(rawSg);
+    if (!sg2) continue;
+    const sgId = asString(sg2.id);
+    if (!sgId) continue;
+    builder.add({
+      id: sgId,
+      label: asString(sg2.title) ?? sgId,
+      kind: "subgraph",
+      svgSelector: buildSelector("g.pele-cluster", sgId)
+    });
+    for (const memberRef of asArray2(sg2.nodes)) {
+      if (typeof memberRef === "string") {
+        builder.linkDirectedParent(sgId, internalIdToKey.get(memberRef) ?? memberRef);
+      }
+    }
+  }
+  for (const rawRel of asArray2(model.relationships)) {
+    const rel = asRecord(rawRel);
+    if (!rel) continue;
+    const rawA = asString(rel.entityA);
+    const rawB = asString(rel.entityB);
+    const normA = rawA ? internalIdToKey.get(rawA) ?? rawA : void 0;
+    const normB = rawB ? internalIdToKey.get(rawB) ?? rawB : void 0;
+    builder.link(normA, normB);
+  }
+}
+function walkMindmapNode(rawNode, parentNodeId, builder, visited) {
+  const node = asRecord(rawNode);
+  if (!node) return;
+  const nodeId = asString(node.nodeId);
+  if (!nodeId || visited.has(nodeId)) return;
+  visited.add(nodeId);
+  builder.add({
+    id: nodeId,
+    label: asString(node.descr) ?? nodeId,
+    kind: "node",
+    role: node.isRoot === true ? "root" : void 0,
+    svgSelector: buildSelector("g.pele-node", nodeId)
+  });
+  builder.linkDirectedParent(parentNodeId, nodeId);
+  for (const child of asArray2(node.children)) {
+    walkMindmapNode(child, nodeId, builder, visited);
+  }
+}
+function extractMindmap(model, builder) {
+  const flatNodes = asArray2(model.nodes);
+  if (flatNodes.length === 0) return;
+  const roots = flatNodes.filter((n) => asRecord(n)?.isRoot === true);
+  const seeds = roots.length > 0 ? roots : [flatNodes[0]];
+  const visited = /* @__PURE__ */ new Set();
+  for (const seed of seeds) {
+    walkMindmapNode(seed, void 0, builder, visited);
+  }
+}
+function walkTreeViewNode(rawNode, parentName, builder) {
+  const node = asRecord(rawNode);
+  if (!node) return;
+  const name = asString(node.name);
+  const level = asFiniteNumber(node.level) ?? 0;
+  const nodeType = asString(node.nodeType) === "directory" ? "dir" : "file";
+  if (level < 0) {
+    for (const child of asArray2(node.children)) {
+      walkTreeViewNode(child, void 0, builder);
+    }
+    return;
+  }
+  if (name) {
+    const selectorPrefix = nodeType === "dir" ? "g.pele-node.pele-tree-dir" : "g.pele-node.pele-tree-file";
+    builder.add({
+      id: name,
+      label: nodeType === "dir" ? `${name}/` : name,
+      kind: "node",
+      role: nodeType,
+      svgSelector: buildSelector(selectorPrefix, name)
+    });
+    builder.linkDirectedParent(parentName, name);
+  }
+  for (const child of asArray2(node.children)) {
+    walkTreeViewNode(child, name, builder);
+  }
+}
+function extractTreeView(model, builder) {
+  walkTreeViewNode(model.root, void 0, builder);
+}
+function extractGantt(model, builder) {
+  for (const rawTask of asArray2(model.tasks)) {
+    const task = asRecord(rawTask);
+    if (!task) continue;
+    const id2 = asString(task.id);
+    if (!id2) continue;
+    const label = (asString(task.task) ?? "").trim() || id2;
+    builder.add({
+      id: id2,
+      label,
+      kind: "node",
+      role: "task",
+      svgSelector: buildSelector("g.pele-task", id2)
+    });
+  }
+  for (const rawTask of asArray2(model.tasks)) {
+    const task = asRecord(rawTask);
+    if (!task) continue;
+    builder.link(asString(task.prevTaskId), asString(task.id));
+  }
+}
+function extractPie(model, builder) {
+  for (const [key, rawValue] of iterateMapEntries(model.sections)) {
+    const value = asFiniteNumber(rawValue);
+    const label = value !== void 0 ? `${key} (${value})` : key;
+    builder.add({
+      id: key,
+      label,
+      kind: "node",
+      role: "legend",
+      // SVG markup XML-escapes `data-id`, which DOM `getAttribute('data-id')` decodes back to `key`.
+      svgSelector: buildSelector("g.pele-legend-item", key)
+    });
+  }
+}
+function extractCynefin(model, builder) {
+  for (const [domainKey, rawDomain] of iterateMapEntries(model.domains)) {
+    builder.add({
+      id: domainKey,
+      label: domainKey,
+      kind: "subgraph",
+      role: "domain",
+      svgSelector: buildSelector("g.pele-cynefin-domain", domainKey)
+    });
+    const domain = asRecord(rawDomain);
+    for (const rawItem of asArray2(domain?.items)) {
+      const item = asRecord(rawItem);
+      const label = asString(item?.label);
+      if (!label) continue;
+      builder.add({
+        id: label,
+        label,
+        kind: "node",
+        svgSelector: buildSelector("g.pele-node", label)
+      });
+      builder.linkDirectedParent(domainKey, label);
+    }
+  }
+  for (const rawTrans of asArray2(model.transitions)) {
+    const trans = asRecord(rawTrans);
+    if (!trans) continue;
+    builder.link(asString(trans.from), asString(trans.to));
+  }
+}
+function extractC4(model, builder) {
+  for (const rawBoundary of asArray2(model.boundaries)) {
+    const boundary = asRecord(rawBoundary);
+    if (!boundary) continue;
+    const alias = asString(boundary.alias);
+    const bType = asString(boundary.type);
+    if (!alias || alias === "global" || bType === "global") continue;
+    builder.add({
+      id: alias,
+      label: asString(boundary.label) ?? alias,
+      kind: "subgraph",
+      role: "boundary",
+      svgSelector: buildSelector("g.pele-cluster.pele-c4-boundary", alias)
+    });
+  }
+  for (const rawShape of asArray2(model.shapes)) {
+    const shape = asRecord(rawShape);
+    if (!shape) continue;
+    const alias = asString(shape.alias);
+    if (!alias) continue;
+    const kind = asString(shape.kind);
+    builder.add({
+      id: alias,
+      label: asString(shape.label) ?? alias,
+      kind: "node",
+      role: kind === "person" ? "person" : "system",
+      svgSelector: buildSelector("g.pele-node", alias)
+    });
+    const parent = asRecord(shape.parent);
+    const parentAlias = asString(parent?.alias);
+    if (parentAlias && parentAlias !== "global") {
+      builder.linkDirectedParent(parentAlias, alias);
+    }
+  }
+  for (const rawRel of asArray2(model.rels)) {
+    const rel = asRecord(rawRel);
+    if (!rel) continue;
+    builder.link(asString(rel.from), asString(rel.to));
+  }
+}
+function extractVenn(model, builder) {
+  for (const rawSubset of asArray2(model.subsets)) {
+    const subset = asRecord(rawSubset);
+    if (!subset) continue;
+    const sets = asArray2(subset.sets).filter((s) => typeof s === "string" && s.length > 0);
+    if (sets.length === 0) continue;
+    const regionId = sets.join("|");
+    builder.add({
+      id: regionId,
+      label: asString(subset.label) ?? regionId,
+      kind: "subgraph",
+      role: "region",
+      svgSelector: buildSelector("g.pele-venn-region", regionId)
+    });
+  }
+  for (const rawSubset of asArray2(model.subsets)) {
+    const subset = asRecord(rawSubset);
+    if (!subset) continue;
+    const sets = asArray2(subset.sets).filter((s) => typeof s === "string" && s.length > 0);
+    if (sets.length < 2) continue;
+    const regionId = sets.join("|");
+    for (const part of sets) {
+      builder.link(regionId, part);
+    }
+  }
+}
+function extractIshikawa(model, builder) {
+  const root = asRecord(model.root);
+  if (!root) return;
+  const headText = asString(root.text);
+  if (headText) {
+    builder.add({
+      id: headText,
+      label: headText,
+      kind: "node",
+      role: "head",
+      svgSelector: buildSelector("g.pele-ishikawa-head", headText)
+    });
+  }
+  for (const rawChild of asArray2(root.children)) {
+    const child = asRecord(rawChild);
+    const catText = asString(child?.text);
+    if (!catText) continue;
+    builder.add({
+      id: catText,
+      label: catText,
+      kind: "node",
+      role: "category",
+      svgSelector: buildSelector("g.pele-ishikawa-category", catText)
+    });
+    builder.linkDirectedParent(headText, catText);
+  }
+}
+function extractArchitecture(model, builder) {
+  for (const [key, rawGroup] of iterateMapEntries(model.groups)) {
+    const group = asRecord(rawGroup);
+    builder.add({
+      id: key,
+      label: asString(group?.title) ?? key,
+      kind: "subgraph",
+      svgSelector: buildSelector("g.pele-cluster", key)
+    });
+  }
+  for (const [key, rawNode] of iterateMapEntries(model.nodes)) {
+    const node = asRecord(rawNode);
+    builder.add({
+      id: key,
+      label: asString(node?.title) ?? key,
+      kind: "node",
+      svgSelector: buildSelector("g.pele-node", key)
+    });
+    builder.linkDirectedParent(asString(node?.in), key);
+  }
+  for (const rawEdge of asArray2(model.edges)) {
+    const edge = asRecord(rawEdge);
+    if (!edge) continue;
+    builder.link(asString(edge.lhsId), asString(edge.rhsId));
+  }
+}
+function extractBlock(model, builder) {
+  for (const [key, rawBlock] of iterateMapEntries(model.byId)) {
+    const block = asRecord(rawBlock);
+    const bType = asString(block?.type);
+    if (bType === "edge" || bType === "space") continue;
+    builder.add({
+      id: key,
+      label: asString(block?.label) ?? key,
+      kind: "node",
+      svgSelector: buildSelector("g.pele-node", key)
+    });
+  }
+  for (const rawEdge of asArray2(model.edges)) {
+    const edge = asRecord(rawEdge);
+    if (!edge) continue;
+    builder.link(asString(edge.start), asString(edge.end));
+  }
+}
+function extractKanban(model, builder) {
+  for (const rawSection of asArray2(model.sections)) {
+    const section = asRecord(rawSection);
+    if (!section) continue;
+    const colId = asString(section.id);
+    if (!colId) continue;
+    builder.add({
+      id: colId,
+      label: asString(section.label) ?? colId,
+      kind: "subgraph",
+      role: "column",
+      svgSelector: buildSelector("g.pele-cluster.pele-column", colId)
+    });
+    for (const rawItem of asArray2(section.items)) {
+      const item = asRecord(rawItem);
+      const cardId = asString(item?.id);
+      if (!cardId) continue;
+      builder.add({
+        id: cardId,
+        label: asString(item?.label) ?? cardId,
+        kind: "node",
+        role: "card",
+        svgSelector: buildSelector("g.pele-node.pele-card", cardId)
+      });
+      builder.linkDirectedParent(colId, cardId);
+    }
+  }
+}
+function extractWardley(model, builder) {
+  for (const rawNode of asArray2(model.nodes)) {
+    const node = asRecord(rawNode);
+    if (!node) continue;
+    const id2 = asString(node.id);
+    if (!id2) continue;
+    const cls = asString(node.className);
+    builder.add({
+      id: id2,
+      label: asString(node.label) ?? id2,
+      kind: "node",
+      role: cls === "anchor" ? "anchor" : "component",
+      svgSelector: buildSelector("g.pele-node", id2)
+    });
+  }
+  for (const rawLink of asArray2(model.links)) {
+    const link = asRecord(rawLink);
+    if (!link) continue;
+    builder.link(asString(link.source), asString(link.target));
+  }
+}
+function createEmptyEntityMap(diagramType, options) {
+  const result = {
+    schemaVersion: 1,
+    diagramType,
+    entities: []
+  };
+  if (options.filePath !== void 0) {
+    result.filePath = options.filePath;
+  }
+  if (options.blockIndex !== void 0) {
+    result.blockIndex = options.blockIndex;
+  }
+  return result;
+}
+function extractDiagramEntityMap(source, options = {}) {
+  const normalized = normalizeLineEndings(source);
+  const detected = x_(normalized);
+  if (!detected) {
+    return createEmptyEntityMap("unknown", options);
+  }
+  let parsedModel;
+  try {
+    parsedModel = A_(normalized);
+  } catch {
+    return createEmptyEntityMap(detected, options);
+  }
+  const model = asRecord(parsedModel);
+  if (!model) {
+    return createEmptyEntityMap(detected, options);
+  }
+  const modelType = asString(model.type) ?? detected;
+  const mermaidType = asString(model.mermaidType);
+  const effectiveType = mermaidType === "swimlane" || detected === "swimlane" ? "swimlane" : detected ?? modelType;
+  const lineOffset = typeof options.lineOffset === "number" && Number.isFinite(options.lineOffset) && options.lineOffset >= 1 ? Math.floor(options.lineOffset) : 1;
+  const maxSnippetChars = typeof options.maxSnippetChars === "number" && Number.isFinite(options.maxSnippetChars) && options.maxSnippetChars >= 32 ? Math.floor(options.maxSnippetChars) : DEFAULT_MAX_SNIPPET_CHARS;
+  const lines = normalized.split("\n");
+  const builder = new EntityMapBuilder(lines, lineOffset, maxSnippetChars);
+  switch (effectiveType) {
+    case "flowchart":
+      extractFlowchartOrSwimlane(model, builder, false);
+      break;
+    case "swimlane":
+      extractFlowchartOrSwimlane(model, builder, true);
+      break;
+    case "agentflow":
+      extractAgentflow(model, builder);
+      break;
+    case "sequence":
+      extractSequence(model, builder);
+      break;
+    case "state":
+      extractState(model, builder);
+      break;
+    case "class":
+      extractClass(model, builder);
+      break;
+    case "er":
+      extractEr(model, builder);
+      break;
+    case "mindmap":
+      extractMindmap(model, builder);
+      break;
+    case "treeView":
+      extractTreeView(model, builder);
+      break;
+    case "gantt":
+      extractGantt(model, builder);
+      break;
+    case "pie":
+      extractPie(model, builder);
+      break;
+    case "cynefin":
+      extractCynefin(model, builder);
+      break;
+    case "c4":
+      extractC4(model, builder);
+      break;
+    case "venn":
+      extractVenn(model, builder);
+      break;
+    case "ishikawa":
+      extractIshikawa(model, builder);
+      break;
+    case "architecture":
+      extractArchitecture(model, builder);
+      break;
+    case "block":
+      extractBlock(model, builder);
+      break;
+    case "kanban":
+      extractKanban(model, builder);
+      break;
+    case "wardley":
+      extractWardley(model, builder);
+      break;
+    default:
+      return createEmptyEntityMap(effectiveType, options);
+  }
+  const result = createEmptyEntityMap(effectiveType, options);
+  result.entities = builder.build();
+  return result;
 }
 
 // src/core/platform.ts
@@ -25127,6 +27569,34 @@ function handleRenderCard(args, ctx) {
     );
   }
   const normalizedCode = code.replace(/\r\n/g, "\n");
+  let lineOffset = 1;
+  if (sourceFile && blockIndex !== void 0) {
+    const workspaceRoots = resolveWorkspaceRoots(args.workspaceRoots, ctx.workspaceRoots);
+    const allowedRoots = [
+      ...workspaceRoots,
+      ...ctx.conversationId && isValidConversationId(ctx.conversationId) ? [resolveBrainDir(ctx.conversationId)] : []
+    ];
+    if (allowedRoots.length > 0 && isPathInsideAllowedRoots(sourceFile, allowedRoots)) {
+      const ext = import_node_path6.default.extname(sourceFile).toLowerCase();
+      if (ext === ".md" || ext === ".markdown") {
+        try {
+          if (import_node_fs6.default.existsSync(sourceFile) && import_node_fs6.default.statSync(sourceFile).isFile()) {
+            const { blocks } = extractMermaidBlocks(import_node_fs6.default.readFileSync(sourceFile, "utf8"));
+            const block = blocks[blockIndex];
+            if (block && block.codeStartLine >= 1) {
+              lineOffset = block.codeStartLine;
+            }
+          }
+        } catch {
+        }
+      }
+    }
+  }
+  const entityMap = extractDiagramEntityMap(normalizedCode, {
+    filePath: sourceFile,
+    blockIndex,
+    lineOffset
+  });
   const sourceHash = hashCode(normalizedCode);
   const blobHash = hashCode(
     `${sourceHash}|${theme}|${title}|${heightMode}|${fixedHeight ?? ""}|${maxHeight}|${sourceFile ?? ""}|${blockIndex ?? ""}`
@@ -25153,7 +27623,8 @@ function handleRenderCard(args, ctx) {
     code: normalizedCode,
     sourceHash,
     ...sourceFile !== void 0 ? { sourceFile } : {},
-    ...blockIndex !== void 0 ? { blockIndex } : {}
+    ...blockIndex !== void 0 ? { blockIndex } : {},
+    entityMap
   };
   let contentText;
   if (ctx.hostSupportsUi) {
@@ -25181,9 +27652,18 @@ function handleRenderCard(args, ctx) {
         "Note: Pele-exclusive extended diagram type (not natively supported by GitHub Mermaid)."
       );
     }
-    lines.push(`Source (${srcLines.length} lines):`, ...previewLines);
-    if (srcLines.length > 12) {
-      lines.push(`... (${srcLines.length - 12} more lines)`);
+    let renderedUnicode;
+    try {
+      renderedUnicode = renderAsciiDiagram(normalizedCode, { mode: "unicode", maxWidth: 80 }).text;
+    } catch {
+    }
+    if (renderedUnicode) {
+      lines.push("", renderedUnicode);
+    } else {
+      lines.push(`Source (${srcLines.length} lines):`, ...previewLines);
+      if (srcLines.length > 12) {
+        lines.push(`... (${srcLines.length - 12} more lines)`);
+      }
     }
     contentText = lines.join("\n");
   }

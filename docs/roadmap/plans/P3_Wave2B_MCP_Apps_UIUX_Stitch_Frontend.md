@@ -4,7 +4,7 @@
 > **负责角色**：规划 `architecture-planner`（Planner C）｜实施 `ui-ux-stitch-engineer`｜审计 `independent-qa-critic`｜提交 `release-git-operator`  
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [设计蓝图 §§3.1–3.5, 4.2](../architecture-v2-upgrade-design.md) · [ADR-001 / ADR-002 / ADR-004 / ADR-005](../EXECUTION_DECISION_LOG.md) · [陷阱反思录 P-002..P-005](../RECURRING_ERROR_REFLECTIONS.md)  
 > **对等冻结契约**：与 Planner B（`P2_Wave2A_MCP_Apps_Backend_and_Preview.md`）冻结 `ui://` 资源、`structuredContent` 与 5 个 `pele_app_*` RPC；与 Planner D（`P4_Wave3_Node_Inspector_and_Terminal_ASCII.md`）冻结原生 `data-id`、`DiagramEntityMap` 与 `node-inspector.ts` 挂载接口。  
-> **状态**：`[x] Verified (pending SHA)` — Stage 2.0 Stitch Canvas 生成与 Stage 2.1–2.3 前端实现、`rules/AGENTS.md` 更新及独立 QA 审计已完成（`PASS`，含 `SEC-01`/`SEC-02` 加固复验），§5 已完成 Backfill #1；D6 Chromium 截图移至 Phase 5 终验，§6 待原子提交后回填真实 Commit SHA。
+> **状态**：`[x] DONE` — Stage 2.0 Stitch Canvas 生成、Stage 2.1–2.3 前端实现、`rules/AGENTS.md` 更新、独立 QA 审计（`PASS`，含 `SEC-01`/`SEC-02` 加固复验）、Backfill #1、原子提交 `8a4ff63` 与 Backfill #2 均已完成（D6 Chromium 截图移至 Phase 5 终验；本地 `ahead 2`，待最终发布时推送）。
 
 ---
 
@@ -647,10 +647,12 @@ agy plugin validate .
 
 ## §6 Git Commit Checkpoint（原子提交检查点）
 
-> **占位说明**：待原子提交创建后，由 `release-git-operator` 执行 `git rev-parse --short HEAD` 回填真实 SHA 与提交信息（Backfill #2）。
+> **状态**：`DONE` — 已完成本地原子提交（`main` ahead of `origin/main` 2，待最终发布阶段推送）并完成 Backfill #2 SHA 回填。
 
-- **Branch**：*Pending*
-- **Commit SHA**：`[待原子提交后回填]`
-- **Commit Subject**：*Pending*
-- **Scoped Files**：*Pending*
-- **Master Tracker Synced (`00_MASTER_IMPLEMENTATION_PLAN.md` §5)**：`[x] Verified (pending SHA)`
+- **Branch**：`main`（`main...origin/main [ahead 2]`，待最终发布阶段推送）
+- **Commit SHA（short）**：`8a4ff63`
+- **Full Commit SHA**：`8a4ff632f026242b6c047c862df96ca45d06b780`
+- **Commit Subject**：`feat(wave2): upgrade to SEP-1865 MCP Apps (inline, studio, file-viewer) with Stitch UI design`
+- **Diff Stat**：`55 files changed, 22312 insertions(+), 4878 deletions(-)`（含 P2 + P3 联合提交）
+- **Master Tracker Synced (`00_MASTER_IMPLEMENTATION_PLAN.md` §5)**：`[x] DONE`（SHA `8a4ff63`）
+- **Backfill #2 Completed**：`[x]` 真实 Commit SHA 与变更统计已回填

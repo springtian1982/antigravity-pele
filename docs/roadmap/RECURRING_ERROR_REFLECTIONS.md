@@ -22,6 +22,7 @@
 | **P-010** | 打包 / 字符串替换 | 高 | `String.prototype.replace(slot, str)` 展开压缩 JS 中 `$'`/`$&`/`$$`，曾静默将 `card.html` 从 `306 KB` 翻倍至 `609 KB` | `scripts/build.mjs` replacer fn、ADR-010 | 已实证固化 |
 | **P-011** | 引擎 / 体积边界 | 低 | `obsidianmd/pele@1.13.0` 硬限图表源码 `<= 50,000` 字符（但 `44,292` 字符合法大图仍可产生 `927,357` B 载荷触发分块） | `tests/mcp-apps.test.ts`、Blob 分块 | 已实证固化 |
 | **P-012** | 工具链 / Stitch API | 中 | Stitch `--new-project` 返回 `"project"` 而非 `"projectId"` 致跳过首屏导出；v1 `downloadUrl` 可返回 JSON 包裹需解包 | `docs/roadmap/ui-design/stitch_manifest.json`、P3 流程 | 已实证固化 |
+| **P-013** | AST / 多图谱映射 | 高 | `pele@1.13.0` 除 `P-001` 外还有 7 类高危 AST 结构/ID 陷阱（`sequence` `AUTONUMBER` 空端点、`er` key/id 错位、`mindmap` 数字 `id`、虚拟根/边界、额外 ES6 `Map`、`swimlane` 类型误报） | `src/core/node-map.ts`、`src/core/ascii-renderer.ts`、Wave 3 D1 测试 | 已实证固化 |
 
 ---
 
@@ -191,6 +192,26 @@
   - **MUST** 对 `downloadUrl` 响应检查是否为 JSON 包裹体，如包含 `dataString` 则先解包解码为原始 PNG/HTML 后再归档或送入视觉检查。
   - **NEVER** 未校验文件魔数与体积就直接将 Stitch 导出结果当成已验证参考图。
 - **回归验证点**：[stitch_manifest.json](ui-design/stitch_manifest.json)（3 屏均完成解包核验并标注 `visuallyInspected: true`、`2560x2048`）。
+
+---
+
+### P-013：`pele@1.13.0` 多图谱 AST 结构差异与内部 ID 错位陷阱（`P-001` 扩展）
+
+- **首次核验日期**：2026-12-19（Wave 3 / `P4` 实证，`node-map.ts` 与 `ascii-renderer.ts`）
+- **受影响阶段与文件**：`P4`；`src/core/node-map.ts`、`src/core/ascii-renderer.ts`、`tests/node-map.test.ts`、`tests/ascii-renderer.test.ts`
+- **现象与风险**：仅遵守 `P-001`（用 `Map`/`Set` 安全迭代 6 类基础图谱）仍不足以防止静默漏节点、渲染 `undefined` 连线、重复展开子树或 SVG 选择器失配。实测 `pele@1.13.0` 存在以下多图谱结构陷阱：
+  1. **`sequence` `AUTONUMBER` 占位消息**：启用 `autonumber` 后，`model.messages` 会插入 `from`/`to` 为 `undefined` 的条目（带 `message: { visible: true }` 等控制元数据），不加守卫会把编号控制项误绘为消息箭头或产生空端点报错。
+  2. **`er` Map key 与 `entity.id` 错位**：`er.entities` 的 **Map key**（如 `'CUSTOMER'`）与 SVG 原生 `data-id` 一致；但 `entity.id` 以及 `relationships[].entityA` / `entityB` 为带前缀后缀的内部 ID（`'entity-CUSTOMER-0'`）。直接用 `entity.id` 拼 `svgSelector` 或求 `neighbors` 会全量失配。
+  3. **`mindmap` 扁平重复与数字 ID**：`node.id` 为数字索引，SVG `data-id` 对应的是 **`node.nodeId`**；且 `model.nodes` 是扁平全节点数组同时每节点又挂嵌套 `children`，全量遍历会重复输出子树，必须仅从根（`isRoot` / `nodes[0]`）向下递归。
+  4. **`c4` 虚拟全局边界**：`c4.boundaries[0]` 为内置虚拟项 `{ alias: 'global', type: 'global' }`，不跳过会污染边界清单与缩进层级。
+  5. **`treeView` 虚拟根目录**：`treeView.root` 为虚拟 `/` 根（`level: -1`），直接渲染会在顶层多出一层伪目录。
+  6. **额外 ES6 `Map` 集合（增补 `P-001`）**：`pie.sections`、`cynefin.domains`、`agentflow.connectors`、`architecture.nodes` / `architecture.groups`、`block.byId` 以及运行期 `c4.*Index`（`shapeIndex` / `boundaryIndex` / `relIndex`）均为 **ES6 `Map`**（误用 `Object.entries()` / `Object.keys()` 均静默返回 `[]`）。
+  7. **`swimlane-beta` `model.type` 误判**：`parse('swimlane-beta ...')` 返回 `model.type === 'flowchart'`（因共用 `FlowchartModel`），仅读取 `model.type` 会丢失泳道语义，必须结合 `detectType(normalized)`（或 `model.mermaidType === 'swimlane'`）判别。
+- **强制防线**：
+  - **MUST** 在 `node-map.ts` / `ascii-renderer.ts` 对上述全部集合统一走 `Map`/`Set` 安全守卫（`instanceof Map` / `instanceof Set`）。
+  - **MUST** 过滤 `sequence` 中 `from`/`to` 缺失的 `AUTONUMBER` 控制项；为 `er` 建立 `internalId → mapKey` 反查表；`mindmap` 取 `node.nodeId` 且仅从根节点展开；过滤 `c4` `alias === 'global'` 与 `treeView` 虚拟 `/` 根；优先使用 `detectType(normalized) ?? model.type` 识别 `swimlane`。
+  - **NEVER** 假定 `entity.id === data-id`、`model.type === detectType()` 或 `model.messages` 内全部元素均为实体间消息。
+- **回归验证点**：`tests/node-map.test.ts` 与 `tests/ascii-renderer.test.ts`（含 `sequenceDiagram` CJK + `autonumber` 精确 72 列对齐烟测，全量 `81/81 tests` 通过）；D4 棘轮 `Object.entries/keys/for..in` 在核心 AST 模块中命中数为 `0`。
 
 ---
 

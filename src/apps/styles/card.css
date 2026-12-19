@@ -217,7 +217,11 @@
 }
 
 /* Card inspector bar uses 8px rounded bar matching DESIGN.md §3.2 */
-.pele-card .pele-inspector-slot {
+.pele-card .pele-inspector-slot,
+.pele-card .pele-inspector-bar {
+  inset-block-end: 10px;
+  max-inline-size: calc(100% - 16px);
+  padding: 4px 10px;
   border-radius: 8px;
 }
 

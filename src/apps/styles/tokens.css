@@ -743,14 +743,27 @@ body {
   font-size: max(12px, 1em);
 }
 
+.pele-root.has-inspector svg.pele g[data-id]:not(.pele-edge):not(.pele-edge-label) {
+  cursor: pointer;
+}
+
+.pele-root svg.pele g[data-pele-hover="true"] {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pele-accent) 42%, transparent));
+}
+
 .pele-root svg.pele g[data-pele-hover="true"] > rect,
 .pele-root svg.pele g[data-pele-hover="true"] > polygon,
 .pele-root svg.pele g[data-pele-hover="true"] > circle,
 .pele-root svg.pele g[data-pele-hover="true"] > ellipse,
 .pele-root svg.pele g[data-pele-hover="true"] > path:first-of-type {
   stroke: var(--pele-accent);
-  stroke-width: 1.75;
+  stroke-width: 1.75px;
   stroke-dasharray: 4 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.pele-root svg.pele g[data-pele-selected="true"] {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pele-accent) 55%, transparent));
 }
 
 .pele-root svg.pele g[data-pele-selected="true"] > rect,
@@ -759,11 +772,19 @@ body {
 .pele-root svg.pele g[data-pele-selected="true"] > ellipse,
 .pele-root svg.pele g[data-pele-selected="true"] > path:first-of-type {
   stroke: var(--pele-accent);
-  stroke-width: 2.25;
+  stroke-width: 2px;
   stroke-dasharray: none;
+  vector-effect: non-scaling-stroke;
 }
 
-.pele-inspector-slot {
+@media (prefers-reduced-motion: no-preference) {
+  .pele-root svg.pele g[data-id]:not(.pele-edge):not(.pele-edge-label) {
+    transition: filter 0.12s ease;
+  }
+}
+
+.pele-inspector-slot,
+.pele-inspector-bar {
   position: absolute;
   inset-block-end: 14px;
   inset-inline-start: 50%;
@@ -771,22 +792,59 @@ body {
   z-index: 25;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 8px;
+  inline-size: max-content;
   max-inline-size: calc(100% - 24px);
   min-block-size: 38px;
   padding: 4px 12px;
   font-size: 12px;
   line-height: 16px;
   color: var(--pele-fg);
-  background: color-mix(in srgb, var(--pele-surface) 92%, transparent);
+  background: color-mix(in srgb, var(--pele-surface) 94%, transparent);
   border: 1px solid var(--pele-border);
-  border-radius: 9999px;
+  border-radius: 10px;
   box-shadow: var(--pele-shadow-float);
   backdrop-filter: blur(8px);
 }
 
-.pele-inspector-slot[hidden] {
+.pele-inspector-slot[hidden],
+.pele-inspector-bar[hidden] {
   display: none;
+}
+
+.pele-inspector-summary {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--pele-fg);
+  max-inline-size: 200px;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pele-inspector-slot [role="separator"],
+.pele-inspector-bar [role="separator"] {
+  flex-shrink: 0;
+}
+
+.pele-inspector-slot [role="group"],
+.pele-inspector-bar [role="group"] {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-inline-size: 100%;
+}
+
+.pele-inspector-slot:focus-visible,
+.pele-inspector-bar:focus-visible {
+  outline: 2px solid var(--pele-accent);
+  outline-offset: 2px;
 }
 
 /* =========================================================================
@@ -931,7 +989,20 @@ dialog.pele-dialog::backdrop {
   .pele-badge,
   .pele-toolbar [role="separator"],
   dialog.pele-dialog,
-  .pele-inspector-slot {
+  .pele-inspector-slot,
+  .pele-inspector-bar {
     border-color: ButtonText;
+  }
+  .pele-root svg.pele g[data-pele-hover="true"] > rect,
+  .pele-root svg.pele g[data-pele-hover="true"] > polygon,
+  .pele-root svg.pele g[data-pele-hover="true"] > circle,
+  .pele-root svg.pele g[data-pele-hover="true"] > ellipse,
+  .pele-root svg.pele g[data-pele-hover="true"] > path:first-of-type,
+  .pele-root svg.pele g[data-pele-selected="true"] > rect,
+  .pele-root svg.pele g[data-pele-selected="true"] > polygon,
+  .pele-root svg.pele g[data-pele-selected="true"] > circle,
+  .pele-root svg.pele g[data-pele-selected="true"] > ellipse,
+  .pele-root svg.pele g[data-pele-selected="true"] > path:first-of-type {
+    stroke: Highlight;
   }
 }

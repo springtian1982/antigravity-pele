@@ -11,6 +11,7 @@
  */
 import type { McpUiHostContext } from '@modelcontextprotocol/ext-apps/app-with-deps';
 import { detectType, mount, PeleError, type Mounted } from 'pele';
+import { extractDiagramEntityMap } from '../core/node-map.js';
 import { normalizeThemeMode, type ThemeMode } from '../core/palette.js';
 import {
   downloadPngFromElement,
@@ -52,6 +53,7 @@ import {
   type NodeInspectorFactory,
   type NodeInspectorHandle,
 } from './bridge.js';
+import { mountNodeInspector } from './node-inspector.js';
 
 export interface StudioAppMountOptions {
   inspectorFactory?: NodeInspectorFactory;
@@ -118,6 +120,19 @@ const TEMPLATES: Readonly<Record<string, string>> = {
   chaotic "Act Immediately"`,
 };
 
+const activeStudioHandles = new WeakMap<HTMLElement, StudioAppHandle>();
+
+function parseLineOffsetFromSubtitle(
+  subtitle: string | undefined,
+  kind: StudioTreeItem['kind']
+): number | undefined {
+  if (kind !== 'markdown-block' || !subtitle) return undefined;
+  const match = /:(\d+)$/.exec(subtitle.trim());
+  if (!match) return undefined;
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : undefined;
+}
+
 export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHandle | null {
   const appEl = document.getElementById('studio-app');
   const toolbarEl = document.getElementById('studio-toolbar');
@@ -162,25 +177,35 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
     return null;
   }
 
+  activeStudioHandles.get(appEl)?.destroy();
+
   const app = createMcpApp('pele-studio', '1.0.0');
   const queue = new RpcQueue(4);
+  const listenerAbort = new AbortController();
+  const listenerOpts = { signal: listenerAbort.signal };
   const gutter =
     gutterEl && errorHighlightEl
       ? attachEditorGutter(editorEl, gutterEl, errorHighlightEl)
       : null;
 
+  let destroyed = false;
   let hostTheme: 'light' | 'dark' | undefined;
   let auxPaneSupported = true;
   let stopThemeObserver: (() => void) | null = null;
   let stopSepObserver: (() => void) | null = null;
   let mounted: Mounted | null = null;
   let inspectorHandle: NodeInspectorHandle | null = null;
-  let pendingInspectorFactory: NodeInspectorFactory | null = options.inspectorFactory ?? null;
+  let activeInspectorFactory: NodeInspectorFactory | null = null;
+  let pendingInspectorFactory: NodeInspectorFactory = options.inspectorFactory ?? mountNodeInspector;
   let inspectorEnabled = true;
+  let lastInspectorActive: boolean | null = null;
+  let currentViewMode = appEl.getAttribute('data-view-mode') || 'split';
+  let lastRenderStart = 0;
 
   let items: StudioTreeItem[] = [];
   let drafts: DraftSummary[] = [];
   let activeId = 'scratchpad';
+  let activeLineOffset: number | undefined = 1;
   let scratchCode = TEMPLATES.swimlane;
   let savedCode = scratchCode;
   let currentEol: '\r\n' | '\n' = '\n';
@@ -313,11 +338,47 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
     if (metricEl) metricEl.textContent = 'syntax error';
   };
 
-  const mountOrUpdateInspector = () => {
-    if (!inspectorSlotEl) return;
-    if (!inspectorHandle && pendingInspectorFactory) {
-      inspectorHandle = pendingInspectorFactory({
+  const resolveActiveLineOffset = (active: StudioTreeItem | null): number => {
+    if (!active) return 1;
+    if (activeLineOffset !== undefined && activeLineOffset >= 1) return activeLineOffset;
+    return parseLineOffsetFromSubtitle(active.subtitle, active.kind) ?? 1;
+  };
+
+  const recomputeEntityMap = (code: string): DiagramEntityMap | null => {
+    if (!inspectorEnabled) return null;
+    const active = getActiveItem();
+    return extractDiagramEntityMap(code, {
+      filePath: active?.filePath,
+      blockIndex: active?.blockIndex,
+      lineOffset: resolveActiveLineOffset(active),
+    });
+  };
+
+  const syncInspectorState = (force = false) => {
+    const hasEntities = Boolean(currentEntityMap && currentEntityMap.entities.length > 0);
+    const active =
+      inspectorEnabled && currentViewMode !== 'code' && currentErrorLine === null && hasEntities;
+    appEl.classList.toggle('has-inspector', active);
+    if (inspectorHandle && (force || active !== lastInspectorActive)) {
+      lastInspectorActive = active;
+      inspectorHandle.setEnabled(active);
+    }
+  };
+
+  const mountOrUpdateInspector = (forceRecreate = false) => {
+    if (destroyed || !inspectorSlotEl) return;
+    if (inspectorHandle && (forceRecreate || activeInspectorFactory !== pendingInspectorFactory)) {
+      inspectorHandle.destroy();
+      inspectorHandle = null;
+      activeInspectorFactory = null;
+      lastInspectorActive = null;
+    }
+    if (!inspectorHandle) {
+      activeInspectorFactory = pendingInspectorFactory;
+      lastInspectorActive = null;
+      inspectorHandle = activeInspectorFactory({
         app: createInspectorClient(app, () => {
+          if (destroyed) return;
           auxPaneSupported = false;
           inspectorHandle?.updateCapabilities(getCaps());
         }),
@@ -327,33 +388,43 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
         getEntityMap: () => currentEntityMap,
         getCapabilities: getCaps,
         onStatus: (msg) => announce(msg),
-        enabled: inspectorEnabled,
+        enabled: inspectorEnabled && currentViewMode !== 'code',
         dragThresholdPx: DRAG_DEADZONE_PX,
       });
     }
-    if (inspectorHandle) {
-      inspectorHandle.updateCapabilities(getCaps());
-      inspectorHandle.updateEntityMap(currentEntityMap);
-      inspectorHandle.setEnabled(inspectorEnabled);
-    }
+    inspectorHandle.updateCapabilities(getCaps());
+    inspectorHandle.updateEntityMap(currentEntityMap);
+    syncInspectorState(false);
   };
 
   const renderDiagramNow = (code: string) => {
-    const t0 = performance.now();
+    lastRenderStart = performance.now();
     if (!mounted) {
       mounted = mount(stageEl, code, {
         responsive: true,
         padding: 16,
         zoom: { always: true, controls: false, maxScale: 5 },
         onRender: (res) => {
-          const dt = Math.max(0.1, performance.now() - t0);
-          const detected = detectType(editorEl.value) || res.type;
+          if (destroyed) return;
+          const currentCode = editorEl.value;
+          const dt = Math.max(0.1, performance.now() - lastRenderStart);
+          const detected = detectType(currentCode) || res.type;
           if (badgeEl) badgeEl.textContent = detected;
           setDiagOk(detected, res.width, res.height, dt);
+          currentEntityMap = recomputeEntityMap(currentCode);
           mountOrUpdateInspector();
-          requestAnimationFrame(updateZoomLabel);
+          requestAnimationFrame(() => {
+            if (!destroyed) updateZoomLabel();
+          });
         },
-        onError: (err) => setDiagError(err),
+        onError: (err) => {
+          if (destroyed) return;
+          setDiagError(err);
+          currentEntityMap = null;
+          inspectorHandle?.clearSelection();
+          inspectorHandle?.updateEntityMap(null);
+          syncInspectorState(false);
+        },
       });
     } else {
       mounted.update(code);
@@ -441,12 +512,17 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
       if (!ok) return;
     }
 
+    const previousActiveId = activeId;
     activeId = id;
+    if (id !== previousActiveId) {
+      inspectorHandle?.clearSelection();
+    }
     scratchBtn?.classList.toggle('is-active', id === 'scratchpad');
 
     const active = getActiveItem();
     if (!active) {
       activeId = 'scratchpad';
+      activeLineOffset = 1;
       if (forceReplace) {
         editorEl.value = scratchCode;
         savedCode = scratchCode;
@@ -456,6 +532,7 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
       if (filePathEl) filePathEl.textContent = 'Scratchpad (内存草稿，不修改磁盘文件)';
       setDraftBanner(findMatchingDraft(null));
     } else {
+      activeLineOffset = parseLineOffsetFromSubtitle(active.subtitle, active.kind);
       if (forceReplace) {
         editorEl.value = active.code;
         savedCode = active.code;
@@ -482,17 +559,25 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
           },
           `item:${active.id}`
         ).then((res) => {
-          if (!res.ok || activeId !== active.id) return;
+          if (destroyed || !res.ok || activeId !== active.id) return;
           if (res.data.item.eol) {
             currentEol = res.data.item.eol;
             if (eolBadgeEl) eolBadgeEl.textContent = currentEol === '\r\n' ? 'CRLF' : 'LF';
           }
-          if (res.data.item.entityMap) {
-            currentEntityMap = {
-              ...res.data.item.entityMap,
-              filePath: res.data.item.entityMap.filePath ?? active.filePath,
-              blockIndex: res.data.item.entityMap.blockIndex ?? active.blockIndex,
-            };
+          const parsedOffset = parseLineOffsetFromSubtitle(res.data.item.subtitle, active.kind);
+          if (parsedOffset !== undefined) {
+            activeLineOffset = parsedOffset;
+          }
+          if (!isDirty() && inspectorEnabled && currentErrorLine === null) {
+            if (parsedOffset !== undefined || !res.data.item.entityMap) {
+              currentEntityMap = recomputeEntityMap(editorEl.value);
+            } else {
+              currentEntityMap = {
+                ...res.data.item.entityMap,
+                filePath: res.data.item.entityMap.filePath ?? active.filePath,
+                blockIndex: res.data.item.entityMap.blockIndex ?? active.blockIndex,
+              };
+            }
             mountOrUpdateInspector();
           }
         });
@@ -634,7 +719,15 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
       if (typeof prefs.inspectorEnabled === 'boolean') {
         inspectorEnabled = prefs.inspectorEnabled;
         inspectorToggleBtn?.setAttribute('aria-pressed', inspectorEnabled ? 'true' : 'false');
-        inspectorHandle?.setEnabled(inspectorEnabled);
+        if (!inspectorEnabled) {
+          currentEntityMap = null;
+          inspectorHandle?.clearSelection();
+          inspectorHandle?.updateEntityMap(null);
+        } else if (currentErrorLine === null) {
+          currentEntityMap = recomputeEntityMap(editorEl.value);
+          mountOrUpdateInspector();
+        }
+        syncInspectorState(true);
       }
       if (pngScaleSelect && prefs.pngScale) {
         pngScaleSelect.value = String(prefs.pngScale);
@@ -670,6 +763,8 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
       scratchCode = payload.code;
       if (!payload.focusedId && !payload.itemId) {
         activeId = 'scratchpad';
+        activeLineOffset = 1;
+        inspectorHandle?.clearSelection();
         editorEl.value = payload.code;
         savedCode = payload.code;
         if (filePathEl) filePathEl.textContent = payload.filePath || payload.title || 'Scratchpad';
@@ -753,10 +848,17 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
 
     active.code = editorEl.value;
     active.sourceHash = res.data.updatedHash;
+    if (typeof res.data.codeStartLine === 'number' && res.data.codeStartLine >= 1) {
+      activeLineOffset = Math.floor(res.data.codeStartLine);
+    }
     savedCode = editorEl.value;
     draftAutosave.cancel();
     setDraftBanner(null);
     updateSaveUi();
+    if (inspectorEnabled && currentErrorLine === null) {
+      currentEntityMap = recomputeEntityMap(editorEl.value);
+      mountOrUpdateInspector();
+    }
     announce('已原子写回原文件', 'ok');
     lastEtag = '';
     void fetchState(false);
@@ -771,162 +873,241 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
   }
   wireCopyButtons(statusEl);
 
-  sidebarToggleBtn?.addEventListener('click', () => {
-    setSidebarCollapsed(!appEl.classList.contains('sidebar-collapsed'), true);
-  });
-  sidebarBackdropEl?.addEventListener('click', () => setSidebarCollapsed(true, false));
+  sidebarToggleBtn?.addEventListener(
+    'click',
+    () => {
+      setSidebarCollapsed(!appEl.classList.contains('sidebar-collapsed'), true);
+    },
+    listenerOpts
+  );
+  sidebarBackdropEl?.addEventListener('click', () => setSidebarCollapsed(true, false), listenerOpts);
 
-  scratchBtn?.addEventListener('click', () => void selectEntry('scratchpad', true));
+  scratchBtn?.addEventListener('click', () => void selectEntry('scratchpad', true), listenerOpts);
 
-  templateSelect?.addEventListener('change', async () => {
-    const key = templateSelect.value;
-    templateSelect.value = '';
-    if (!key || !TEMPLATES[key]) return;
-    const ok = await confirmDiscardIfDirty(`插入模板 ${key}`);
-    if (!ok) return;
-    activeId = 'scratchpad';
-    scratchBtn?.classList.add('is-active');
-    scratchCode = TEMPLATES[key];
-    editorEl.value = scratchCode;
-    savedCode = scratchCode;
-    currentEntityMap = null;
-    if (filePathEl) filePathEl.textContent = `Scratchpad · 模板 ${key}`;
-    renderNavLists();
-    gutter?.sync(null);
-    updateSaveUi();
-    renderDiagramNow(editorEl.value);
-    announce(`已加载模板：${key}`);
-  });
+  templateSelect?.addEventListener(
+    'change',
+    async () => {
+      const key = templateSelect.value;
+      templateSelect.value = '';
+      if (!key || !TEMPLATES[key]) return;
+      const ok = await confirmDiscardIfDirty(`插入模板 ${key}`);
+      if (!ok || destroyed) return;
+      activeId = 'scratchpad';
+      activeLineOffset = 1;
+      inspectorHandle?.clearSelection();
+      scratchBtn?.classList.add('is-active');
+      scratchCode = TEMPLATES[key];
+      editorEl.value = scratchCode;
+      savedCode = scratchCode;
+      currentEntityMap = null;
+      if (filePathEl) filePathEl.textContent = `Scratchpad · 模板 ${key}`;
+      renderNavLists();
+      gutter?.sync(null);
+      updateSaveUi();
+      renderDiagramNow(editorEl.value);
+      announce(`已加载模板：${key}`);
+    },
+    listenerOpts
+  );
 
-  themeSelect?.addEventListener('change', () => {
-    const mode = normalizeThemeMode(themeSelect.value);
-    applyTheme(mode, true);
-    const label = themeSelect.selectedOptions[0]?.textContent || mode;
-    announce(`配色：${label}`);
-  });
+  themeSelect?.addEventListener(
+    'change',
+    () => {
+      const mode = normalizeThemeMode(themeSelect.value);
+      applyTheme(mode, true);
+      const label = themeSelect.selectedOptions[0]?.textContent || mode;
+      announce(`配色：${label}`);
+    },
+    listenerOpts
+  );
 
-  wrapToggleBtn?.addEventListener('click', () => {
-    const wrapped = editorEl.classList.toggle('is-wrapped');
-    wrapToggleBtn.setAttribute('aria-pressed', wrapped ? 'true' : 'false');
-  });
+  wrapToggleBtn?.addEventListener(
+    'click',
+    () => {
+      const wrapped = editorEl.classList.toggle('is-wrapped');
+      wrapToggleBtn.setAttribute('aria-pressed', wrapped ? 'true' : 'false');
+    },
+    listenerOpts
+  );
 
-  inspectorToggleBtn?.addEventListener('click', () => {
-    inspectorEnabled = !inspectorEnabled;
-    inspectorToggleBtn.setAttribute('aria-pressed', inspectorEnabled ? 'true' : 'false');
-    inspectorHandle?.setEnabled(inspectorEnabled);
-    persistPref({ inspectorEnabled }, 'inspectorEnabled');
-  });
+  inspectorToggleBtn?.addEventListener(
+    'click',
+    () => {
+      inspectorEnabled = !inspectorEnabled;
+      inspectorToggleBtn.setAttribute('aria-pressed', inspectorEnabled ? 'true' : 'false');
+      if (!inspectorEnabled) {
+        currentEntityMap = null;
+        inspectorHandle?.clearSelection();
+        inspectorHandle?.updateEntityMap(null);
+      } else if (currentErrorLine === null) {
+        currentEntityMap = recomputeEntityMap(editorEl.value);
+        mountOrUpdateInspector();
+      }
+      syncInspectorState(true);
+      persistPref({ inspectorEnabled }, 'inspectorEnabled');
+    },
+    listenerOpts
+  );
 
   const viewButtons = Array.from(appEl.querySelectorAll<HTMLButtonElement>('button[data-view]'));
   for (const btn of viewButtons) {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.view;
-      if (!mode) return;
-      appEl.setAttribute('data-view-mode', mode);
-      viewButtons.forEach((b) =>
-        b.setAttribute('aria-pressed', b.dataset.view === mode ? 'true' : 'false')
-      );
-      requestAnimationFrame(() => mounted?.refresh());
-    });
+    btn.addEventListener(
+      'click',
+      () => {
+        const mode = btn.dataset.view;
+        if (!mode) return;
+        currentViewMode = mode;
+        appEl.setAttribute('data-view-mode', mode);
+        viewButtons.forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.view === mode ? 'true' : 'false')
+        );
+        syncInspectorState(false);
+        requestAnimationFrame(() => {
+          if (!destroyed) mounted?.refresh();
+        });
+      },
+      listenerOpts
+    );
   }
 
-  document.getElementById('zoom-in')?.addEventListener('click', () => {
-    mounted?.zoom?.zoomBy(1.2);
-    updateZoomLabel();
-  });
-  document.getElementById('zoom-out')?.addEventListener('click', () => {
-    mounted?.zoom?.zoomBy(1 / 1.2);
-    updateZoomLabel();
-  });
-  document.getElementById('zoom-reset')?.addEventListener('click', () => {
-    mounted?.zoom?.reset();
-    updateZoomLabel();
-  });
+  document.getElementById('zoom-in')?.addEventListener(
+    'click',
+    () => {
+      mounted?.zoom?.zoomBy(1.2);
+      updateZoomLabel();
+    },
+    listenerOpts
+  );
+  document.getElementById('zoom-out')?.addEventListener(
+    'click',
+    () => {
+      mounted?.zoom?.zoomBy(1 / 1.2);
+      updateZoomLabel();
+    },
+    listenerOpts
+  );
+  document.getElementById('zoom-reset')?.addEventListener(
+    'click',
+    () => {
+      mounted?.zoom?.reset();
+      updateZoomLabel();
+    },
+    listenerOpts
+  );
 
-  diagJumpBtn?.addEventListener('click', () => {
-    if (currentErrorLine !== null) {
-      gutter?.jumpToLine(currentErrorLine);
-    }
-  });
-
-  draftRestoreBtn?.addEventListener('click', async () => {
-    if (!pendingDraftOffer) return;
-    let code = pendingDraftOffer.code;
-    if (code === undefined && getCaps().canServerTools) {
-      const res = await callInternalRpc<GetItemResponse>(
-        app,
-        queue,
-        PELE_INTERNAL_RPC.getItem,
-        { itemId: pendingDraftOffer.draftKey, kind: 'draft' },
-        `draft-read:${pendingDraftOffer.draftKey}`
-      );
-      if (res.ok && res.data?.item?.code !== undefined) {
-        code = res.data.item.code;
+  diagJumpBtn?.addEventListener(
+    'click',
+    () => {
+      if (currentErrorLine !== null) {
+        gutter?.jumpToLine(currentErrorLine);
       }
-    }
-    if (code === undefined) {
-      announce('未能读取草稿内容', 'error');
-      return;
-    }
-    editorEl.value = code;
-    setDraftBanner(null);
-    gutter?.sync(null);
-    updateSaveUi();
-    renderDiagramNow(editorEl.value);
-    announce('已恢复草稿', 'ok');
-  });
+    },
+    listenerOpts
+  );
 
-  draftDismissBtn?.addEventListener('click', () => {
-    const key = pendingDraftOffer?.draftKey;
-    setDraftBanner(null);
-    if (key && getCaps().canServerTools) {
-      void callInternalRpc<SaveDraftResponse>(
-        app,
-        queue,
-        PELE_INTERNAL_RPC.saveDraft,
-        { draftKey: key, code: '', clear: true },
-        `draft-clear:${key}`
-      );
-    }
-  });
+  draftRestoreBtn?.addEventListener(
+    'click',
+    async () => {
+      if (!pendingDraftOffer) return;
+      let code = pendingDraftOffer.code;
+      if (code === undefined && getCaps().canServerTools) {
+        const res = await callInternalRpc<GetItemResponse>(
+          app,
+          queue,
+          PELE_INTERNAL_RPC.getItem,
+          { itemId: pendingDraftOffer.draftKey, kind: 'draft' },
+          `draft-read:${pendingDraftOffer.draftKey}`
+        );
+        if (destroyed) return;
+        if (res.ok && res.data?.item?.code !== undefined) {
+          code = res.data.item.code;
+        }
+      }
+      if (code === undefined) {
+        announce('未能读取草稿内容', 'error');
+        return;
+      }
+      editorEl.value = code;
+      setDraftBanner(null);
+      gutter?.sync(null);
+      updateSaveUi();
+      renderDiagramNow(editorEl.value);
+      announce('已恢复草稿', 'ok');
+    },
+    listenerOpts
+  );
 
-  editorEl.addEventListener('input', () => {
-    if (activeId === 'scratchpad') {
-      scratchCode = editorEl.value;
-    }
-    gutter?.sync(currentErrorLine);
-    updateSaveUi();
-    renderDiagramNow(editorEl.value);
-    scheduleDraftForEditor();
-  });
+  draftDismissBtn?.addEventListener(
+    'click',
+    () => {
+      const key = pendingDraftOffer?.draftKey;
+      setDraftBanner(null);
+      if (key && getCaps().canServerTools) {
+        void callInternalRpc<SaveDraftResponse>(
+          app,
+          queue,
+          PELE_INTERNAL_RPC.saveDraft,
+          { draftKey: key, code: '', clear: true },
+          `draft-clear:${key}`
+        );
+      }
+    },
+    listenerOpts
+  );
 
-  saveBtn.addEventListener('click', () => void performSave());
-  document.getElementById('refresh-btn')?.addEventListener('click', () => void fetchState(true));
+  editorEl.addEventListener(
+    'input',
+    () => {
+      if (activeId === 'scratchpad') {
+        scratchCode = editorEl.value;
+      }
+      gutter?.sync(currentErrorLine);
+      updateSaveUi();
+      renderDiagramNow(editorEl.value);
+      scheduleDraftForEditor();
+    },
+    listenerOpts
+  );
 
-  pngScaleSelect?.addEventListener('change', () => {
-    const scale = parseInt(pngScaleSelect.value || '2', 10);
-    if (scale === 1 || scale === 2 || scale === 3) {
-      persistPref({ pngScale: scale }, 'pngScale');
-    }
-  });
+  saveBtn.addEventListener('click', () => void performSave(), listenerOpts);
+  document.getElementById('refresh-btn')?.addEventListener('click', () => void fetchState(true), listenerOpts);
 
-  document.getElementById('export-svg')?.addEventListener('click', () => {
-    const svg = stageEl.querySelector('svg');
-    if (!svg) return;
-    const base = safeSlugify(getActiveItem()?.title || 'pele-diagram');
-    downloadSvgFromElement(svg, appEl, base, true);
-    announce('SVG 已导出', 'ok');
-  });
+  pngScaleSelect?.addEventListener(
+    'change',
+    () => {
+      const scale = parseInt(pngScaleSelect.value || '2', 10);
+      if (scale === 1 || scale === 2 || scale === 3) {
+        persistPref({ pngScale: scale }, 'pngScale');
+      }
+    },
+    listenerOpts
+  );
 
-  document.getElementById('export-png')?.addEventListener('click', () => {
-    const svg = stageEl.querySelector('svg');
-    if (!svg) return;
-    const scale = parseInt(pngScaleSelect?.value || '2', 10) || 2;
-    const base = safeSlugify(getActiveItem()?.title || 'pele-diagram');
-    void downloadPngFromElement(svg, appEl, base, scale, true)
-      .then(() => announce(`PNG (${scale}x) 已导出`, 'ok'))
-      .catch(() => announce('PNG 导出失败', 'error'));
-  });
+  document.getElementById('export-svg')?.addEventListener(
+    'click',
+    () => {
+      const svg = stageEl.querySelector('svg');
+      if (!svg) return;
+      const base = safeSlugify(getActiveItem()?.title || 'pele-diagram');
+      downloadSvgFromElement(svg, appEl, base, true);
+      announce('SVG 已导出', 'ok');
+    },
+    listenerOpts
+  );
+
+  document.getElementById('export-png')?.addEventListener(
+    'click',
+    () => {
+      const svg = stageEl.querySelector('svg');
+      if (!svg) return;
+      const scale = parseInt(pngScaleSelect?.value || '2', 10) || 2;
+      const base = safeSlugify(getActiveItem()?.title || 'pele-diagram');
+      void downloadPngFromElement(svg, appEl, base, scale, true)
+        .then(() => announce(`PNG (${scale}x) 已导出`, 'ok'))
+        .catch(() => announce('PNG 导出失败', 'error'));
+    },
+    listenerOpts
+  );
 
   // Draggable split divider (desktop horizontal / narrow vertical)
   if (resizerEl && workspaceEl) {
@@ -934,18 +1115,28 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
     const applySplit = (pct: number) => {
       splitLeftPct = Math.min(72, Math.max(28, pct));
       workspaceEl.style.setProperty('--pele-split-left', `${splitLeftPct}%`);
-      requestAnimationFrame(() => mounted?.refresh());
+      requestAnimationFrame(() => {
+        if (!destroyed) mounted?.refresh();
+      });
     };
-    resizerEl.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      resizerEl.setPointerCapture(e.pointerId);
-    });
-    resizerEl.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const rect = workspaceEl.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      applySplit(((e.clientX - rect.left) / rect.width) * 100);
-    });
+    resizerEl.addEventListener(
+      'pointerdown',
+      (e) => {
+        dragging = true;
+        resizerEl.setPointerCapture(e.pointerId);
+      },
+      listenerOpts
+    );
+    resizerEl.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!dragging) return;
+        const rect = workspaceEl.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        applySplit(((e.clientX - rect.left) / rect.width) * 100);
+      },
+      listenerOpts
+    );
     const stopResize = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
@@ -953,17 +1144,21 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
         resizerEl.releasePointerCapture(e.pointerId);
       }
     };
-    resizerEl.addEventListener('pointerup', stopResize);
-    resizerEl.addEventListener('pointercancel', stopResize);
-    resizerEl.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        applySplit(splitLeftPct - 3);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        applySplit(splitLeftPct + 3);
-      }
-    });
+    resizerEl.addEventListener('pointerup', stopResize, listenerOpts);
+    resizerEl.addEventListener('pointercancel', stopResize, listenerOpts);
+    resizerEl.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          applySplit(splitLeftPct - 3);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          applySplit(splitLeftPct + 3);
+        }
+      },
+      listenerOpts
+    );
   }
 
   // Flush pending draft eagerly when tab loses visibility (no ui/resource-teardown!)
@@ -972,13 +1167,16 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
       void draftAutosave.flush();
     }
   };
-  document.addEventListener('visibilitychange', onVisChange);
+  document.addEventListener('visibilitychange', onVisChange, listenerOpts);
 
   // Register listeners BEFORE app.connect()
   app.addEventListener('toolinput', (params) => {
+    if (destroyed) return;
     const args = isRecord(params.arguments) ? params.arguments : undefined;
     if (typeof args?.code === 'string' && args.code.trim()) {
       scratchCode = args.code;
+      activeLineOffset = 1;
+      inspectorHandle?.clearSelection();
       editorEl.value = args.code;
       savedCode = args.code;
       gutter?.sync(null);
@@ -988,11 +1186,12 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
   });
 
   app.addEventListener('toolresult', (result) => {
-    if (result.isError) return;
+    if (destroyed || result.isError) return;
     applyOpenPayload(result.structuredContent);
   });
 
   app.addEventListener('hostcontextchanged', (ctx) => {
+    if (destroyed) return;
     applyHostCtx(ctx);
   });
 
@@ -1007,30 +1206,43 @@ export function mountStudioApp(options: StudioAppMountOptions = {}): StudioAppHa
   void app
     .connect()
     .then(() => {
+      if (destroyed) return;
       applyHostCtx(app.getHostContext());
       mountOrUpdateInspector();
       void fetchState(false);
     })
     .catch((err) => {
+      if (destroyed) return;
       announce(err instanceof Error ? err.message : '宿主连接失败', 'error');
     });
 
   const handle: StudioAppHandle = {
     attachInspector(factory: NodeInspectorFactory) {
+      if (destroyed) return;
       pendingInspectorFactory = factory;
-      mountOrUpdateInspector();
+      mountOrUpdateInspector(true);
     },
     getCapabilities: getCaps,
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      listenerAbort.abort();
       draftAutosave.dispose();
       stopThemeObserver?.();
       stopSepObserver?.();
       inspectorHandle?.destroy();
-      document.removeEventListener('visibilitychange', onVisChange);
+      inspectorHandle = null;
+      activeInspectorFactory = null;
+      lastInspectorActive = null;
+      appEl.classList.remove('has-inspector');
       if (statusTimer !== null) clearTimeout(statusTimer);
+      if (activeStudioHandles.get(appEl) === handle) {
+        activeStudioHandles.delete(appEl);
+      }
     },
   };
 
+  activeStudioHandles.set(appEl, handle);
   options.onReady?.(handle);
   return handle;
 }

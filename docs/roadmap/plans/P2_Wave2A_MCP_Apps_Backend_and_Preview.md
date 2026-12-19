@@ -4,7 +4,7 @@
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [ADR 决策账本](../EXECUTION_DECISION_LOG.md)（ADR-001 / ADR-002 / ADR-004 / ADR-005） · [高频陷阱反思录](../RECURRING_ERROR_REFLECTIONS.md)（P-002 / P-003 / P-004 / P-006） · [下一代架构升级设计蓝图](../architecture-v2-upgrade-design.md)  
 > **规划协同**：已与 Planner C（`P3 / Wave 2B` UI/UX 与 Stitch 前端）完成 `src/mcp/schemas.ts` 跨计划契约冻结（2026-12-19）。  
 > **前置依赖（硬门槛）**：**P1 / Wave 1（`v0.2.0`）必须先行完成并验收通过**（含规范身份 `pele-diagrams` / `Pele Diagrams`、`mcp_config.json` 短键 `"pele"` 与 `"${PLUGIN_ROOT}/dist/mcp.cjs"`、`${PLUGIN_DATA}` 持久化与旧版 `sidecar_data` 只读迁移、`src/core/palette.ts` 5 族 11 态主题），方可启动 P2 编码。  
-> **当前状态**：`[x] Verified (pending SHA)` — Stage 2.0–2.2 实现、Stitch 联调与独立 QA 审计已完成（`PASS`，含 `SEC-01`/`SEC-02` 加固复验），§5 已完成 Backfill #1；§6 待原子提交后回填真实 Commit SHA。
+> **当前状态**：`[x] DONE` — Stage 2.0–2.2 实现、Stitch 联调、独立 QA 审计（`PASS`，含 `SEC-01`/`SEC-02` 加固复验）、Backfill #1、原子提交 `8a4ff63` 与 Backfill #2 均已完成（本地 `ahead 2`，待最终发布时推送）。
 
 ---
 
@@ -602,11 +602,15 @@ flowchart LR
 
 ## §6 Git 提交检查点（Git Commit Checkpoint）
 
-> **状态**：`PENDING` — 待原子提交创建后，由 `release-git-operator` 运行 `git rev-parse --short HEAD` 回填真实 SHA（Backfill #2）。
+> **状态**：`DONE` — 已完成本地原子提交（`main` ahead of `origin/main` 2，待最终发布阶段推送）并完成 Backfill #2 SHA 回填。
 
-- **原子 Commit SHA**：`[待原子提交后回填]`
-- **提交信息（建议）**：`feat(mcp-apps): implement SEP-1865 ui:// backend, pele_app_* RPCs, and standalone preview server`
+- **原子 Commit SHA（short）**：`8a4ff63`
+- **完整 Commit SHA（full）**：`8a4ff632f026242b6c047c862df96ca45d06b780`
+- **提交信息**：`feat(wave2): upgrade to SEP-1865 MCP Apps (inline, studio, file-viewer) with Stitch UI design`
+- **变更统计**：`55 files changed, 22312 insertions(+), 4878 deletions(-)`（含 P2 + P3 联合提交）
+- **推送状态**：本地已提交（`main...origin/main [ahead 2]`），待最终发布阶段统一推送
 - **同步回填账本**：
-  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表（`Verified (pending SHA)`）
+  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表（P2 / Wave 2A 已更新为 `[x] DONE`，SHA `8a4ff63`）
   - [x] `docs/roadmap/EXECUTION_DECISION_LOG.md`（ADR-009 体积预算、ADR-010 测试迁移与 `SEC-01`/`SEC-02`/`buildUiApps()` 策略）
   - [x] `docs/roadmap/RECURRING_ERROR_REFLECTIONS.md`（P-009、P-010、P-011、P-012）
+  - [x] Backfill #2 已完成（真实 Commit SHA `8a4ff63` / `8a4ff632f026242b6c047c862df96ca45d06b780` 已回填）

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { renderAsciiDiagram, renderTerminalGraphic } from '../core/ascii-renderer.js';
 import { buildCardHtml, normalizeCardHeight, type CardHeightOption } from '../core/card.js';
 import { checkDiagramPaths } from '../core/checker.js';
 import { extractMermaidBlocks, hashCode, writeFileAtomic } from '../core/markdown.js';
@@ -13,6 +14,7 @@ import { startStandalonePreviewServer } from '../preview/server.js';
 const VERSION = '0.2.0';
 
 type CheckFormat = 'text' | 'json' | 'github-actions';
+type RenderFormat = 'svg' | 'html' | 'ascii' | 'unicode' | 'kitty' | 'iterm2';
 
 const DIAGRAM_FILE_EXTS = new Set(['.md', '.markdown', '.mmd', '.mermaid']);
 
@@ -20,7 +22,7 @@ function printHelp(): void {
   process.stdout.write(`pele-diagrams (alias: agy-pele) v${VERSION} — Cross-platform Mermaid 12.1 & Pele renderer
 
 Usage:
-  pele-diagrams render [input.mmd | -] [-o <out.svg|out.html>] [-f svg|html] [--theme <mode>] [--title <str>] [--height auto|compact|<px>] [--max-height <px>]
+  pele-diagrams render [input.mmd | -] [-o <out.svg|out.html|out.txt>] [-f svg|html|ascii|unicode|kitty|iterm2] [--width <n>] [--theme <mode>] [--title <str>] [--height auto|compact|<px>] [--max-height <px>]
   pele-diagrams check <paths...> [--strict-mermaid] [--json] [--format text|json|github-actions]
   pele-diagrams hook post-edit [file] [--strict-mermaid] [--json] [--soft]
   pele-diagrams mcp
@@ -58,7 +60,8 @@ function takeFlagValue(args: string[], i: number, flag: string): string {
 async function handleRender(args: string[]): Promise<number> {
   let inputPath: string | undefined;
   let outputPath: string | undefined;
-  let format: 'svg' | 'html' | undefined;
+  let format: RenderFormat | undefined;
+  let maxWidth = 80;
   let themeRaw: string | undefined;
   let title: string | undefined;
   let heightOpt: CardHeightOption = 'auto';
@@ -71,8 +74,22 @@ async function handleRender(args: string[]): Promise<number> {
       i++;
     } else if (arg === '-f' || arg === '--format') {
       const v = takeFlagValue(args, i, arg).toLowerCase();
-      if (v !== 'svg' && v !== 'html') throw new Error(`Unsupported format: ${v}`);
+      if (
+        v !== 'svg' &&
+        v !== 'html' &&
+        v !== 'ascii' &&
+        v !== 'unicode' &&
+        v !== 'kitty' &&
+        v !== 'iterm2'
+      ) {
+        throw new Error(`Unsupported format: ${v}`);
+      }
       format = v;
+      i++;
+    } else if (arg === '-w' || arg === '--width') {
+      const n = Number(takeFlagValue(args, i, arg));
+      if (!Number.isFinite(n) || n <= 0) throw new Error('Invalid --width value');
+      maxWidth = Math.max(32, Math.floor(n));
       i++;
     } else if (arg === '--theme') {
       themeRaw = takeFlagValue(args, i, arg);
@@ -105,27 +122,44 @@ async function handleRender(args: string[]): Promise<number> {
     source = fs.readFileSync(path.resolve(inputPath), 'utf8');
   }
 
-  const resolvedFormat: 'svg' | 'html' =
+  const resolvedFormat: RenderFormat =
     format ?? (outputPath && outputPath.toLowerCase().endsWith('.html') ? 'html' : 'svg');
   const theme = normalizeThemeMode(themeRaw);
-  const rendered = renderDiagram(source, {
-    theme,
-    standaloneSvg: resolvedFormat === 'svg',
-  });
 
-  const payload =
-    resolvedFormat === 'html'
-      ? buildCardHtml({
-          rendered,
-          code: source.replace(/\r\n/g, '\n'),
-          title: title || (inputPath && inputPath !== '-' ? path.basename(inputPath, path.extname(inputPath)) : 'Mermaid Diagram'),
-          theme,
-          standalonePage: true,
-          height: heightOpt,
-          maxHeight,
-          sourceHash: hashCode(source),
-        })
-      : rendered.themedSvg;
+  let payload: string;
+  if (resolvedFormat === 'ascii' || resolvedFormat === 'unicode') {
+    payload = renderAsciiDiagram(source, { mode: resolvedFormat, maxWidth }).text;
+  } else if (resolvedFormat === 'kitty' || resolvedFormat === 'iterm2') {
+    const rendered = renderDiagram(source, {
+      theme,
+      standaloneSvg: true,
+    });
+    const fallback = renderAsciiDiagram(source, { mode: 'unicode', maxWidth });
+    const graphic = renderTerminalGraphic(rendered.themedSvg, resolvedFormat, fallback.text);
+    if (graphic.fallbackReason) {
+      process.stderr.write(`${graphic.fallbackReason}\n`);
+    }
+    payload = graphic.payload;
+  } else {
+    const rendered = renderDiagram(source, {
+      theme,
+      standaloneSvg: resolvedFormat === 'svg',
+    });
+
+    payload =
+      resolvedFormat === 'html'
+        ? buildCardHtml({
+            rendered,
+            code: source.replace(/\r\n/g, '\n'),
+            title: title || (inputPath && inputPath !== '-' ? path.basename(inputPath, path.extname(inputPath)) : 'Mermaid Diagram'),
+            theme,
+            standalonePage: true,
+            height: heightOpt,
+            maxHeight,
+            sourceHash: hashCode(source),
+          })
+        : rendered.themedSvg;
+  }
 
   if (outputPath) {
     writeFileAtomic(path.resolve(outputPath), payload);
