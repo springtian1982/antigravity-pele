@@ -5,6 +5,10 @@ export type ThemeMode =
   | 'gov'
   | 'gov-light'
   | 'gov-dark'
+  | 'github'
+  | 'github-light'
+  | 'github-dark'
+  | 'print-mono'
   | 'host';
 
 export const FLEXOKI_LIGHT: Record<string, string> = {
@@ -103,20 +107,93 @@ export const GOV_DARK: Record<string, string> = {
   '--pele-series-8': '#34d399',
 };
 
+export const GITHUB_LIGHT: Record<string, string> = {
+  '--pele-bg': '#ffffff',
+  '--pele-fg': '#1f2328',
+  '--pele-muted': '#59636e',
+  '--pele-line': '#59636e',
+  '--pele-surface': '#f6f8fa',
+  '--pele-surface-alt': '#eaeef2',
+  '--pele-border': '#d1d9e0',
+  '--pele-accent': '#0969da',
+  '--pele-critical': '#cf222e',
+  '--pele-error': '#cf222e',
+  '--pele-fg-on-dark': '#ffffff',
+  '--pele-fg-on-light': '#1f2328',
+  '--pele-radius': '6px',
+  '--pele-series-1': '#0969da',
+  '--pele-series-2': '#1a7f37',
+  '--pele-series-3': '#9a6700',
+  '--pele-series-4': '#bc4c00',
+  '--pele-series-5': '#cf222e',
+  '--pele-series-6': '#8250df',
+  '--pele-series-7': '#bf3989',
+  '--pele-series-8': '#0a7f78',
+};
+
+export const GITHUB_DARK: Record<string, string> = {
+  '--pele-bg': '#0d1117',
+  '--pele-fg': '#f0f6fc',
+  '--pele-muted': '#9198a1',
+  '--pele-line': '#9198a1',
+  '--pele-surface': '#151b23',
+  '--pele-surface-alt': '#212830',
+  '--pele-border': '#3d444d',
+  '--pele-accent': '#4493f8',
+  '--pele-critical': '#f85149',
+  '--pele-error': '#f85149',
+  '--pele-fg-on-dark': '#f0f6fc',
+  '--pele-fg-on-light': '#0d1117',
+  '--pele-radius': '6px',
+  '--pele-series-1': '#4493f8',
+  '--pele-series-2': '#3fb950',
+  '--pele-series-3': '#d29922',
+  '--pele-series-4': '#f0883e',
+  '--pele-series-5': '#f85149',
+  '--pele-series-6': '#ab7df8',
+  '--pele-series-7': '#db61a2',
+  '--pele-series-8': '#39c5cf',
+};
+
+export const PRINT_MONO: Record<string, string> = {
+  '--pele-bg': '#ffffff',
+  '--pele-fg': '#000000',
+  '--pele-muted': '#404040',
+  '--pele-line': '#000000',
+  '--pele-surface': '#f5f5f5',
+  '--pele-surface-alt': '#e5e5e5',
+  '--pele-border': '#262626',
+  '--pele-accent': '#000000',
+  '--pele-critical': '#000000',
+  '--pele-error': '#000000',
+  '--pele-fg-on-dark': '#ffffff',
+  '--pele-fg-on-light': '#000000',
+  '--pele-radius': '2px',
+  '--pele-series-1': '#111111',
+  '--pele-series-2': '#333333',
+  '--pele-series-3': '#525252',
+  '--pele-series-4': '#6b6b6b',
+  '--pele-series-5': '#808080',
+  '--pele-series-6': '#949494',
+  '--pele-series-7': '#adadad',
+  '--pele-series-8': '#c4c4c4',
+};
+
 export const HOST_BRIDGE_VARS: Record<string, string> = {
-  '--pele-bg': 'var(--card, #fffcf0)',
-  '--pele-fg': 'var(--foreground, #100f0f)',
-  '--pele-muted': 'var(--muted-foreground, #6f6e69)',
-  '--pele-line': 'var(--foreground, #100f0f)',
-  '--pele-surface': 'var(--secondary, #f2f0e5)',
-  '--pele-surface-alt': 'var(--background, #e6e4d9)',
-  '--pele-border': 'var(--border, #cecdc3)',
-  '--pele-accent': 'var(--primary, #205ea6)',
-  '--pele-critical': 'var(--destructive, #af3029)',
-  '--pele-error': 'var(--destructive, #af3029)',
+  '--pele-bg': 'var(--color-background-primary, var(--card, #fffcf0))',
+  '--pele-fg': 'var(--color-text-primary, var(--foreground, #100f0f))',
+  '--pele-muted': 'var(--color-text-secondary, var(--muted-foreground, #6f6e69))',
+  '--pele-line': 'var(--color-text-primary, var(--foreground, #100f0f))',
+  '--pele-surface': 'var(--color-background-secondary, var(--secondary, #f2f0e5))',
+  '--pele-surface-alt': 'var(--color-background-tertiary, var(--background, #e6e4d9))',
+  '--pele-border': 'var(--color-border-primary, var(--border, #cecdc3))',
+  '--pele-accent': 'var(--color-ring-primary, var(--primary, #205ea6))',
+  '--pele-critical': 'var(--color-text-danger, var(--destructive, #af3029))',
+  '--pele-error': 'var(--color-text-danger, var(--destructive, #af3029))',
   '--pele-fg-on-dark': '#fffcf0',
   '--pele-fg-on-light': '#100f0f',
   '--pele-radius': '6px',
+  '--pele-font': 'var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)',
   '--pele-series-1': '#205ea6',
   '--pele-series-2': '#24837b',
   '--pele-series-3': '#66800b',
@@ -131,7 +208,12 @@ export function normalizeThemeMode(raw?: string): ThemeMode {
   const normalized = raw?.trim().toLowerCase();
   if (normalized === 'flexoki-light' || normalized === 'light') return 'flexoki-light';
   if (normalized === 'flexoki-dark' || normalized === 'dark') return 'flexoki-dark';
-  if (normalized === 'gov' || normalized === 'government' || normalized === 'gov-auto' || normalized === 'civic') {
+  if (
+    normalized === 'gov' ||
+    normalized === 'government' ||
+    normalized === 'gov-auto' ||
+    normalized === 'civic'
+  ) {
     return 'gov';
   }
   if (normalized === 'gov-light' || normalized === 'government-light' || normalized === 'civic-light') {
@@ -140,16 +222,50 @@ export function normalizeThemeMode(raw?: string): ThemeMode {
   if (normalized === 'gov-dark' || normalized === 'government-dark' || normalized === 'civic-dark') {
     return 'gov-dark';
   }
+  if (
+    normalized === 'github' ||
+    normalized === 'gh' ||
+    normalized === 'primer' ||
+    normalized === 'github-auto'
+  ) {
+    return 'github';
+  }
+  if (normalized === 'github-light' || normalized === 'gh-light' || normalized === 'primer-light') {
+    return 'github-light';
+  }
+  if (normalized === 'github-dark' || normalized === 'gh-dark' || normalized === 'primer-dark') {
+    return 'github-dark';
+  }
+  if (
+    normalized === 'print-mono' ||
+    normalized === 'print' ||
+    normalized === 'mono' ||
+    normalized === 'grayscale' ||
+    normalized === 'bw'
+  ) {
+    return 'print-mono';
+  }
   if (normalized === 'host') return 'host';
   return 'flexoki';
 }
 
 export function getFixedSchemeForTheme(mode?: string): 'light' | 'dark' | null {
   const normalized = mode?.trim().toLowerCase();
-  if (normalized === 'flexoki-light' || normalized === 'gov-light' || normalized === 'light') {
+  if (
+    normalized === 'flexoki-light' ||
+    normalized === 'gov-light' ||
+    normalized === 'github-light' ||
+    normalized === 'print-mono' ||
+    normalized === 'light'
+  ) {
     return 'light';
   }
-  if (normalized === 'flexoki-dark' || normalized === 'gov-dark' || normalized === 'dark') {
+  if (
+    normalized === 'flexoki-dark' ||
+    normalized === 'gov-dark' ||
+    normalized === 'github-dark' ||
+    normalized === 'dark'
+  ) {
     return 'dark';
   }
   return null;
@@ -168,6 +284,18 @@ function formatSeriesDeclBlock(vars: Record<string, string>, indent = '    '): s
   }).join('\n');
 }
 
+function buildPrintMonoDashCss(selector: string): string {
+  return [
+    `${selector} .pele-series:nth-of-type(2) path,`,
+    `${selector} .pele-line:nth-of-type(2) path { stroke-dasharray: 6 3; }`,
+    `${selector} .pele-series:nth-of-type(3) path,`,
+    `${selector} .pele-line:nth-of-type(3) path { stroke-dasharray: 2 3; }`,
+    `${selector} .pele-series:nth-of-type(4) path,`,
+    `${selector} .pele-line:nth-of-type(4) path { stroke-dasharray: 8 3 2 3; }`,
+    `${selector} .pele-edge:nth-of-type(2n) path:not(.pele-marker) { stroke-dasharray: 6 3; }`,
+  ].join('\n');
+}
+
 function buildAutoThemeCss(
   selector: string,
   lightVars: Record<string, string>,
@@ -184,7 +312,7 @@ function buildAutoThemeCss(
 /**
  * Generates CSS variable rules scoped to `selector` without touching `:root`
  * host tokens. Supports automatic system/host switching plus explicit
- * `data-resolved-theme="light|dark"` overrides.
+ * `data-resolved-theme="light|dark"` overrides across all 5 theme families.
  */
 export function buildThemeCss(selector: string, mode: ThemeMode = 'flexoki'): string {
   if (mode === 'flexoki-light') {
@@ -202,6 +330,21 @@ export function buildThemeCss(selector: string, mode: ThemeMode = 'flexoki'): st
   if (mode === 'gov') {
     return buildAutoThemeCss(selector, GOV_LIGHT, GOV_DARK);
   }
+  if (mode === 'github-light') {
+    return `${selector} {\n${formatDeclBlock(GITHUB_LIGHT)}\n}`;
+  }
+  if (mode === 'github-dark') {
+    return `${selector} {\n${formatDeclBlock(GITHUB_DARK)}\n}`;
+  }
+  if (mode === 'github') {
+    return buildAutoThemeCss(selector, GITHUB_LIGHT, GITHUB_DARK);
+  }
+  if (mode === 'print-mono') {
+    return [
+      `${selector} {\n${formatDeclBlock(PRINT_MONO)}\n}`,
+      buildPrintMonoDashCss(selector),
+    ].join('\n');
+  }
   if (mode === 'host') {
     return [
       `${selector} {\n${formatDeclBlock(HOST_BRIDGE_VARS)}\n}`,
@@ -215,9 +358,11 @@ export function buildThemeCss(selector: string, mode: ThemeMode = 'flexoki'): st
 /**
  * Generates multi-theme CSS rules scoped to `selector[data-theme-mode="..."]`
  * so interactive HTML cards and Pele Studio can switch between Flexoki,
- * Government Clean, and Host palettes dynamically on the client without FOUC.
+ * Government Clean, GitHub Primer, Print Mono, and Host palettes dynamically
+ * on the client without FOUC or writing to host `:root`.
  */
 export function buildInteractiveThemeCss(selector: string): string {
+  const printSelector = `${selector}[data-theme-mode="print-mono"]`;
   return [
     `${selector} {\n  color-scheme: light dark;\n${formatDeclBlock(FLEXOKI_LIGHT)}\n}`,
     `@media (prefers-color-scheme: dark) {\n  ${selector}:not([data-theme-mode]):not([data-resolved-theme="light"]),\n  ${selector}[data-theme-mode="flexoki"]:not([data-resolved-theme="light"]) {\n${formatDeclBlock(FLEXOKI_DARK)}\n  }\n}`,
@@ -231,6 +376,14 @@ export function buildInteractiveThemeCss(selector: string): string {
     `:root.light ${selector}[data-theme-mode="gov"]:not([data-resolved-theme="dark"]),\n${selector}[data-theme-mode="gov"][data-resolved-theme="light"] {\n${formatDeclBlock(GOV_LIGHT)}\n}`,
     `${selector}[data-theme-mode="gov-light"] {\n  color-scheme: light;\n${formatDeclBlock(GOV_LIGHT)}\n}`,
     `${selector}[data-theme-mode="gov-dark"] {\n  color-scheme: dark;\n${formatDeclBlock(GOV_DARK)}\n}`,
+    `${selector}[data-theme-mode="github"] {\n  color-scheme: light dark;\n${formatDeclBlock(GITHUB_LIGHT)}\n}`,
+    `@media (prefers-color-scheme: dark) {\n  ${selector}[data-theme-mode="github"]:not([data-resolved-theme="light"]) {\n${formatDeclBlock(GITHUB_DARK)}\n  }\n}`,
+    `:root.dark ${selector}[data-theme-mode="github"]:not([data-resolved-theme="light"]),\n${selector}[data-theme-mode="github"][data-resolved-theme="dark"] {\n${formatDeclBlock(GITHUB_DARK)}\n}`,
+    `:root.light ${selector}[data-theme-mode="github"]:not([data-resolved-theme="dark"]),\n${selector}[data-theme-mode="github"][data-resolved-theme="light"] {\n${formatDeclBlock(GITHUB_LIGHT)}\n}`,
+    `${selector}[data-theme-mode="github-light"] {\n  color-scheme: light;\n${formatDeclBlock(GITHUB_LIGHT)}\n}`,
+    `${selector}[data-theme-mode="github-dark"] {\n  color-scheme: dark;\n${formatDeclBlock(GITHUB_DARK)}\n}`,
+    `${printSelector} {\n  color-scheme: light;\n${formatDeclBlock(PRINT_MONO)}\n}`,
+    buildPrintMonoDashCss(printSelector),
     `${selector}[data-theme-mode="host"] {\n  color-scheme: light dark;\n${formatDeclBlock(HOST_BRIDGE_VARS)}\n}`,
     `@media (prefers-color-scheme: dark) {\n  ${selector}[data-theme-mode="host"]:not([data-resolved-theme="light"]) {\n${formatSeriesDeclBlock(FLEXOKI_DARK)}\n  }\n}`,
     `:root.dark ${selector}[data-theme-mode="host"]:not([data-resolved-theme="light"]),\n${selector}[data-theme-mode="host"][data-resolved-theme="dark"] {\n${formatSeriesDeclBlock(FLEXOKI_DARK, '  ')}\n}`,
@@ -238,9 +391,9 @@ export function buildInteractiveThemeCss(selector: string): string {
 }
 
 /**
- * Injects an adaptive Flexoki `<style>` block directly into a standalone SVG
- * document so it renders with rounded background and crisp contrast in both
- * light and dark Markdown artifact viewers.
+ * Injects an adaptive `<style>` block directly into a standalone SVG document
+ * so it renders with rounded background and crisp contrast in both light and
+ * dark Markdown artifact viewers.
  */
 export function injectStandaloneSvgTheme(svg: string, mode: ThemeMode = 'flexoki'): string {
   const css = [

@@ -1,0 +1,16 @@
+{
+  "_comment": "Optional template — NOT enabled by default in the plugin root (ADR-003). Copy into a target project's `.agents/hooks.json` if you want automatic post-edit Mermaid/Pele syntax checks.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pele-diagrams hook post-edit --soft"
+          }
+        ]
+      }
+    ]
+  }
+}

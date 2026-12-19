@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { buildCardHtml, normalizeCardHeight, type CardHeightOption } from '../core/card.js';
@@ -5,27 +6,35 @@ import { checkDiagramPaths } from '../core/checker.js';
 import { extractMermaidBlocks, hashCode, writeFileAtomic } from '../core/markdown.js';
 import { normalizeThemeMode } from '../core/palette.js';
 import { openInDefaultBrowser, resolveAppDataDir, slugify } from '../core/platform.js';
-import { renderDiagram } from '../core/renderer.js';
+import { renderDiagram, validateDiagram, type DiagramDiagnostic } from '../core/renderer.js';
 import { upgradeCardArtifacts } from '../core/upgrader.js';
 import { startStandalonePreviewServer } from '../sidecar/server.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
+
+type CheckFormat = 'text' | 'json' | 'github-actions';
+
+const DIAGRAM_FILE_EXTS = new Set(['.md', '.markdown', '.mmd', '.mermaid']);
 
 function printHelp(): void {
-  process.stdout.write(`agy-pele v${VERSION} — Cross-platform Mermaid 12.1 & Pele renderer
+  process.stdout.write(`pele-diagrams (alias: agy-pele) v${VERSION} — Cross-platform Mermaid 12.1 & Pele renderer
 
 Usage:
-  agy-pele render [input.mmd | -] [-o <out.svg|out.html>] [-f svg|html] [--theme <mode>] [--title <str>] [--height auto|compact|<px>] [--max-height <px>]
-  agy-pele check <paths...> [--strict-mermaid] [--json]
-  agy-pele extract <file.md> -o <out-dir> [-f svg|html] [--theme <mode>] [--height auto|compact|<px>] [--max-height <px>] [--json]
-  agy-pele upgrade-cards [paths...] [--dry-run] [--json]
-  agy-pele preview [target] [--port <num>] [--no-open] [--no-watch]
-  agy-pele --help | --version
+  pele-diagrams render [input.mmd | -] [-o <out.svg|out.html>] [-f svg|html] [--theme <mode>] [--title <str>] [--height auto|compact|<px>] [--max-height <px>]
+  pele-diagrams check <paths...> [--strict-mermaid] [--json] [--format text|json|github-actions]
+  pele-diagrams hook post-edit [file] [--strict-mermaid] [--json] [--soft]
+  pele-diagrams mcp
+  pele-diagrams extract <file.md> -o <out-dir> [-f svg|html] [--theme <mode>] [--height auto|compact|<px>] [--max-height <px>] [--json]
+  pele-diagrams upgrade-cards [paths...] [--dry-run] [--json]
+  pele-diagrams preview [target] [--port <num>] [--no-open] [--no-watch]
+  pele-diagrams --help | --version
 
 Themes:
   flexoki (default, light/dark auto) | flexoki-light | flexoki-dark
   gov (government clean auto) | gov-light (crisp light) | gov-dark
-  host (follow host CSS tokens)
+  github (GitHub Primer auto) | github-light | github-dark
+  print-mono (monochrome print/publication with dashed series strokes)
+  host (follow host CSS tokens with SEP-1865 & Flexoki fallbacks)
 `);
 }
 
@@ -127,23 +136,70 @@ async function handleRender(args: string[]): Promise<number> {
   return 0;
 }
 
+function escapeWorkflowData(value: string): string {
+  return value.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+}
+
+function escapeWorkflowProperty(value: string): string {
+  return escapeWorkflowData(value).replace(/:/g, '%3A').replace(/,/g, '%2C');
+}
+
+function formatDiagnosticFilePath(filePath?: string): string {
+  if (!filePath) return '<input>';
+  const rel = path.relative(process.cwd(), filePath);
+  const chosen = rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : filePath;
+  return chosen.replace(/\\/g, '/');
+}
+
 function handleCheck(args: string[]): number {
   let strictMermaid = false;
-  let json = false;
+  let hasJsonFlag = false;
+  let formatFlag: CheckFormat | undefined;
   const targets: string[] = [];
 
-  for (const arg of args) {
-    if (arg === '--strict-mermaid') strictMermaid = true;
-    else if (arg === '--json') json = true;
-    else if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
-    else targets.push(arg);
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--strict-mermaid') {
+      strictMermaid = true;
+    } else if (arg === '--json') {
+      hasJsonFlag = true;
+    } else if (arg === '--format' || arg === '-f') {
+      const raw = takeFlagValue(args, i, arg).toLowerCase();
+      if (raw !== 'text' && raw !== 'json' && raw !== 'github-actions') {
+        throw new Error(`Unsupported check format: ${raw} (expected text, json, or github-actions)`);
+      }
+      formatFlag = raw;
+      i++;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`Unknown option: ${arg}`);
+    } else {
+      targets.push(arg);
+    }
   }
+
+  if (hasJsonFlag && formatFlag && formatFlag !== 'json') {
+    throw new Error(`Conflicting flags: --json cannot be combined with --format ${formatFlag}`);
+  }
+  const format: CheckFormat = formatFlag ?? (hasJsonFlag ? 'json' : 'text');
 
   if (targets.length === 0) targets.push('.');
 
   const summary = checkDiagramPaths(targets, { strictMermaid });
-  if (json) {
+  if (format === 'json') {
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  } else if (format === 'github-actions') {
+    for (const d of summary.diagnostics) {
+      const level = d.severity === 'error' ? 'error' : 'warning';
+      const file = escapeWorkflowProperty(formatDiagnosticFilePath(d.filePath));
+      const title = escapeWorkflowProperty(d.code);
+      const message = escapeWorkflowData(d.message);
+      process.stdout.write(
+        `::${level} file=${file},line=${d.line},col=${d.column},title=${title}::${message}\n`
+      );
+    }
+    process.stdout.write(
+      `Checked ${summary.blocksChecked} diagram(s) across ${summary.filesScanned} file(s): ${summary.errorCount} error(s), ${summary.warningCount} warning(s).\n`
+    );
   } else {
     for (const d of summary.diagnostics) {
       const loc = `${d.filePath ?? '<input>'}:${d.line}:${d.column}`;
@@ -157,6 +213,166 @@ function handleCheck(args: string[]): number {
     );
   }
   return summary.ok ? 0 : 1;
+}
+
+function extractHookFileFromStdin(rawStdin: string): string | undefined {
+  const trimmed = rawStdin.trim();
+  if (!trimmed) return undefined;
+  try {
+    const parsed = JSON.parse(trimmed) as {
+      tool_input?: { file_path?: unknown };
+      file_path?: unknown;
+      path?: unknown;
+    };
+    if (typeof parsed.tool_input?.file_path === 'string' && parsed.tool_input.file_path.trim()) {
+      return parsed.tool_input.file_path.trim();
+    }
+    if (typeof parsed.file_path === 'string' && parsed.file_path.trim()) {
+      return parsed.file_path.trim();
+    }
+    if (typeof parsed.path === 'string' && parsed.path.trim()) {
+      return parsed.path.trim();
+    }
+  } catch {
+    // Ignore non-JSON stdin payloads
+  }
+  return undefined;
+}
+
+function validateSingleFileDirect(
+  filePath: string,
+  strictMermaid: boolean
+): { blocksChecked: number; diagnostics: DiagramDiagnostic[] } {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.mmd' || ext === '.mermaid') {
+    const res = validateDiagram(raw, {
+      strictMermaid,
+      lineOffset: 1,
+      filePath,
+    });
+    return { blocksChecked: 1, diagnostics: res.diagnostics };
+  }
+
+  const diagnostics: DiagramDiagnostic[] = [];
+  const { blocks } = extractMermaidBlocks(raw);
+  for (const block of blocks) {
+    const res = validateDiagram(block.code, {
+      strictMermaid,
+      lineOffset: block.codeStartLine,
+      filePath,
+    });
+    diagnostics.push(...res.diagnostics);
+  }
+  return { blocksChecked: blocks.length, diagnostics };
+}
+
+async function handleHook(args: string[]): Promise<number> {
+  const [sub, ...rest] = args;
+  if (sub !== 'post-edit') {
+    throw new Error(`Unknown hook subcommand: ${sub ?? '(missing)'} (expected "post-edit")`);
+  }
+
+  let strictMermaid = false;
+  let json = false;
+  let soft = false;
+  let targetFile: string | undefined;
+
+  for (const arg of rest) {
+    if (arg === '--strict-mermaid') strictMermaid = true;
+    else if (arg === '--json') json = true;
+    else if (arg === '--soft') soft = true;
+    else if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
+    else targetFile = arg;
+  }
+
+  if (!targetFile && !process.stdin.isTTY) {
+    targetFile = extractHookFileFromStdin(await readAllStdin());
+  }
+
+  if (!targetFile) {
+    if (json) {
+      process.stdout.write(
+        `${JSON.stringify({ ok: true, skipped: true, filePath: null, blocksChecked: 0, diagnostics: [] })}\n`
+      );
+    }
+    return 0;
+  }
+
+  const absPath = path.resolve(targetFile);
+  const ext = path.extname(absPath).toLowerCase();
+  if (!DIAGRAM_FILE_EXTS.has(ext) || !fs.existsSync(absPath)) {
+    if (json) {
+      process.stdout.write(
+        `${JSON.stringify({ ok: true, skipped: true, filePath: absPath, blocksChecked: 0, diagnostics: [] })}\n`
+      );
+    }
+    return 0;
+  }
+
+  try {
+    if (!fs.statSync(absPath).isFile()) {
+      if (json) {
+        process.stdout.write(
+          `${JSON.stringify({ ok: true, skipped: true, filePath: absPath, blocksChecked: 0, diagnostics: [] })}\n`
+        );
+      }
+      return 0;
+    }
+  } catch {
+    return 0;
+  }
+
+  const { blocksChecked, diagnostics } = validateSingleFileDirect(absPath, strictMermaid);
+  const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
+  const warningCount = diagnostics.filter((d) => d.severity === 'warning').length;
+  const ok = errorCount === 0 && (!strictMermaid || warningCount === 0);
+
+  if (json) {
+    process.stdout.write(
+      `${JSON.stringify({ ok, skipped: false, filePath: absPath, blocksChecked, diagnostics })}\n`
+    );
+  } else if (!ok) {
+    for (const d of diagnostics) {
+      process.stderr.write(`${absPath}:${d.line}:${d.column}: ${d.severity} [${d.code}] ${d.message}\n`);
+    }
+  }
+  return ok || soft ? 0 : 1;
+}
+
+function handleMcp(args: string[]): Promise<number> {
+  const mcpEntry = path.join(path.dirname(__filename), 'mcp.cjs');
+  if (!fs.existsSync(mcpEntry)) {
+    return Promise.reject(new Error(`Missing MCP server bundle: ${mcpEntry}`));
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [mcpEntry, ...args], {
+      stdio: 'inherit',
+    });
+
+    const forwardSigint = () => {
+      if (!child.killed) child.kill('SIGINT');
+    };
+    const forwardSigterm = () => {
+      if (!child.killed) child.kill('SIGTERM');
+    };
+    const cleanup = () => {
+      process.removeListener('SIGINT', forwardSigint);
+      process.removeListener('SIGTERM', forwardSigterm);
+    };
+
+    process.on('SIGINT', forwardSigint);
+    process.on('SIGTERM', forwardSigterm);
+
+    child.once('error', (err) => {
+      cleanup();
+      reject(err);
+    });
+    child.once('close', (code, signal) => {
+      cleanup();
+      resolve(code ?? (signal ? 1 : 0));
+    });
+  });
 }
 
 function handleExtract(args: string[]): number {
@@ -356,16 +572,18 @@ export async function runCli(argv: string[]): Promise<number> {
     return 0;
   }
   if (cmd === '-v' || cmd === '--version' || cmd === 'version') {
-    process.stdout.write(`agy-pele ${VERSION}\n`);
+    process.stdout.write(`pele-diagrams ${VERSION}\n`);
     return 0;
   }
   if (cmd === 'render') return handleRender(rest);
   if (cmd === 'check') return handleCheck(rest);
+  if (cmd === 'hook') return handleHook(rest);
+  if (cmd === 'mcp') return handleMcp(rest);
   if (cmd === 'extract') return handleExtract(rest);
   if (cmd === 'upgrade-cards') return handleUpgradeCards(rest);
   if (cmd === 'preview') return handlePreview(rest);
 
-  throw new Error(`Unknown command: ${cmd}. Run "agy-pele --help" for usage.`);
+  throw new Error(`Unknown command: ${cmd}. Run "pele-diagrams --help" for usage.`);
 }
 
 runCli(process.argv.slice(2))
@@ -373,6 +591,6 @@ runCli(process.argv.slice(2))
     process.exitCode = code;
   })
   .catch((err) => {
-    console.error(`agy-pele error: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`pele-diagrams error: ${err instanceof Error ? err.message : String(err)}`);
     process.exitCode = 1;
   });

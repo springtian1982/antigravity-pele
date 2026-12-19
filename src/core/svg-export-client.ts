@@ -316,16 +316,37 @@ export function wireToolbarRovingFallback(toolbar: HTMLElement): void {
  */
 export function observeHostAndSystemTheme(
   targetEl: HTMLElement,
-  fixedTheme?: 'light' | 'dark' | 'flexoki-light' | 'flexoki-dark' | 'gov-light' | 'gov-dark' | null,
+  fixedTheme?:
+    | 'light'
+    | 'dark'
+    | 'flexoki-light'
+    | 'flexoki-dark'
+    | 'gov-light'
+    | 'gov-dark'
+    | 'github-light'
+    | 'github-dark'
+    | 'print-mono'
+    | null,
   onChange?: (resolved: 'light' | 'dark') => void
 ): () => void {
   const mql = window.matchMedia('(prefers-color-scheme: dark)');
 
   const resolve = (): 'light' | 'dark' => {
-    if (fixedTheme === 'light' || fixedTheme === 'flexoki-light' || fixedTheme === 'gov-light') {
+    if (
+      fixedTheme === 'light' ||
+      fixedTheme === 'flexoki-light' ||
+      fixedTheme === 'gov-light' ||
+      fixedTheme === 'github-light' ||
+      fixedTheme === 'print-mono'
+    ) {
       return 'light';
     }
-    if (fixedTheme === 'dark' || fixedTheme === 'flexoki-dark' || fixedTheme === 'gov-dark') {
+    if (
+      fixedTheme === 'dark' ||
+      fixedTheme === 'flexoki-dark' ||
+      fixedTheme === 'gov-dark' ||
+      fixedTheme === 'github-dark'
+    ) {
       return 'dark';
     }
     const root = document.documentElement;

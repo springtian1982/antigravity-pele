@@ -1,6 +1,6 @@
 {
-  "name": "antigravity-pele",
-  "version": "0.1.0",
+  "name": "pele-diagrams",
+  "version": "0.2.0",
   "description": "Cross-platform Mermaid 12.1 & extended diagram renderer for Google Antigravity powered by Obsidian Pele.",
   "author": "springtian <springtian@gmail.com>",
   "license": "MIT",
@@ -27,9 +27,11 @@
   ],
   "type": "module",
   "bin": {
+    "pele-diagrams": "./dist/cli.cjs",
     "agy-pele": "./dist/cli.cjs"
   },
   "files": [
+    ".antigravity-plugin/",
     "plugin.json",
     "mcp_config.json",
     "README.md",
@@ -40,12 +42,14 @@
     "dist/",
     "rules/",
     "sidecars/",
-    "skills/"
+    "skills/",
+    "templates/"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node scripts/build-tests.mjs && node --test .test-dist/*.test.cjs",
+    "validate:staging": "node scripts/validate-staging.mjs",
     "install:global": "node scripts/install.mjs"
   },
   "engines": {

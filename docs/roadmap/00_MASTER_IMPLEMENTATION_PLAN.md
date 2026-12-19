@@ -101,14 +101,14 @@ flowchart TD
 
 | 阶段 | Dossier / 报告路径 | 状态 | 负责 Subagent | 审计结果 | Commit SHA | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **P1 / Wave 1** | `docs/roadmap/plans/P1_Wave1_Foundation_Compliance_Themes_CI.md` | `[ ] Pending` | `backend-core-engineer`（规划：`architecture-planner`） | — | — | 合规更名 `pele-diagrams`、`"pele"` 短键、`${PLUGIN_ROOT}`/`${PLUGIN_DATA}`、5 族主题、`--format github-actions`、`hook post-edit`、`templates/`、ADR-002 校验口径 |
+| **P1 / Wave 1** | `docs/roadmap/plans/P1_Wave1_Foundation_Compliance_Themes_CI.md` | `[x] Verified (pending SHA)` | `backend-core-engineer` | `PASS (with latency caveat logged in ADR-008/P-007)` | — | 合规更名 `pele-diagrams`、`"pele"` 短键、`${PLUGIN_ROOT}`/`${PLUGIN_DATA}`、5 族主题、`--format github-actions`、`hook post-edit`、`templates/`、ADR-002 校验口径（Backfill #1 已完成） |
 | **P2 / Wave 2A** | `docs/roadmap/plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md` | `[ ] Pending` | `backend-core-engineer` | — | — | `@modelcontextprotocol/ext-apps` 接入、`ui://` 路由与能力协商、`pele_app_*` 与 `800 KiB` 分块、`src/preview/server.ts` 抽离 |
 | **P3 / Wave 2B** | `docs/roadmap/plans/P3_Wave2B_MCP_Apps_UIUX_Stitch_Frontend.md` | `[ ] Pending` | `ui-ux-stitch-engineer` | — | — | Stitch 设计对齐、单文件 `card.html`/`studio.html`/`file-viewer.html`、`<10ms` `size-changed`、`maxConcurrency=4`、`300ms` 草稿防抖、`rules/AGENTS.md` 路由更新 |
 | **P4 / Wave 3** | `docs/roadmap/plans/P4_Wave3_Node_Inspector_and_Terminal_ASCII.md` | `[ ] Pending` | `backend-core-engineer` + `ui-ux-stitch-engineer`（锁分离） | — | — | `node-map.ts` + `node-inspector.ts`（点击节点即对话）与 `ascii-renderer.ts` 五大族字符画（含空间回退卡片） + `kitty`/`iterm2` 探测回退 |
 | **P5 / Wave 4** | `docs/roadmap/plans/P5_Wave4_AI_Synergy_Marketplace_Release.md` | `[ ] Pending` | `ai-synergy-engineer` + `backend-core-engineer` + `release-git-operator` | — | — | `agents/pele-architect.md`、隔离 `dist/ai-cli.cjs`、双引擎视觉路由、`sidecar_sdk` 正式退役、全仓文档与 Marketplace 发布清单 |
 | **Phase 5 终验** | `docs/roadmap/FINAL_VERIFICATION_REPORT.md` | `[ ] Pending` | `independent-qa-critic` | — | — | 全量 D1–D6 门禁、无头 Chromium 截图与计算样式核验、多宿主/降级矩阵复核及最终放行签字 |
 
-> **Mission I 进展备注**：`M1.1`（治理基建）、`M1.2`（`plans/P1..P5*.md` 编写与契约冻结）、`M1.3a`（索引同步、基线勘误、ADR-006/007 入账）、`M1.3b` 冷眼审计与 `M1.3c` 契约收敛修复均已完成，详见 [EXECUTION_DECISION_LOG.md](EXECUTION_DECISION_LOG.md)。所有执行阶段状态保持 `[ ] Pending` 待 Mission II 启动。
+> **Mission I 进展备注**：`M1.1`（治理基建）、`M1.2`（`plans/P1..P5*.md` 编写与契约冻结）、`M1.3a`（索引同步、基线勘误、ADR-006/007 入账）、`M1.3b` 冷眼审计与 `M1.3c` 契约收敛修复均已完成，详见 [EXECUTION_DECISION_LOG.md](EXECUTION_DECISION_LOG.md)。**Wave 1 (`P1`)** 已完成实现、独立 QA 审计与 Backfill #1（待原子提交后回填 SHA）；P2–P5 及 Phase 5 保持 `[ ] Pending`。
 
 ---
 

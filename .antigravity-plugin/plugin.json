@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "pele-diagrams",
+  "displayName": "Pele Diagrams",
+  "version": "0.2.0",
+  "description": "Zero-dependency Mermaid 12.1 & 33-type diagram renderer powered by Obsidian Pele — interactive cards, Pele Studio, 5 scoped theme families, and cross-platform CLI.",
+  "logo": "assets/logo.svg",
+  "license": "MIT",
+  "keywords": [
+    "mermaid",
+    "diagram",
+    "flowchart",
+    "architecture",
+    "svg",
+    "ascii",
+    "pele",
+    "markdown"
+  ],
+  "author": {
+    "name": "springtian",
+    "url": "https://github.com/springtian1982"
+  },
+  "homepage": "https://github.com/springtian1982/antigravity-pele",
+  "repository": "https://github.com/springtian1982/antigravity-pele",
+  "suggestedPrompts": [
+    "Draw an architecture and swimlane diagram for this project using Pele",
+    "Check all Markdown files in this workspace for Mermaid syntax and compatibility issues",
+    "Open the diagrams from README.md in Pele Studio"
+  ]
+}

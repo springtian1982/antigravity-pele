@@ -1,0 +1,34 @@
+# Optional GitHub Actions workflow template for Pele Diagrams shift-left checks.
+# Copy into your repository at `.github/workflows/pele-check.yml` to enable.
+name: Pele Diagrams Check
+
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - '**/*.markdown'
+      - '**/*.mmd'
+      - '**/*.mermaid'
+  push:
+    branches:
+      - main
+    paths:
+      - '**/*.md'
+      - '**/*.markdown'
+      - '**/*.mmd'
+      - '**/*.mermaid'
+
+jobs:
+  check-diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate Markdown and Mermaid diagrams
+        run: npx -y pele-diagrams check . --strict-mermaid --format github-actions

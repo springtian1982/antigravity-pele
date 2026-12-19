@@ -16,6 +16,8 @@
 | **P-004** | UI / 打包合规 | 高 | `tests/core.test.ts` 强制零 `100vh`、零 `<12px` 字号及 `dist/` SPDX/上游版权头 | `.agents/rules/01`、`.agents/rules/02`、D3/D5 | 已实证固化 |
 | **P-005** | 工具链 / 代理 | 中 | Linux 本地 HTTP 代理环境下 Google Stitch CLI/API 须设 `NODE_USE_ENV_PROXY=1` | `.agents/rules/02`、P3 Stitch 工作流 | 已实证固化 |
 | **P-006** | 运行时 / 启动 | 高 | `mcp_config.json` 必须保留 `"command": "node"` 以兼容内置 `agy-node` 回退 | `.agents/rules/01`、P1 校验 | 已实证固化 |
+| **P-007** | 性能 / 测试 | 中 | `1.1 MB` 单体 Node 包冷启动开销 `~215–275ms`，使 `<5ms` 子进程墙钟目标失真 | ADR-008、`wave1-foundation.test.ts:426` | 已实证固化 |
+| **P-008** | 发布 / 清单 | 中 | `.antigravity-plugin/plugin.json` 遮蔽根 `plugin.json`，字节相同也会令 `--strict` 失败 | `scripts/validate-staging.mjs`、ADR-002 | 已实证固化 |
 
 ---
 
@@ -93,6 +95,38 @@
   - **MUST** 在 `mcp_config.json` 中保持 `"command": "node"`（参数使用 `["${PLUGIN_ROOT}/dist/mcp.cjs"]`）。
   - **NEVER** 硬编码机器本地 Node 路径或依赖用户全局 `PATH` 中的第三方运行时。
 - **验证点**：P1 与 P5 的 D5 门禁检查 `mcp_config.json` 字面量 `"command": "node"` 与 `"${PLUGIN_ROOT}/dist/mcp.cjs"`。
+
+---
+
+### P-007：单体 Node.js 包（`1.1 MB` 顶层导入 `pele`）冷启动开销导致 `<5ms` 子进程目标失真
+
+- **首次核验日期**：2026-12-19（Wave 1 / `P1` 实测）
+- **受影响阶段与文件**：`P1`；`dist/cli.cjs`（`1,105,218 B`）、`src/cli/index.ts`（`hook post-edit`）、`tests/wave1-foundation.test.ts:426`
+- **现象与风险**：规划文档曾为 `hook post-edit` 设定 `<5ms` 目标并在单测中设定 `<100ms` 子进程墙钟上限，实测在独立子进程冷启动场景下无法达到，易引发虚假性能告警或测试抖动。
+- **实测数据**：
+  - 裸 `node -e 0` 中位启动耗时：`75.1ms`
+  - `node dist/cli.cjs` 模块加载耗时：`238.9ms`
+  - `hook post-edit` 子进程端到端中位耗时：`214–233ms`（冷启动区间约 `~215–275ms` 量级）
+  - 进程内热态 `pele.render()` 耗时：`2.94ms`
+- **根因分析**：`dist/cli.cjs` 约 `1.1 MB` 且在顶层静态引入 `pele`，每次拉起新 Node 进程都需承担 V8 启动与整包解析开销，墙钟时间由启动成本而非单文件校验逻辑主导。
+- **强制防线**：
+  - **MUST** 在性能基准、规范与测试中严格区分**进程内计算耗时（in-process compute time）**与**子进程冷启动墙钟耗时（subprocess wall-clock time）**。
+  - **MUST** 为冷启动子进程断言预留合理裕量（如 `wave1-foundation.test.ts:426` 放宽至 `<500ms`），并在工作区 Hook 模板中提示可通过 Shell 扩展名预过滤避免对无关文件拉起 Node。
+  - **NEVER** 未先测量裸 `node` 启动基线就直接对单体 Node CLI 子进程设置 `<5ms` 或紧卡 `<100ms` 的墙钟硬断言。
+- **回归验证点**：`tests/wave1-foundation.test.ts:426`（`<500ms`）、[ADR-008](EXECUTION_DECISION_LOG.md)。
+
+---
+
+### P-008：双清单暂存目录触发 `plugin.json` 遮蔽告警，字节一致仍导致 `--strict` 失败
+
+- **首次核验日期**：2026-12-19（Wave 1 / `P1` 实测）
+- **受影响阶段与文件**：`P1`、`P5`；`plugin.json`、`.antigravity-plugin/plugin.json`、`scripts/validate-staging.mjs`
+- **现象与风险**：仓库根目录同时保留 `plugin.json`（兼容旧加载器）与 `.antigravity-plugin/plugin.json`（权威清单）时，即便两份文件字节完全一致，`agy plugin validate --json .` 仍会报 `plugin.json` 被忽略（因 `.antigravity-plugin/plugin.json` 优先级更高），在 `--strict` 模式下会导致校验失败。
+- **根因分析**：Antigravity 插件校验器按优先级选取 `.antigravity-plugin/plugin.json` 并对同时存在的根 `plugin.json` 发出遮蔽告警，不因内容字节相等而豁免。
+- **强制防线**：
+  - **MUST** 在暂存校验脚本中先断言根 `plugin.json` 与 `.antigravity-plugin/plugin.json` **字节完全一致**，随后在用于 `agy plugin validate --strict` 的暂存目录中**省略重复的根 `plugin.json`**。
+  - **NEVER** 将两份清单盲目一并拷贝至 Antigravity `--strict` 暂存目录，并假定内容一致即可消除告警。
+- **回归验证点**：`node scripts/validate-staging.mjs`（实测 exit `0`，`manifest: ".antigravity-plugin/plugin.json"`，`"findings": []`）、[ADR-002 §D](EXECUTION_DECISION_LOG.md)。
 
 ---
 

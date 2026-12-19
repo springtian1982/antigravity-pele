@@ -61,10 +61,46 @@ export function resolveBrainDir(convId: string): string {
   return path.join(resolveAppDataDir(convId), 'brain', convId.trim());
 }
 
+/**
+ * @deprecated Legacy v0.1 sidecar data directory. Use `resolvePluginDataDir()` for new state;
+ * retained read-only for one-way migration from `sidecar_data/antigravity-pele/pele_studio`.
+ */
 export function resolveSidecarDataDir(): string {
   const fromEnv = process.env.ANTIGRAVITY_EXECUTABLE_DATA_DIR?.trim();
   if (fromEnv) return fromEnv;
   return path.join(resolveAppDataDir(), 'sidecar_data', 'antigravity-pele', 'pele_studio');
+}
+
+export function resolvePluginDataDir(): string {
+  const fromEnv = process.env.PLUGIN_DATA?.trim();
+  if (fromEnv) return path.resolve(fromEnv);
+  return path.join(resolveAppDataDir(), 'plugin_data', 'pele-diagrams');
+}
+
+export function resolveLegacySidecarFocusPath(): string {
+  return path.join(
+    resolveAppDataDir(),
+    'sidecar_data',
+    'antigravity-pele',
+    'pele_studio',
+    'focus.json'
+  );
+}
+
+export function getPreferencesPath(): string {
+  return path.join(resolvePluginDataDir(), 'preferences.json');
+}
+
+export function getStudioIndexPath(): string {
+  return path.join(resolvePluginDataDir(), 'studio-index.json');
+}
+
+export function getDraftsDir(): string {
+  return path.join(resolvePluginDataDir(), 'drafts');
+}
+
+export function getBlobsDir(): string {
+  return path.join(resolvePluginDataDir(), 'blobs');
 }
 
 function realpathOrNearestParent(targetPath: string): string {

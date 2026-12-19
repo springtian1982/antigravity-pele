@@ -142,6 +142,12 @@ export function buildCardHtml(options: BuildCardOptions): string {
     ${standalone ? `.pele-body.is-standalone:has(#pele-card[data-theme-mode^="gov"]) {
       background: #f0f6ff;
     }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="github"]) {
+      background: #f6f8fa;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode="print-mono"]) {
+      background: #f5f5f5;
+    }
     .pele-body.is-standalone:has(#pele-card[data-resolved-theme="dark"]),
     .pele-body.is-standalone:has(#pele-card[data-theme-mode="flexoki-dark"]) {
       background: #1c1b1a;
@@ -149,6 +155,10 @@ export function buildCardHtml(options: BuildCardOptions): string {
     .pele-body.is-standalone:has(#pele-card[data-theme-mode^="gov"][data-resolved-theme="dark"]),
     .pele-body.is-standalone:has(#pele-card[data-theme-mode="gov-dark"]) {
       background: #0b1526;
+    }
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode^="github"][data-resolved-theme="dark"]),
+    .pele-body.is-standalone:has(#pele-card[data-theme-mode="github-dark"]) {
+      background: #0d1117;
     }` : ''}
     .pele-card {
       ${standalone ? 'max-width: 1120px; margin: 0 auto;' : ''}
@@ -400,6 +410,12 @@ export function buildCardHtml(options: BuildCardOptions): string {
                 <option value="gov"${sel('gov')}>政务清爽 (自动)</option>
                 <option value="gov-dark"${sel('gov-dark')}>政务清爽 (深色)</option>
               </optgroup>
+              <optgroup label="GitHub Primer">
+                <option value="github"${sel('github')}>GitHub Primer (自动)</option>
+                <option value="github-light"${sel('github-light')}>GitHub Primer (浅色)</option>
+                <option value="github-dark"${sel('github-dark')}>GitHub Primer (深色)</option>
+              </optgroup>
+              <option value="print-mono"${sel('print-mono')}>单色出版 (Print Mono)</option>
               <option value="host"${sel('host')}>跟随宿主 (Host)</option>
             </select>
           </div>

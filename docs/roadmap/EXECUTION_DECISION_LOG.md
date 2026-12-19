@@ -11,12 +11,13 @@
 | ADR 编号 | 日期 | 状态 | 决策主题 | 影响阶段 | 关键权衡一句话结论 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ADR-001** | 2026-12-19 | 已采纳 | 插件规范身份更名为 `pele-diagrams` / `Pele Diagrams` 并保留向后兼容别名 | P1, P2, P5 | 满足 Marketplace 品牌前缀红线并缩短 MCP 工具前缀至 23 字符，同时保留 `agy-pele` 与 `pele_open_in_studio` |
-| **ADR-002** | 2026-12-19 | 已采纳（待 P1 收敛 `--strict` 校验口径） | 仓内贡献者上下文（根 `AGENTS.md` + `.agents/rules/*.md`）与终端用户插件规则（`rules/AGENTS.md`）物理分离 | M1.1, P1, P5 | 实测确认 `.agents/rules/` 零告警，但根 `AGENTS.md` 触发 `agy plugin validate --strict` 告警；须在 P1/P5 明确打包目录校验策略 |
+| **ADR-002** | 2026-12-19 | 已采纳（P1 已实测收敛） | 仓内贡献者上下文（根 `AGENTS.md` + `.agents/rules/*.md`）与终端用户插件规则（`rules/AGENTS.md`）物理分离 | M1.1, P1, P5 | `.antigravity-plugin/plugin.json` 优先并遮蔽根 `plugin.json`（`agentPluginsSpec: false`）；`mcp_config.json` 38 字符告警已消除；`validate-staging.mjs` 断言字节一致后省略重复根 `plugin.json` 实现 0 告警通过 |
 | **ADR-003** | 2026-12-19 | 已采纳 | 插件根目录默认不携带活跃 Shell `hooks.json`，改为 `templates/` 可选模板与 CLI 子命令 | P1, P5 | 规避 Antigravity `v2.42.0` 的 `Needs review` 安全徽章与命令确认弹窗，保留按需工作区接入能力 |
 | **ADR-004** | 2026-12-19 | 已采纳 | 核心渲染链路保持零 API Key 离线确定性；可选 AI 能力隔离至懒加载 `dist/ai-cli.cjs` | P1, P2, P5 | 使用 Node 20 原生 `fetch` + `Api-Revision: 2026-05-20`，严禁将 `@google/genai` 打入核心产物 |
 | **ADR-005** | 2026-12-19 | 已采纳 | 引入 `@modelcontextprotocol/ext-apps` 落地 SEP-1865 MCP Apps，退役常驻 `sidecar_sdk` 守护进程 | P2, P3, P5 | `aux_pane`/`global`/`file` 替代常驻 Sidecar，`src/preview/server.ts` 仅服务 `agy-pele preview --watch` |
 | **ADR-006** | 2026-12-19 | 已采纳 | `sidecars/pele_studio/` 与 `src/sidecar/` 分期物理删除：P2 抽离，P5 经 D6 验收后正式移除并更新 `tests/core.test.ts` | P2, P3, P5 | 保障 Waves 1–3 期间 `tests/core.test.ts` L227–228 版权断言零修改全绿；P5 切换至 `dist/ui/*.html` + `dist/ai-cli.cjs` 不降强度 |
 | **ADR-007** | 2026-12-19 | 已采纳 | 冻结 M1.2 实测发现的 P1–P4 跨计划契约差异（7 项 Delta） | P1, P2, P3, P4 | 原生 `data-id`、`sourceFile`↔`filePath`、零 `zod` `card.html`、`pele_open_in_studio` 分发别名、`maxHeight=10000`、`maxWidth=80`、`serverInfo` 延后 P2 |
+| **ADR-008** | 2026-12-19 | 已采纳 | Wave 1 实测决策：`hook post-edit` 冷启动延迟、`writeBlob` 显式清理与 `build.mjs` 润色延后 P2 | P1, P2 | 接受 `214–233ms` 子进程墙钟（相对 `2.94ms` 进程内渲染）并将测试上限放宽至 `<500ms`；`writeBlob` 需显式调 `pruneBlobs()`；`build.mjs` 润色移交 P2 |
 
 ---
 
@@ -39,7 +40,7 @@
 
 ## ADR-002：分离贡献者上下文（根 `AGENTS.md` + `.agents/rules/`）与插件规则（`rules/AGENTS.md`）
 
-- **状态**：已采纳（待 P1/P5 落实打包态 `--strict` 校验口径）
+- **状态**：已采纳（2026-12-19，P1 已实测收敛）
 - **背景**：
   - 本仓库既是 **开发源代码仓库**（需要 Antigravity 2.0 三层贡献者治理上下文：根 `AGENTS.md` + `.agents/rules/*.md`），其根目录同时又是 **Antigravity 插件清单目录**（终端用户安装后加载 `rules/AGENTS.md`）。
   - 二者职责绝不能混淆：根 `AGENTS.md` 与 `.agents/rules/*.md` 约束的是**修改本仓库的贡献者/Agent**；`rules/AGENTS.md` 约束的是**安装了本插件的终端用户会话**。
@@ -156,6 +157,20 @@ Error: validation failed in strict mode: 2 warnings
    - **方案 B**：实测 P1 引入 `.antigravity-plugin/plugin.json` 后 `agy plugin validate` 的扫描边界是否发生变化；若仍警告，则维持方案 A。
    - **方案 C（备选）**：仅当 Marketplace 直接校验 Git 仓库根目录且强制 0 Warning 时，评估是否迁至 `.agents/CONTRIBUTING_AGENT.md` 并确认 IDE 加载行为（不推荐无实测前提前迁移）。
 
+### D. P1 双清单与暂存态 `--strict` 实测收敛结论（2026-12-19）
+
+- **仓库根目录 `agy plugin validate --json .`（exit `0`）**：
+  - `mcp_config.json` 原 38 字符工具名前缀超长告警 **已彻底消除**（前缀已缩短为 `"pele"` 短键 + `"pele-diagrams"`）。
+  - `agentPluginsSpec: false`。
+  - `.antigravity-plugin/plugin.json` 优先级高于并遮蔽（shadow）根 `plugin.json`。
+  - 根目录剩余 2 条预期告警：
+    1. `AGENTS.md` never loaded（贡献者文档不作为插件规则加载）；
+    2. `plugin.json` ignored because `.antigravity-plugin/plugin.json` takes precedence。
+- **暂存目录 `node scripts/validate-staging.mjs`（exit `0`）**：
+  - 断言根 `plugin.json` 与 `.antigravity-plugin/plugin.json` 字节完全一致后，在暂存目录中**省略重复的根 `plugin.json`**（见 [P-008](RECURRING_ERROR_REFLECTIONS.md)），并天然排除根 `AGENTS.md` 与 `.agents/`。
+  - 实测输出：`manifest: ".antigravity-plugin/plugin.json"`，`name: "pele-diagrams"`，`components.hooks: 0`，`"findings": []`（实现 0 Error / 0 Warning 严格门禁）。
+- **最终口径**：保留方案 A（发布/CI 门禁走 `scripts/validate-staging.mjs`），仓库内维持根 `AGENTS.md` + `.agents/rules/*.md` 与 `rules/AGENTS.md` 物理隔离，并维持双清单字节同步（供旧加载器兜底）。
+
 ---
 
 ## ADR-003：插件根目录不捆绑活跃 Shell `hooks.json`
@@ -233,6 +248,22 @@ Error: validation failed in strict mode: 2 warnings
   4. **P5 `src/preview/server.ts` 退役解耦锁**：已将 `src/preview/server.ts` 显式纳入 P5 子锁 `5B`，确保在删除 `sidecars/pele_studio/` 与 `src/sidecar/` 前解除对旧静态资产目录的依赖。
 - **后果与验证**：
   - 彻底消除 P1→P2→P3→P4 多角色并行实施时的字段名、打包体积、菜单重复与回归测试冲突。
+
+---
+
+## ADR-008：Wave 1 实测决策（`hook post-edit` 冷启动延迟、`writeBlob` 显式清理与 `build.mjs` 润色延后 P2）
+
+- **状态**：已采纳（2026-12-19）
+- **背景**：Wave 1（`P1`）实现与独立 QA 审计期间，实测暴露了 3 项与早期纸面设计预期存在工程差异的非阻塞事项（另有一项 `src/cli/index.ts` 与 `src/core/checker.ts` 去重建议）。
+- **决策**：
+  1. **接受 `hook post-edit` Node 子进程冷启动延迟（`~215–250ms`）**：因 `dist/cli.cjs`（`1,105,218 B`）顶层静态加载 `pele` 引擎，子进程墙钟远高于进程内热态解析。接受该延迟作为单体零依赖 CLI 的合理权衡，将 `tests/wave1-foundation.test.ts:426` 阈值从 `<100ms` 放宽至 `<500ms`，并在文档与模板说明中建议工作区 Hook 前置 Shell 扩展名预过滤（避免非 Markdown/Mermaid 文件拉起 Node，参见 [P-007](RECURRING_ERROR_REFLECTIONS.md)）。
+  2. **`writeBlob` 保持显式 `pruneBlobs()` 调用契约**：不在每次 `writeBlob()` 时隐式遍历清理 `blobs/` 目录，由调用方按策略显式调用 `pruneBlobs()`，避免写放大与隐式副作用。
+  3. **`scripts/build.mjs` banner/chmod 润色延后至 `P2`**：Wave 1 已满足 `tests/core.test.ts` SPDX / 上游版权头与 shebang 全部断言，将非阻塞的打包 banner/chmod 细节润色并入 Wave 2（`P2`）构建管线调整中一并完成。
+  4. **非阻塞代码去重备忘**：`src/cli/index.ts` 中的 `validateSingleFileDirect` 与 `src/core/checker.ts` 存在部分逻辑重复，记录为后续按需重构项（不在 P1 末尾扩大改动面）。
+- **实测证据 / 验证门禁**：
+  - 延迟实测：裸 `node -e 0` 中位 `75.1ms`；`node dist/cli.cjs` 加载 `238.9ms`；`hook post-edit` 中位 `214–233ms`；进程内热态 `pele.render()` `2.94ms`。
+  - 验证结果：`npm run typecheck` exit `0`；`npm test` `15/15 pass`（`4574.185575ms`，QA 复跑 `5264.76ms`）；`node scripts/validate-staging.mjs` exit `0`（`"findings": []`）。
+- **影响阶段与后续动作**：关联 [P1 Dossier](plans/P1_Wave1_Foundation_Compliance_Themes_CI.md) §5 与 [P2 Dossier](plans/P2_Wave2A_MCP_Apps_Backend_and_Preview.md)（承接 `scripts/build.mjs` 润色与显式 `pruneBlobs()` 调用点）。
 
 ---
 

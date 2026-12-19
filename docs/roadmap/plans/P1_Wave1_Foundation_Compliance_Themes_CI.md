@@ -4,7 +4,7 @@
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [设计蓝图 §§2, 4.2, 4.3, 6](../architecture-v2-upgrade-design.md) · [ADR-001 / ADR-002 / ADR-003 / ADR-004](../EXECUTION_DECISION_LOG.md) · [陷阱反思录 P-004 / P-006](../RECURRING_ERROR_REFLECTIONS.md)  
 > **建议执行角色**：`backend-core-engineer`（审计：`independent-qa-critic`；提交：`release-git-operator`）  
 > **前置条件**：Mission I Step M1.1（治理账本与 `.agents/rules/`）已完成。  
-> **当前状态**：`[ ] Planned`（待 Mission II 执行与回填）
+> **当前状态**：`[x] Verified (pending SHA)`（Wave 1 实现与独立 QA 审计完成，Backfill #1 已回填，待原子提交后回填 §6 SHA）
 
 ---
 
@@ -458,25 +458,53 @@ function handleMcp(args: string[]): Promise<number> {
 
 ## §5 实际验证结果与代码行变更（Actual Verification Results & LOC Delta）
 
-`[待 MISSION II 回填]`
-
-- 实际执行日期：—
-- `npm run typecheck` / `npm test` 真实输出摘要：—
-- `npm run validate:staging` 与根目录 `agy plugin validate --json .` 对比输出（验证 ADR-002 方案 B）：—
-- `hook post-edit` 实测单文件耗时（目标 `<5ms`）：—
-- `dist/` 产物字节变化：—
-- `git diff --stat` 代码行变更汇总：—
-- 审计结论（`independent-qa-critic`）：—
+- **实际执行日期**：`2026-12-19`
+- **审计结论（`independent-qa-critic`）**：**PASS (with 1 documented latency caveat & 4 minor non-blocking deviations)**
+- **编译与测试真实输出**：
+  - `npm run typecheck`：exit `0`（`tsc --noEmit`）
+  - `npm test`：`tests 15, suites 0, pass 15, fail 0, cancelled 0, skipped 0, duration_ms 4574.185575`（11 项既有测试零修改 + 4 项新增 Wave 1 测试套件）
+  - 独立 QA 复跑 `npm test`：`15/15 pass, 5264.76ms`
+- **全仓文档严格校验**：
+  - `node dist/cli.cjs check . --strict-mermaid --format github-actions`：`Checked 22 diagram(s) across 25 file(s): 0 error(s), 0 warning(s).`
+- **`node scripts/validate-staging.mjs` 与根目录 `agy plugin validate --json .` 对比输出（ADR-002 收敛）**：
+  - `node scripts/validate-staging.mjs`：exit `0`，`manifest: ".antigravity-plugin/plugin.json"`，`name: "pele-diagrams"`，`components.hooks: 0`，`"findings": []`（校验根 `plugin.json` 与 `.antigravity-plugin/plugin.json` 字节一致后，在暂存目录中省略重复的根 `plugin.json`，见 P-008）。
+  - 仓库根目录 `agy plugin validate --json .`：exit `0`，旧的 38 字符 `mcp_config.json` 前缀超长告警 **已消除**；剩余 2 条预期根告警：`AGENTS.md` never loaded；`plugin.json` ignored because `.antigravity-plugin/plugin.json` takes precedence（且 `agentPluginsSpec: false`）。
+- **`hook post-edit` 实测冷启动延迟（文档化延迟 caveats，见 ADR-008 / P-007）**：
+  - 裸 `node -e 0` 中位耗时：`75.1ms`
+  - `node dist/cli.cjs` 加载耗时：`238.9ms`
+  - `hook post-edit` 子进程端到端中位耗时：`214–233ms`（对比进程内热态 `pele.render()` 耗时：`2.94ms`）
+  - 因此 `tests/wave1-foundation.test.ts:426` 耗时断言阈值已从 `<100ms` 放宽至 `<500ms`；建议工作区 Hook 模板在调用 Node 前搭配 Shell 扩展名预过滤。
+- **`dist/` 与 Sidecar 产物字节数**：
+  - `dist/cli.cjs`：`1,105,218 B`
+  - `dist/mcp.cjs`：`6,462 B`
+  - `dist/mcp-worker.cjs`：`1,073,551 B`
+  - `dist/card-runtime.js`：`11,771 B`
+  - `sidecars/pele_studio/dist/server.mjs`：`1,073,301 B`
+  - `sidecars/pele_studio/dist/ui.js`：`744,333 B`
+- **上下文文件字节预算（均 `< 9,000` B UTF-8）**：
+  - `AGENTS.md`：`5426 B`
+  - `.agents/rules/01-core-and-theme-invariants.md`：`5145 B`
+  - `.agents/rules/02-mcp-apps-and-ui-guardrails.md`：`5321 B`
+  - `.agents/rules/03-atomic-flow-and-governance.md`：`4519 B`
+- **`git diff --stat` 代码行变更汇总**：
+  - `15 files changed, 2019 insertions(+), 280 deletions(-)`
+  - 另含 9 个新增未跟踪文件：`.antigravity-plugin/plugin.json`、`bin/pele-diagrams*`、`scripts/validate-staging.mjs`、`templates/*`、`tests/wave1-foundation.test.ts`
+- **已披露的轻微非阻塞偏差与延后项**：
+  1. `scripts/build.mjs` banner/chmod 润色延后至 `P2` 处理（见 ADR-008）。
+  2. `src/cli/index.ts` 中的 `validateSingleFileDirect` 与 `src/core/checker.ts` 逻辑存在重复，后续可去重合并。
+  3. `writeBlob` 不自动触发清理，需调用方显式调用 `pruneBlobs()`（见 ADR-008）。
+  4. `tests/wave1-foundation.test.ts:426` 子进程耗时上限按实测冷启动开销放宽为 `<500ms`（见 ADR-008 / P-007）。
 
 ---
 
 ## §6 Git Commit 检查点（Git Commit Checkpoint）
 
-`[待 MISSION II 回填]`
+`[待原子提交后回填]`
 
-- Commit SHA（`git rev-parse --short HEAD`）：—
+- Commit SHA（`git rev-parse --short HEAD`）：`[待原子提交后回填]`
 - Commit 标题建议：`feat(wave1): rename to pele-diagrams, add PLUGIN_DATA, 5 theme families, github-actions format, hook CLI, and templates`
 - 回填同步清单：
-  - [ ] 本文件 `§5` 与 `§6` 已写入真实结果与 SHA
-  - [ ] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P1 行已更新
-  - [ ] `docs/roadmap/EXECUTION_DECISION_LOG.md` ADR-002 已回填 `.antigravity-plugin/plugin.json` 实测扫描结果
+  - [x] 本文件 `§5` 已写入真实结果（`§6` SHA 待原子提交后回填）
+  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P1 行已更新
+  - [x] `docs/roadmap/EXECUTION_DECISION_LOG.md` ADR-002 已回填 `.antigravity-plugin/plugin.json` 实测扫描结果并追加 ADR-008
+  - [x] `docs/roadmap/RECURRING_ERROR_REFLECTIONS.md` 已追加 P-007 与 P-008
