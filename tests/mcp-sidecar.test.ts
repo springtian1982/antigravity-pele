@@ -190,7 +190,6 @@ test('Sidecar preview server enforces token auth, root containment, and hash-che
     targetPath: tmpDir,
     port: 0,
     watch: false,
-    assetsDir: path.join(repoRoot, 'sidecars', 'pele_studio'),
   });
 
   try {
@@ -202,7 +201,11 @@ test('Sidecar preview server enforces token auth, root containment, and hash-che
 
     const uiRes = await fetch(`${server.url}ui.js`);
     assert.equal(uiRes.status, 200);
-    assert.ok((await uiRes.text()).length > 10000);
+    assert.ok((uiRes.headers.get('content-type') || '').includes('javascript'));
+    const uiJs = await uiRes.text();
+    assert.ok(uiJs.length > 1000);
+    assert.ok(uiJs.includes('window.pelePreview'));
+    assert.ok(uiJs.includes('/api/save'));
 
     const stateRes = await fetch(`${server.url}api/state`);
     assert.equal(stateRes.status, 200);

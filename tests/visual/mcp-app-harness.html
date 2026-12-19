@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pele Diagrams — MCP Apps Visual Test Host</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      block-size: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .harness-root {
+      --host-bg: #f4f3ee;
+      --host-surface: #ffffff;
+      --host-surface-alt: #ebe9e1;
+      --host-fg: #181816;
+      --host-muted: #5c5b55;
+      --host-border: #d8d6cc;
+      --host-accent: #205ea6;
+      --host-accent-soft: #e6eef8;
+      --host-ok: #1a7f37;
+      --host-ok-soft: #dafbe1;
+      --host-shadow: 0 2px 10px rgba(16, 15, 15, 0.06);
+
+      display: flex;
+      flex-direction: column;
+      min-block-size: 100%;
+      block-size: 100%;
+      background: var(--host-bg);
+      color: var(--host-fg);
+    }
+
+    .harness-root[data-host-theme="dark"] {
+      color-scheme: dark;
+      --host-bg: #0e0e0d;
+      --host-surface: #171615;
+      --host-surface-alt: #22211f;
+      --host-fg: #e2e0d8;
+      --host-muted: #9b9990;
+      --host-border: #33312e;
+      --host-accent: #4385be;
+      --host-accent-soft: #1a2d42;
+      --host-ok: #3fb950;
+      --host-ok-soft: #122d1a;
+      --host-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .harness-root[data-app="card"] {
+      block-size: auto;
+      min-block-size: 100%;
+    }
+
+    .harness-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 14px;
+      min-block-size: 36px;
+      background: var(--host-surface);
+      border-bottom: 1px solid var(--host-border);
+      font-size: 12px;
+      color: var(--host-muted);
+    }
+
+    .harness-topbar-left,
+    .harness-topbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .harness-dot {
+      display: inline-block;
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 9999px;
+      background: var(--host-ok);
+    }
+
+    .harness-host-label {
+      font-weight: 600;
+      color: var(--host-fg);
+      font-size: 12px;
+    }
+
+    .harness-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid var(--host-border);
+      background: var(--host-surface-alt);
+      color: var(--host-fg);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    .harness-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-block-size: 0;
+    }
+
+    .harness-root[data-app="card"] .harness-stage {
+      padding: 20px 24px 28px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .harness-root[data-app="card"][data-scenario="themes-grid"] .harness-stage {
+      align-items: stretch;
+      padding: 16px 20px 24px;
+    }
+
+    .harness-chat-thread {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      inline-size: 100%;
+      max-inline-size: 840px;
+    }
+
+    .harness-chat-bubble {
+      align-self: flex-end;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--host-accent-soft);
+      border: 1px solid var(--host-border);
+      color: var(--host-fg);
+      font-size: 13px;
+      max-inline-size: 76%;
+    }
+
+    .harness-assistant-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--host-muted);
+    }
+
+    .harness-card-frame {
+      inline-size: 100%;
+      border: none;
+      display: block;
+      background: transparent;
+      min-block-size: 150px;
+    }
+
+    .harness-full-frame {
+      inline-size: 100%;
+      block-size: 100%;
+      flex: 1;
+      border: none;
+      display: block;
+      background: transparent;
+      min-block-size: 0;
+    }
+
+    .harness-themes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      inline-size: 100%;
+      align-items: start;
+    }
+
+    .harness-theme-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--host-border);
+      background: var(--host-surface);
+      box-shadow: var(--host-shadow);
+      min-inline-size: 0;
+    }
+
+    .harness-theme-cell-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--host-muted);
+    }
+
+    .harness-theme-cell-title {
+      font-weight: 600;
+      color: var(--host-fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    /* Simulated Antigravity composer context pill strip */
+    .harness-composer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      inline-size: 100%;
+      max-inline-size: 840px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--host-surface);
+      border: 1px solid var(--host-border);
+      box-shadow: var(--host-shadow);
+    }
+
+    .harness-composer[hidden] {
+      display: none;
+    }
+
+    .harness-composer-label {
+      font-size: 12px;
+      color: var(--host-muted);
+      font-weight: 500;
+    }
+
+    .harness-pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .harness-context-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--host-accent-soft);
+      border: 1px solid var(--host-accent);
+      color: var(--host-fg);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .harness-message-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--host-muted);
+    }
+
+    .harness-message-log[hidden] {
+      display: none;
+    }
+
+    .harness-message-item {
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--host-ok-soft);
+      color: var(--host-ok);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="harness-root" class="harness-root" data-app="card" data-scenario="standard" data-host-theme="light">
+    <header id="harness-topbar" class="harness-topbar">
+      <div class="harness-topbar-left">
+        <span class="harness-dot" aria-hidden="true"></span>
+        <span class="harness-host-label">Antigravity MCP Apps Host Simulator</span>
+        <span id="harness-surface-pill" class="harness-pill">card</span>
+        <span id="harness-scenario-pill" class="harness-pill">standard</span>
+      </div>
+      <div class="harness-topbar-right">
+        <span id="harness-theme-pill" class="harness-pill">host: light</span>
+        <span id="harness-size-pill" class="harness-pill">size: pending</span>
+      </div>
+    </header>
+
+    <main id="harness-stage" class="harness-stage"></main>
+
+    <section id="harness-composer" class="harness-composer" hidden aria-label="Simulated composer context pills">
+      <span class="harness-composer-label">已附加到下一条对话的上下文（ui/update-model-context）</span>
+      <div id="harness-context-pills" class="harness-pill-strip"></div>
+      <div id="harness-messages" class="harness-message-log" hidden></div>
+    </section>
+  </div>
+
+  <script type="module">
+    const params = new URLSearchParams(window.location.search);
+    const appKind = params.get('app') || 'card';
+    const scenario = params.get('scenario') || (appKind === 'card' ? 'standard' : appKind === 'studio' ? 'workbench' : 'writable');
+    const requestedTheme = params.get('theme') || (scenario === 'workbench' ? 'flexoki-dark' : 'flexoki-light');
+    const nocaps = params.get('nocaps') === '1' || scenario === 'nocaps';
+    const writableParam = params.get('writable');
+    const isWritable = writableParam !== null ? writableParam === '1' : scenario !== 'readonly';
+
+    function inferHostScheme(theme) {
+      if (theme === 'dark' || theme.endsWith('-dark')) return 'dark';
+      return 'light';
+    }
+    const hostScheme = inferHostScheme(requestedTheme);
+
+    const rootEl = document.getElementById('harness-root');
+    const stageEl = document.getElementById('harness-stage');
+    const composerEl = document.getElementById('harness-composer');
+    const pillsEl = document.getElementById('harness-context-pills');
+    const messagesEl = document.getElementById('harness-messages');
+    const surfacePill = document.getElementById('harness-surface-pill');
+    const scenarioPill = document.getElementById('harness-scenario-pill');
+    const themePill = document.getElementById('harness-theme-pill');
+    const sizePill = document.getElementById('harness-size-pill');
+
+    rootEl.dataset.app = appKind;
+    rootEl.dataset.scenario = scenario;
+    rootEl.dataset.hostTheme = hostScheme;
+    surfacePill.textContent = appKind;
+    scenarioPill.textContent = scenario;
+    themePill.textContent = `theme: ${requestedTheme} (${hostScheme})`;
+
+    const HOST_STYLE_VARS = {
+      light: {
+        '--color-background-primary': '#fffcf0',
+        '--color-background-secondary': '#f2f0e5',
+        '--color-background-tertiary': '#e6e4d9',
+        '--color-text-primary': '#100f0f',
+        '--color-text-secondary': '#6f6e69',
+        '--color-text-danger': '#af3029',
+        '--color-border-primary': '#cecdc3',
+        '--color-ring-primary': '#205ea6',
+      },
+      dark: {
+        '--color-background-primary': '#100f0f',
+        '--color-background-secondary': '#1c1b1a',
+        '--color-background-tertiary': '#282726',
+        '--color-text-primary': '#cecdc3',
+        '--color-text-secondary': '#878580',
+        '--color-text-danger': '#d14d41',
+        '--color-border-primary': '#403e3c',
+        '--color-ring-primary': '#4385be',
+      },
+    };
+
+    const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-flowchart" viewBox="0 0 420 220" width="420" height="220"><rect width="420" height="220" fill="none"/><g class="pele-edges" fill="none" stroke="var(--pele-line, #100f0f)" stroke-width="1.6"><path d="M120 70 L170 70"/><path d="M270 70 L320 70"/></g><g class="pele-nodes"><g class="pele-node" data-id="A" transform="translate(70,70)"><rect x="-50" y="-24" width="100" height="48" rx="6" fill="var(--pele-surface, #f2f0e5)" stroke="var(--pele-border, #cecdc3)"/><text x="0" y="5" text-anchor="middle" font-size="13" fill="var(--pele-fg, #100f0f)">Prompt</text></g><g class="pele-node" data-id="B" transform="translate(220,70)"><rect x="-50" y="-24" width="100" height="48" rx="6" fill="var(--pele-surface, #f2f0e5)" stroke="var(--pele-border, #cecdc3)"/><text x="0" y="5" text-anchor="middle" font-size="13" fill="var(--pele-fg, #100f0f)">Worker</text></g><g class="pele-node" data-id="C" transform="translate(360,70)"><rect x="-46" y="-24" width="92" height="48" rx="6" fill="var(--pele-surface, #f2f0e5)" stroke="var(--pele-border, #cecdc3)"/><text x="0" y="5" text-anchor="middle" font-size="13" fill="var(--pele-fg, #100f0f)">Card UI</text></g></g></svg>`;
+
+    const FALLBACK_FIXTURES = {
+      standardFlow: {
+        code: 'flowchart LR\n  A["Prompt"] --> B["Worker"]\n  B --> C["Card UI"]',
+        svg: FALLBACK_SVG,
+        width: 420,
+        height: 220,
+        diagramType: 'flowchart',
+        mermaidType: 'flowchart',
+        entityMap: {
+          schemaVersion: 1,
+          diagramType: 'flowchart',
+          filePath: '/workspace/docs/architecture.md',
+          blockIndex: 0,
+          entities: [
+            { id: 'A', label: 'Prompt', kind: 'node', svgSelector: 'g.pele-node[data-id="A"]', sourceStartLine: 2, sourceEndLine: 2, neighbors: ['B'], snippet: '  A["Prompt"] --> B["Worker"]' },
+            { id: 'B', label: 'Worker', kind: 'node', svgSelector: 'g.pele-node[data-id="B"]', sourceStartLine: 2, sourceEndLine: 2, neighbors: ['A', 'C'], snippet: '  B --> C["Card UI"]' },
+            { id: 'C', label: 'Card UI', kind: 'node', svgSelector: 'g.pele-node[data-id="C"]', sourceStartLine: 3, sourceEndLine: 3, neighbors: ['B'], snippet: '  B --> C["Card UI"]' },
+          ],
+        },
+      },
+      tallPortrait: {
+        code: 'flowchart TD\n  S1["Step 1"] --> S2["Step 2"]\n  S2 --> S3["Step 3"]',
+        svg: FALLBACK_SVG,
+        width: 260,
+        height: 1120,
+        diagramType: 'flowchart',
+        mermaidType: 'flowchart',
+        entityMap: { schemaVersion: 1, diagramType: 'flowchart', entities: [] },
+      },
+      themeSample: {
+        code: 'flowchart LR\n  A["Prompt"] --> B["Worker"]\n  B --> C["Card UI"]',
+        svg: FALLBACK_SVG,
+        width: 420,
+        height: 220,
+        diagramType: 'flowchart',
+        mermaidType: 'flowchart',
+        entityMap: { schemaVersion: 1, diagramType: 'flowchart', entities: [] },
+      },
+      studioSwimlane: {
+        code: 'swimlane-beta LR\n  subgraph User\n    U1["发起需求"] --> U2["审阅卡片"]\n  end\n  subgraph Agent\n    U1 --> A1["Pele 渲染"]\n    A1 --> U2\n  end',
+        svg: FALLBACK_SVG,
+        width: 640,
+        height: 260,
+        diagramType: 'swimlane',
+        mermaidType: 'swimlane-beta',
+      },
+      studioConflictDisk: {
+        code: 'swimlane-beta LR\n  subgraph User\n    U1["发起需求 (磁盘新版)"] --> U2["审阅卡片"]\n  end\n  subgraph Agent\n    U1 --> A1["Pele 1.13.0 渲染"]\n    A1 --> U2\n    A1 --> A2["写入审计日志"]\n  end',
+        svg: FALLBACK_SVG,
+        width: 680,
+        height: 290,
+        diagramType: 'swimlane',
+        mermaidType: 'swimlane-beta',
+      },
+      fileViewerSeq: {
+        code: 'sequenceDiagram\n  autonumber\n  participant Host as Antigravity Host\n  participant UI as ui://file-viewer.html\n  Host->>UI: ui/initialize\n  UI-->>Host: initialized',
+        svg: FALLBACK_SVG,
+        width: 620,
+        height: 360,
+        diagramType: 'sequence',
+        mermaidType: 'sequenceDiagram',
+      },
+    };
+
+    let fixtures = FALLBACK_FIXTURES;
+    try {
+      const resp = await fetch('/fixtures.json', { cache: 'no-store' });
+      if (resp.ok) {
+        fixtures = await resp.json();
+      }
+    } catch {
+      // Standalone file mode falls back to embedded fixtures.
+    }
+
+    function utf8ToBase64(text) {
+      const bytes = new TextEncoder().encode(text);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function isSameOriginSafe(event) {
+      try {
+        if ('Origin' in globalThis) {
+          const sender = Origin.from(event);
+          return sender.isSameOrigin(Origin.from(self));
+        }
+        const senderUrl = new URL(event.origin);
+        const selfUrl = new URL(window.location.href);
+        return senderUrl.origin !== 'null' && senderUrl.origin === selfUrl.origin;
+      } catch {
+        return false;
+      }
+    }
+
+    const FILE_UUID = '7b4f8c2a-3d91-4e6a-9b1c-82f4e1a0c5d7';
+    const FILE_URI = `antigravity-file://${FILE_UUID}/architecture.mmd`;
+
+    const mockFileStore = new Map([
+      [FILE_URI, fixtures.fileViewerSeq.code],
+    ]);
+
+    const mockPreferences = {
+      schemaVersion: 1,
+      theme: requestedTheme,
+      heightMode: 'auto',
+      maxHeight: 10000,
+      pngScale: 2,
+      inspectorEnabled: true,
+      sidebarCollapsed: false,
+      updatedAt: '2026-12-19T08:00:00.000Z',
+    };
+
+    const mockItems = [
+      {
+        id: 'conv:mcp-flow',
+        source: 'conversation',
+        kind: 'card-artifact',
+        title: 'MCP Apps 请求与分块架构',
+        subtitle: 'flowchart · 刚更新',
+        diagramType: 'flowchart',
+        code: fixtures.standardFlow.code,
+        sourceHash: 'a1b2c3d4e5f60718',
+        canSave: false,
+        updatedAt: '2026-12-19T08:10:00.000Z',
+      },
+      {
+        id: 'conv:auth-seq',
+        source: 'conversation',
+        kind: 'card-artifact',
+        title: '文件编辑器握手时序',
+        subtitle: 'sequence · 2m 前',
+        diagramType: 'sequence',
+        code: fixtures.fileViewerSeq.code,
+        sourceHash: 'b2c3d4e5f6071829',
+        canSave: false,
+        updatedAt: '2026-12-19T08:08:00.000Z',
+      },
+      {
+        id: 'ws:arch-v2:0',
+        source: 'workspace',
+        kind: 'markdown-block',
+        title: 'architecture-v2.md #1',
+        subtitle: 'swimlane-beta · /workspace/docs/architecture-v2.md:14',
+        filePath: '/workspace/docs/architecture-v2.md',
+        blockIndex: 0,
+        diagramType: 'swimlane',
+        code: fixtures.studioSwimlane.code,
+        sourceHash: 'stale1234567890a',
+        canSave: true,
+        updatedAt: '2026-12-19T08:05:00.000Z',
+      },
+      {
+        id: 'ws:readme:0',
+        source: 'workspace',
+        kind: 'markdown-block',
+        title: 'README.md #1',
+        subtitle: 'flowchart · /workspace/README.md:42',
+        filePath: '/workspace/README.md',
+        blockIndex: 0,
+        diagramType: 'flowchart',
+        code: fixtures.themeSample.code,
+        sourceHash: 'c3d4e5f60718293a',
+        canSave: true,
+        updatedAt: '2026-12-19T07:55:00.000Z',
+      },
+    ];
+
+    const harnessLog = {
+      app: appKind,
+      scenario,
+      theme: requestedTheme,
+      hostScheme,
+      slots: [],
+      sizeChanges: [],
+      contextUpdates: [],
+      messages: [],
+      toolCalls: [],
+      resourceReads: [],
+      resourceWrites: [],
+      auxPaneRequests: [],
+      drafts: [],
+      openLinks: [],
+    };
+    window.__HARNESS_LOG__ = harnessLog;
+
+    function buildCapabilities() {
+      const caps = {
+        openLinks: {},
+        serverTools: { listChanged: false },
+        serverResources: { listChanged: false },
+      };
+      if (!nocaps) {
+        caps.message = { text: {} };
+        caps.updateModelContext = { text: {}, resourceLink: {} };
+      }
+      return caps;
+    }
+
+    function buildHostContext(scheme, maxH = 10000) {
+      return {
+        theme: scheme,
+        platform: 'web',
+        displayMode: 'inline',
+        locale: 'zh-CN',
+        timeZone: 'Asia/Shanghai',
+        containerDimensions: { maxHeight: maxH },
+        styles: { variables: HOST_STYLE_VARS[scheme] || HOST_STYLE_VARS.light },
+        'com.google.antigravity/resources': { write: isWritable },
+      };
+    }
+
+    function renderContextPills() {
+      const last = harnessLog.contextUpdates[harnessLog.contextUpdates.length - 1];
+      const blocks = Array.isArray(last?.content) ? last.content : [];
+      if (blocks.length === 0 && harnessLog.messages.length === 0) {
+        composerEl.hidden = true;
+        return;
+      }
+      composerEl.hidden = false;
+      pillsEl.replaceChildren();
+      for (const block of blocks) {
+        const pill = document.createElement('span');
+        pill.className = 'harness-context-pill';
+        const label =
+          block?._meta?.['com.google.antigravity/ui']?.label ||
+          block?.title ||
+          (typeof block?.text === 'string' ? block.text.slice(0, 64) : 'context');
+        pill.textContent = `📎 ${label}`;
+        pillsEl.append(pill);
+      }
+      if (harnessLog.messages.length > 0) {
+        messagesEl.hidden = false;
+        messagesEl.replaceChildren();
+        for (const msg of harnessLog.messages) {
+          const item = document.createElement('div');
+          item.className = 'harness-message-item';
+          const text = msg?.content?.[0]?.text || JSON.stringify(msg);
+          item.textContent = `消息已发送：${String(text).slice(0, 96)}`;
+          messagesEl.append(item);
+        }
+      }
+    }
+
+    function handleMockToolCall(name, args) {
+      harnessLog.toolCalls.push({ name, args, at: performance.now() });
+
+      if (name === 'pele_app_get_state') {
+        const focusedId =
+          scenario === 'hash-conflict' || scenario === 'workbench'
+            ? 'ws:arch-v2:0'
+            : undefined;
+        return {
+          content: [{ type: 'text', text: 'state ok' }],
+          structuredContent: {
+            schemaVersion: 1,
+            ok: true,
+            unchanged: false,
+            etag: 'harness-etag-v1',
+            focusedId,
+            items: mockItems,
+            drafts: [],
+            preferences: { ...mockPreferences },
+            workspaceRoots: ['/workspace'],
+            serverVersion: '1.0.0',
+          },
+        };
+      }
+
+      if (name === 'pele_app_get_item') {
+        if (args?.kind === 'blob') {
+          const f = fixtures.standardFlow;
+          return {
+            content: [{ type: 'text', text: 'blob hydrated' }],
+            structuredContent: {
+              schemaVersion: 1,
+              ok: true,
+              item: {
+                id: args.itemId,
+                source: 'conversation',
+                kind: 'card-artifact',
+                title: '超大载荷分块回填流程图',
+                filePath: '/workspace/docs/architecture.md',
+                blockIndex: 0,
+                code: f.code,
+                svg: f.svg,
+                width: f.width,
+                height: f.height,
+                sourceHash: 'a1b2c3d4e5f60718',
+                diagramType: f.diagramType,
+                mermaidType: f.mermaidType,
+                entityMap: f.entityMap,
+                canSave: false,
+                eol: '\n',
+              },
+            },
+          };
+        }
+        const found = mockItems.find((i) => i.id === args?.itemId || (args?.filePath && i.filePath === args.filePath));
+        if (!found) {
+          return {
+            isError: true,
+            content: [{ type: 'text', text: 'Item not found' }],
+            structuredContent: {
+              schemaVersion: 1,
+              ok: false,
+              code: 'NOT_FOUND',
+              status: 404,
+              error: `Item not found: ${args?.itemId || args?.filePath || '-'}`,
+            },
+          };
+        }
+        return {
+          content: [{ type: 'text', text: 'item ok' }],
+          structuredContent: {
+            schemaVersion: 1,
+            ok: true,
+            item: {
+              ...found,
+              eol: '\n',
+            },
+          },
+        };
+      }
+
+      if (name === 'pele_app_save_block') {
+        if (scenario === 'hash-conflict' || args?.expectedHash === 'stale1234567890a') {
+          return {
+            isError: true,
+            content: [{ type: 'text', text: '409 HASH_CONFLICT' }],
+            structuredContent: {
+              schemaVersion: 1,
+              ok: false,
+              code: 'HASH_CONFLICT',
+              status: 409,
+              error: 'Hash mismatch: disk file was modified externally.',
+              filePath: args?.filePath || '/workspace/docs/architecture-v2.md',
+              blockIndex: args?.blockIndex ?? 0,
+              diskHash: 'f9a8b7c6d5e4f321',
+              diskCode: fixtures.studioConflictDisk.code,
+            },
+          };
+        }
+        return {
+          content: [{ type: 'text', text: 'saved' }],
+          structuredContent: {
+            schemaVersion: 1,
+            ok: true,
+            filePath: args?.filePath || '/workspace/docs/architecture-v2.md',
+            blockIndex: args?.blockIndex ?? 0,
+            updatedHash: '9988776655443322',
+            codeStartLine: 14,
+            fenceEndLine: 24,
+            savedAt: new Date().toISOString(),
+            draftCleared: true,
+          },
+        };
+      }
+
+      if (name === 'pele_app_save_draft') {
+        harnessLog.drafts.push({ ...args, at: performance.now() });
+        return {
+          content: [{ type: 'text', text: 'draft saved' }],
+          structuredContent: {
+            schemaVersion: 1,
+            ok: true,
+            draftKey: args?.draftKey || '0000000000000000',
+            sourceHash: 'deadbeef12345678',
+            savedAt: new Date().toISOString(),
+            bytes: (args?.code || '').length,
+            cleared: Boolean(args?.clear),
+          },
+        };
+      }
+
+      if (name === 'pele_app_set_pref') {
+        Object.assign(mockPreferences, args || {}, { updatedAt: new Date().toISOString() });
+        return {
+          content: [{ type: 'text', text: 'pref saved' }],
+          structuredContent: {
+            schemaVersion: 1,
+            ok: true,
+            preferences: { ...mockPreferences },
+          },
+        };
+      }
+
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Unknown tool: ${name}` }],
+        structuredContent: {
+          schemaVersion: 1,
+          ok: false,
+          code: 'NOT_FOUND',
+          status: 404,
+          error: `Unknown mock tool: ${name}`,
+        },
+      };
+    }
+
+    const slots = [];
+
+    function registerSlot(opts) {
+      const iframe = document.createElement('iframe');
+      iframe.src = opts.src;
+      iframe.title = opts.title;
+      iframe.className = opts.className;
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads allow-modals');
+      iframe.setAttribute('scrolling', opts.inline ? 'no' : 'yes');
+      iframe.dataset.slotId = opts.id;
+
+      let resolveReady;
+      const ready = new Promise((r) => {
+        resolveReady = r;
+      });
+
+      const slot = {
+        id: opts.id,
+        iframe,
+        inline: opts.inline,
+        theme: opts.theme,
+        hostScheme: opts.hostScheme,
+        toolInput: opts.toolInput,
+        toolResult: opts.toolResult,
+        initialized: false,
+        toolResultSentAt: null,
+        firstSizeChangedElapsedMs: null,
+        lastSize: null,
+        ready,
+        resolveReady,
+      };
+      slots.push(slot);
+      harnessLog.slots.push({
+        id: slot.id,
+        src: opts.src,
+        theme: opts.theme,
+        firstSizeChangedElapsedMs: null,
+        lastSize: null,
+      });
+      return slot;
+    }
+
+    function sendToSlot(slot, payload) {
+      slot.iframe.contentWindow?.postMessage(payload, window.location.origin);
+    }
+
+    window.addEventListener('message', (event) => {
+      if (!isSameOriginSafe(event)) return;
+      const slot = slots.find((s) => s.iframe.contentWindow === event.source);
+      if (!slot) return;
+      const msg = event.data;
+      if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
+
+      const slotSummary = harnessLog.slots.find((s) => s.id === slot.id);
+
+      // Notifications (no id)
+      if (msg.id === undefined || msg.id === null) {
+        if (msg.method === 'ui/notifications/initialized') {
+          slot.initialized = true;
+          sendToSlot(slot, {
+            jsonrpc: '2.0',
+            method: 'ui/notifications/tool-input',
+            params: { arguments: slot.toolInput },
+          });
+          slot.toolResultSentAt = performance.now();
+          sendToSlot(slot, {
+            jsonrpc: '2.0',
+            method: 'ui/notifications/tool-result',
+            params: slot.toolResult,
+          });
+          slot.resolveReady();
+          return;
+        }
+        if (msg.method === 'ui/notifications/size-changed') {
+          const width = Number(msg.params?.width || 0);
+          const height = Number(msg.params?.height || 0);
+          const now = performance.now();
+          const elapsed =
+            slot.toolResultSentAt !== null ? Number((now - slot.toolResultSentAt).toFixed(2)) : null;
+          if (slot.firstSizeChangedElapsedMs === null && elapsed !== null) {
+            slot.firstSizeChangedElapsedMs = elapsed;
+            if (slotSummary) slotSummary.firstSizeChangedElapsedMs = elapsed;
+          }
+          slot.lastSize = { width, height, elapsedMs: elapsed };
+          if (slotSummary) slotSummary.lastSize = slot.lastSize;
+          harnessLog.sizeChanges.push({ slotId: slot.id, width, height, elapsedMs: elapsed });
+          if (slot.inline && height > 0) {
+            const clamped = Math.min(10000, Math.max(120, Math.ceil(height)));
+            slot.iframe.style.height = `${clamped}px`;
+          }
+          sizePill.textContent =
+            elapsed !== null ? `size: ${width}×${height} (${elapsed}ms)` : `size: ${width}×${height}`;
+          return;
+        }
+        return;
+      }
+
+      // Requests (with id)
+      const reply = (result) => sendToSlot(slot, { jsonrpc: '2.0', id: msg.id, result });
+      const replyErr = (code, message) =>
+        sendToSlot(slot, { jsonrpc: '2.0', id: msg.id, error: { code, message } });
+
+      switch (msg.method) {
+        case 'ui/initialize':
+          reply({
+            protocolVersion: '2026-01-26',
+            hostInfo: { name: 'Antigravity Visual Harness', version: '1.0.0' },
+            hostCapabilities: buildCapabilities(),
+            hostContext: buildHostContext(slot.hostScheme, 10000),
+          });
+          break;
+        case 'tools/call':
+          reply(handleMockToolCall(msg.params?.name, msg.params?.arguments || {}));
+          break;
+        case 'ui/update-model-context':
+          harnessLog.contextUpdates.push(msg.params || {});
+          renderContextPills();
+          reply({});
+          break;
+        case 'ui/message':
+          harnessLog.messages.push(msg.params || {});
+          renderContextPills();
+          reply({ isError: false });
+          break;
+        case 'ui/open-link':
+          harnessLog.openLinks.push(msg.params || {});
+          reply({ isError: false });
+          break;
+        case 'com.google.antigravity/toggle-aux-pane':
+          harnessLog.auxPaneRequests.push(msg.params || {});
+          reply({ isError: false });
+          break;
+        case 'resources/read': {
+          const uri = String(msg.params?.uri || '');
+          harnessLog.resourceReads.push(uri);
+          const content = mockFileStore.get(uri);
+          if (content === undefined) {
+            replyErr(-32002, `Resource not found: ${uri}`);
+          } else if (scenario === 'blob') {
+            reply({
+              contents: [{ uri, mimeType: 'text/plain;charset=utf-8', blob: utf8ToBase64(content) }],
+            });
+          } else {
+            reply({
+              contents: [{ uri, mimeType: 'text/plain;charset=utf-8', text: content }],
+            });
+          }
+          break;
+        }
+        case 'com.google.antigravity/resources/write': {
+          const uri = String(msg.params?.uri || '');
+          harnessLog.resourceWrites.push({ uri, bytes: String(msg.params?.text || '').length });
+          if (!isWritable) {
+            reply({ isError: true, error: 'Resource is read-only' });
+          } else {
+            mockFileStore.set(uri, String(msg.params?.text || ''));
+            reply({});
+          }
+          break;
+        }
+        case 'ping':
+          reply({});
+          break;
+        default:
+          replyErr(-32601, `Method not found: ${msg.method}`);
+          break;
+      }
+    });
+
+    function buildCardToolResult(fixture, opts = {}) {
+      const oversized = Boolean(opts.oversized);
+      return {
+        content: [{ type: 'text', text: opts.title || 'Rendered diagram' }],
+        structuredContent: {
+          schemaVersion: 1,
+          ok: true,
+          oversized,
+          itemId: opts.itemId || 'card-demo-01',
+          title: opts.title || 'MCP Apps 请求与分块架构',
+          slug: opts.slug || 'mcp-apps-flow',
+          diagramType: fixture.diagramType,
+          mermaidType: fixture.mermaidType,
+          isNativeSupported: true,
+          isPeleExclusive: false,
+          theme: opts.theme || requestedTheme,
+          heightMode: 'auto',
+          maxHeight: 10000,
+          width: fixture.width,
+          height: fixture.height,
+          svg: oversized ? '' : fixture.svg,
+          code: oversized ? '' : fixture.code,
+          sourceHash: 'a1b2c3d4e5f60718',
+          sourceFile: '/workspace/docs/architecture.md',
+          blockIndex: 0,
+          entityMap: oversized ? undefined : fixture.entityMap,
+          payloadBytes: oversized ? 927357 : undefined,
+        },
+      };
+    }
+
+    // Mount scenario DOM
+    if (appKind === 'card' && scenario === 'themes-grid') {
+      const grid = document.createElement('div');
+      grid.className = 'harness-themes-grid';
+      const themeSpecs = [
+        { id: 'card-gov-light', theme: 'gov-light', title: 'gov-light · 政务清爽浅色', scheme: 'light' },
+        { id: 'card-github-light', theme: 'github-light', title: 'github-light · GitHub Primer', scheme: 'light' },
+        { id: 'card-print-mono', theme: 'print-mono', title: 'print-mono · 黑白打印高对比', scheme: 'light' },
+      ];
+      for (const spec of themeSpecs) {
+        const cell = document.createElement('section');
+        cell.className = 'harness-theme-cell';
+        const header = document.createElement('div');
+        header.className = 'harness-theme-cell-header';
+        const label = document.createElement('span');
+        label.className = 'harness-theme-cell-title';
+        label.textContent = spec.theme;
+        const desc = document.createElement('span');
+        desc.textContent = spec.title.split(' · ')[1];
+        header.append(label, desc);
+
+        const slot = registerSlot({
+          id: spec.id,
+          src: '/ui/card.html',
+          title: spec.title,
+          className: 'harness-card-frame',
+          inline: true,
+          theme: spec.theme,
+          hostScheme: spec.scheme,
+          toolInput: { title: spec.theme, theme: spec.theme },
+          toolResult: buildCardToolResult(fixtures.themeSample, {
+            itemId: spec.id,
+            title: `主题预设 · ${spec.theme}`,
+            theme: spec.theme,
+          }),
+        });
+        cell.append(header, slot.iframe);
+        grid.append(cell);
+      }
+      stageEl.append(grid);
+    } else if (appKind === 'card') {
+      const thread = document.createElement('div');
+      thread.className = 'harness-chat-thread';
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'harness-chat-bubble';
+      userBubble.textContent =
+        scenario === 'tall'
+          ? '请生成竖版 14 步端到端渲染管线图，确认 >900px 不被裁切。'
+          : scenario === 'inspector'
+            ? '渲染 MCP Apps 架构流程图，我将点击节点附加到上下文。'
+            : '请展示 pele-diagrams 内联流程图卡片。';
+
+      const meta = document.createElement('div');
+      meta.className = 'harness-assistant-meta';
+      meta.textContent = 'Pele Diagrams · ui://pele/card.html (scrollable: false, maxHeight: 10000)';
+
+      const isTall = scenario === 'tall';
+      const isOversized = scenario === 'oversized';
+      const fixture = isTall ? fixtures.tallPortrait : fixtures.standardFlow;
+      const title = isTall
+        ? '14 步端到端渲染与分块管线（竖版长图）'
+        : isOversized
+          ? '超大载荷分块回填流程图'
+          : 'MCP Apps 请求与分块架构';
+
+      const slot = registerSlot({
+        id: 'card-main',
+        src: '/ui/card.html',
+        title,
+        className: 'harness-card-frame',
+        inline: true,
+        theme: requestedTheme,
+        hostScheme,
+        toolInput: { title, theme: requestedTheme },
+        toolResult: buildCardToolResult(fixture, {
+          itemId: `card-${scenario}`,
+          title,
+          theme: requestedTheme,
+          oversized: isOversized,
+        }),
+      });
+
+      thread.append(userBubble, meta, slot.iframe);
+      stageEl.append(thread);
+      // Place simulated composer pill strip directly below thread in card mode
+      stageEl.append(composerEl);
+    } else if (appKind === 'studio') {
+      const slot = registerSlot({
+        id: 'studio-main',
+        src: '/ui/studio.html',
+        title: 'Pele Studio',
+        className: 'harness-full-frame',
+        inline: false,
+        theme: requestedTheme,
+        hostScheme,
+        toolInput: { theme: requestedTheme },
+        toolResult: {
+          content: [{ type: 'text', text: 'Opened Pele Studio' }],
+          structuredContent: {
+            schemaVersion: 1,
+            ok: true,
+            focusedId: 'ws:arch-v2:0',
+            filePath: '/workspace/docs/architecture-v2.md',
+            blockIndex: 0,
+            title: 'architecture-v2.md #1',
+            theme: requestedTheme,
+            conversationId: 'conv-visual-qa',
+          },
+        },
+      });
+      stageEl.append(slot.iframe);
+      stageEl.append(composerEl);
+    } else {
+      const slot = registerSlot({
+        id: 'viewer-main',
+        src: '/ui/file-viewer.html',
+        title: 'Pele Diagram Editor',
+        className: 'harness-full-frame',
+        inline: false,
+        theme: requestedTheme,
+        hostScheme,
+        toolInput: {
+          file: {
+            name: 'architecture.mmd',
+            resourceUri: FILE_URI,
+          },
+        },
+        toolResult: {
+          content: [{ type: 'text', text: 'Opened architecture.mmd' }],
+          structuredContent: {
+            file: {
+              name: 'architecture.mmd',
+              resourceUri: FILE_URI,
+            },
+          },
+        },
+      });
+      stageEl.append(slot.iframe);
+    }
+
+    window.__HARNESS__ = {
+      ready: Promise.all(slots.map((s) => s.ready)),
+      getLog: () => harnessLog,
+      getSlots: () => slots.map((s) => ({ id: s.id, initialized: s.initialized, lastSize: s.lastSize, firstSizeChangedElapsedMs: s.firstSizeChangedElapsedMs })),
+      setHostTheme: (scheme) => {
+        const next = scheme === 'dark' ? 'dark' : 'light';
+        rootEl.dataset.hostTheme = next;
+        themePill.textContent = `host: ${next}`;
+        for (const s of slots) {
+          s.hostScheme = next;
+          sendToSlot(s, {
+            jsonrpc: '2.0',
+            method: 'ui/notifications/host-context-changed',
+            params: buildHostContext(next, 10000),
+          });
+        }
+      },
+    };
+  </script>
+</body>
+</html>

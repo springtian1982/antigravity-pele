@@ -221,11 +221,18 @@ test('prebuilt distribution bundles preserve SPDX MIT and upstream copyright hea
     assert.ok(ownBundle.includes('springtian@gmail.com'), `${rel.join('/')} missing author email`);
   }
 
+  const cardAppPath = path.join(repoRoot, 'dist', 'ui', 'card.html');
+  const cardAppHtml = fs.readFileSync(cardAppPath, 'utf8');
+  assert.ok(cardAppHtml.includes('SPDX-License-Identifier: MIT'), 'dist/ui/card.html missing SPDX header');
+  assert.ok(cardAppHtml.includes('springtian <springtian@gmail.com>'), 'dist/ui/card.html missing author notice');
+  assert.ok(cardAppHtml.includes('@modelcontextprotocol/ext-apps'), 'dist/ui/card.html missing ext-apps notice');
+
   const peleBundles = [
     path.join(repoRoot, 'dist', 'cli.cjs'),
     path.join(repoRoot, 'dist', 'mcp-worker.cjs'),
-    path.join(repoRoot, 'sidecars', 'pele_studio', 'dist', 'server.mjs'),
-    path.join(repoRoot, 'sidecars', 'pele_studio', 'dist', 'ui.js'),
+    path.join(repoRoot, 'dist', 'ai-cli.cjs'),
+    path.join(repoRoot, 'dist', 'ui', 'studio.html'),
+    path.join(repoRoot, 'dist', 'ui', 'file-viewer.html'),
   ];
 
   for (const filePath of peleBundles) {

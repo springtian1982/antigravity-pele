@@ -161,45 +161,45 @@
         </section>
       </main>
     </div>
-  </div>
 
-  <!-- Native modal <dialog> for 409 HASH_CONFLICT -->
-  <dialog id="hash-conflict-dialog" class="pele-dialog" aria-labelledby="conflict-title">
-    <div class="pele-dialog-inner">
-      <h1 id="conflict-title" class="pele-dialog-title">409 HASH_CONFLICT · 磁盘文件已被外部修改</h1>
-      <p class="pele-dialog-body">为防止覆盖他人或磁盘最新改动，本次写回已被拒绝。请比较版本后选择操作：</p>
-      <div class="pele-diff-grid">
-        <div class="pele-diff-card">
-          <span class="pele-diff-label">本地编辑版本</span>
-          <span id="conflict-local-hash" class="pele-diff-mono">hash: -</span>
-          <span id="conflict-local-lines" class="pele-diff-mono">- 行</span>
+    <!-- Native modal <dialog> for 409 HASH_CONFLICT (scoped inside .pele-root so tokens cascade) -->
+    <dialog id="hash-conflict-dialog" class="pele-dialog" aria-labelledby="conflict-title">
+      <div class="pele-dialog-inner">
+        <h1 id="conflict-title" class="pele-dialog-title">409 HASH_CONFLICT · 磁盘文件已被外部修改</h1>
+        <p class="pele-dialog-body">为防止覆盖他人或磁盘最新改动，本次写回已被拒绝。请比较版本后选择操作：</p>
+        <div class="pele-diff-grid">
+          <div class="pele-diff-card">
+            <span class="pele-diff-label">本地编辑版本</span>
+            <span id="conflict-local-hash" class="pele-diff-mono">hash: -</span>
+            <span id="conflict-local-lines" class="pele-diff-mono">- 行</span>
+          </div>
+          <div class="pele-diff-card">
+            <span class="pele-diff-label">磁盘最新版本</span>
+            <span id="conflict-disk-hash" class="pele-diff-mono">hash: -</span>
+            <span id="conflict-disk-lines" class="pele-diff-mono">- 行</span>
+          </div>
         </div>
-        <div class="pele-diff-card">
-          <span class="pele-diff-label">磁盘最新版本</span>
-          <span id="conflict-disk-hash" class="pele-diff-mono">hash: -</span>
-          <span id="conflict-disk-lines" class="pele-diff-mono">- 行</span>
-        </div>
+        <div id="conflict-diff-note" class="pele-dialog-note">首处差异：-</div>
+        <form method="dialog" class="pele-dialog-actions">
+          <button type="submit" value="copy" class="pele-btn pele-btn-outline">复制我的修改</button>
+          <button type="submit" value="cancel" class="pele-btn pele-btn-outline">取消继续编辑</button>
+          <button type="submit" value="reload" class="pele-btn pele-btn-primary" autofocus>载入磁盘最新版本</button>
+        </form>
       </div>
-      <div id="conflict-diff-note" class="pele-dialog-note">首处差异：-</div>
-      <form method="dialog" class="pele-dialog-actions">
-        <button type="submit" value="copy" class="pele-btn pele-btn-outline">复制我的修改</button>
-        <button type="submit" value="cancel" class="pele-btn pele-btn-outline">取消继续编辑</button>
-        <button type="submit" value="reload" class="pele-btn pele-btn-primary" autofocus>载入磁盘最新版本</button>
-      </form>
-    </div>
-  </dialog>
+    </dialog>
 
-  <!-- Native modal <dialog> for dirty template/item switch confirmation -->
-  <dialog id="confirm-discard-dialog" class="pele-dialog" aria-labelledby="discard-title">
-    <div class="pele-dialog-inner">
-      <h1 id="discard-title" class="pele-dialog-title">放弃未保存修改？</h1>
-      <p id="discard-message" class="pele-dialog-body">当前文档有未保存修改，切换将替换编辑器内容。</p>
-      <form method="dialog" class="pele-dialog-actions">
-        <button type="submit" value="discard" class="pele-btn pele-btn-danger">放弃修改并继续</button>
-        <button type="submit" value="cancel" class="pele-btn pele-btn-primary" autofocus>取消</button>
-      </form>
-    </div>
-  </dialog>
+    <!-- Native modal <dialog> for dirty template/item switch confirmation (scoped inside .pele-root) -->
+    <dialog id="confirm-discard-dialog" class="pele-dialog" aria-labelledby="discard-title">
+      <div class="pele-dialog-inner">
+        <h1 id="discard-title" class="pele-dialog-title">放弃未保存修改？</h1>
+        <p id="discard-message" class="pele-dialog-body">当前文档有未保存修改，切换将替换编辑器内容。</p>
+        <form method="dialog" class="pele-dialog-actions">
+          <button type="submit" value="discard" class="pele-btn pele-btn-danger">放弃修改并继续</button>
+          <button type="submit" value="cancel" class="pele-btn pele-btn-primary" autofocus>取消</button>
+        </form>
+      </div>
+    </dialog>
+  </div>
 
   <!-- __PELE_JS__ -->
 </body>

@@ -24,10 +24,10 @@ const COPY_FILES = [
 
 const COPY_DIRS = [
   '.antigravity-plugin',
+  'agents',
   'assets',
   'rules',
   'skills',
-  'sidecars',
   'templates',
   'dist',
   'bin',
@@ -148,8 +148,15 @@ function install() {
     }
   }
 
-  // Update in place without deleting pluginDest so running MCP/sidecar processes keep a valid cwd inode.
+  // Update in place without deleting pluginDest so running MCP processes keep a valid cwd inode.
   fs.mkdirSync(pluginDest, { recursive: true });
+
+  // Remove retired legacy sidecars/ directory left over from pre-v1.0.0 installs (ADR-006).
+  const staleSidecarsDir = path.join(pluginDest, 'sidecars');
+  if (fs.existsSync(staleSidecarsDir)) {
+    fs.rmSync(staleSidecarsDir, { recursive: true, force: true });
+    console.log(`Removed retired sidecars directory: ${staleSidecarsDir}`);
+  }
 
   for (const file of COPY_FILES) {
     const src = path.join(repoRoot, file);

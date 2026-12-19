@@ -1,47 +1,68 @@
 # 系统架构与内部原理
 
-本文档面向希望深入理解、扩展或集成 `antigravity-pele` 源码的开发者，介绍四大运行形态如何共用统一的 Pele 渲染与主题内核。
+本文档面向希望深入理解、扩展或集成 **`pele-diagrams v1.0.0`**（原 `antigravity-pele` / `agy-pele`）源码的开发者，介绍 **SEP-1865 MCP Apps** 四表面、AST 语义映射、终端字符画引擎、独立预览服务、隔离 BYOK AI 模块与单文件预构建链路。
 
 ---
 
-## 1. 目录结构
+## 1. 目录结构（`v1.0.0`）
 
 ```text
 antigravity_pele/
-├── plugin.json                # Antigravity 插件清单（MCP / Rule / Skill / Sidecar 元数据）
-├── mcp_config.json            # MCP stdio 服务器启动定义（node dist/mcp.cjs）
-├── package.json               # npm 包、构建脚本与 MIT 开源元数据
-├── LICENSE / THIRD_PARTY_NOTICES.md
-├── assets/logo.svg            # 插件徽章图标
-├── bin/
-│   ├── agy-pele               # POSIX 启动垫片（含 readlink 循环解析软链接，回退 agy-node）
-│   ├── agy-pele.cmd           # Windows CMD 启动垫片（node -> agy-node.exe 回退）
-│   └── agy-pele.ps1           # Windows PowerShell 启动垫片
-├── rules/AGENTS.md            # Antigravity 全局行为接管规则（启用插件即自动激活）
-├── skills/pele-mermaid/       # Agent 技能说明书（SKILL.md）
-├── sidecars/pele_studio/      # 右侧 AUX_PANE Sidecar 静态资源与构建产物
-│   ├── sidecar.json
-│   ├── index.html
-│   ├── styles.css
-│   └── dist/{server.mjs,ui.js}
-├── dist/                      # 预构建运行产物（CLI、MCP 路由/Worker、Card Runtime）
-│   ├── cli.cjs
-│   ├── mcp.cjs
-│   ├── mcp-worker.cjs
-│   └── card-runtime.js
+├── .antigravity-plugin/plugin.json  # 权威插件清单（与根 plugin.json 保持字节一致）
+├── plugin.json                      # 兼容旧加载器的根清单（暂存校验脚本校验一致后去重）
+├── mcp_config.json                  # MCP stdio 配置（服务键 "pele"，command 保持 "node"）
+├── package.json                     # npm 包（version 1.0.0，双 bin：pele-diagrams / agy-pele）
+├── LICENSE / THIRD_PARTY_NOTICES.md # MIT 与第三方开源声明（pele / ext-apps / zod 等）
+├── agents/pele-architect.md         # 零 API Key 只读代码库架构测绘 Subagent
+├── assets/logo.svg                  # 128x128 插件徽章图标
+├── bin/                             # POSIX / CMD / PowerShell 启动垫片（node -> agy-node 回退）
+│   ├── pele-diagrams{,.cmd,.ps1}
+│   └── agy-pele{,.cmd,.ps1}
+├── rules/AGENTS.md                  # 终端用户插件规则（与仓内根 AGENTS.md 物理分离）
+├── skills/pele-mermaid/SKILL.md     # 技能文档（MCP Apps、33 类语法、Pele/NB3 双引擎路由）
+├── templates/                       # 可选工作区模板（根包不捆绑活跃 hooks.json）
+│   ├── workspace-hooks.json
+│   ├── github-actions-pele-check.yml
+│   └── pre-commit-pele-check.sh
+├── dist/                            # 预构建单文件产物
+│   ├── cli.cjs                      # CLI 主程序（含 #!/usr/bin/env node，ai-cli.cjs 保持外部懒加载）
+│   ├── mcp.cjs                      # 热重载 MCP stdio 路由外壳
+│   ├── mcp-worker.cjs               # MCP 工具实现体（含 pele，零网络 / 零 @google/genai）
+│   ├── card-runtime.js              # 传统独立 HTML 工作卡客户端运行时
+│   ├── ai-cli.cjs                   # 可选隔离 BYOK AI CLI 包（仅 ai 子命令按需加载）
+│   └── ui/                          # 单文件 SEP-1865 MCP App 资源（text/html;profile=mcp-app）
+│       ├── card.html                # < 350 KiB raw / < 100 KiB gzip（零 pele 引擎）
+│       ├── studio.html              # < 1.8 MiB（内置 pele）
+│       └── file-viewer.html         # < 1.8 MiB（内置 pele）
 ├── scripts/
-│   ├── build.mjs              # esbuild 多入口单文件打包流水线
-│   ├── build-tests.mjs        # 测试套件构建脚本（输出至 .test-dist/）
-│   └── install.mjs            # Windows & Linux 全局原子安装 / 历史卡片升级 / 卸载脚本
+│   ├── build.mjs                    # esbuild 多入口构建流水线（含体积门禁与 SPDX 注入）
+│   ├── build-tests.mjs              # 测试编译脚本（输出至 .test-dist/）
+│   ├── install.mjs                  # Windows & Linux 原位原子安装 / 清理退役 sidecars/ / 卸载
+│   └── validate-staging.mjs         # 暂存目录 agy plugin validate --strict --json 校验
 ├── src/
-│   ├── core/                  # 渲染、主题、Markdown 块提取、校验、历史卡片原位升级、存储、路径安全
-│   ├── card/runtime.ts        # 嵌入在 HTML 工作卡中的零依赖浏览器端交互运行时
-│   ├── mcp/                   # 热重载 JSON-RPC 2.0 MCP 路由（index.ts）与工具实现体（worker.ts）
-│   ├── sidecar/               # Sidecar 双模 HTTP 后端（server.ts）与 Studio UI 客户端（ui-client.ts）
-│   └── cli/index.ts           # agy-pele CLI 入口
-├── docs/                      # 用户与开发者文档库
-└── tests/                     # 自动化单元与端到端集成测试
+│   ├── core/                        # 离线共享内核（11 个模块）
+│   │   ├── renderer.ts              # renderDiagram / validateDiagram（33 类图谱与严格模式）
+│   │   ├── palette.ts               # 5 族 11 变体作用域 --pele-* 主题
+│   │   ├── markdown.ts              # 块解析、16 位 SHA-256、HashConflictError、原子替换
+│   │   ├── checker.ts               # 批量文档与严格 Mermaid 校验
+│   │   ├── platform.ts              # RFC-8089 URI、会话路径、realpathSync 根目录遏制
+│   │   ├── studio-store.ts          # 会话索引、drafts/、blobs/（<= 800 KiB 分块支撑）
+│   │   ├── card.ts                  # 传统独立 HTML 卡片生成
+│   │   ├── upgrader.ts              # 历史 v0.1 pele-*.html 原位升级工具
+│   │   ├── svg-export-client.ts     # SVG 序列化与 PNG 栅格化导出
+│   │   ├── node-map.ts              # AST -> 语义实体索引（ES6 Map/Set 安全遍历）
+│   │   └── ascii-renderer.ts        # 零依赖 Unicode/ASCII 渲染与 Kitty/iTerm2 回退
+│   ├── apps/                        # SEP-1865 MCP Apps 前端（bridge/card/studio/file-viewer/node-inspector）
+│   ├── card/runtime.ts              # 独立 HTML 工作卡交互脚本
+│   ├── mcp/                         # index.ts（热重载路由）、schemas.ts（零运行时导入）、worker.ts
+│   ├── preview/                     # 独立本地 HTTP 预览服务（server.ts + studio-ops.ts，取代退役 sidecar）
+│   ├── cli/index.ts                 # pele-diagrams / agy-pele CLI 入口
+│   └── ai/                          # 隔离可选 BYOK REST 模块（client/drift-audit/from-image/index）
+├── docs/                            # 用户、开发者与演进档案文档
+└── tests/                           # node:test 自动化测试与无头 Chromium D6 视觉套件
 ```
+
+> **退役说明**：原 `v0.1.0` 的 `sidecars/pele_studio/` 与 `src/sidecar/` 已于 `v1.0.0` 按 ADR-006 正式物理移除；本地浏览器预览能力完全由零 `sidecar_sdk` 依赖的 `src/preview/server.ts` 承接。
 
 ---
 
@@ -52,122 +73,125 @@ antigravity_pele/
 ```mermaid
 flowchart TB
   PeleLib["obsidianmd/pele (v1.13.0)"]
-  CoreRenderer["src/core/renderer.ts<br/>(renderDiagram / validateDiagram)"]
-  CorePalette["src/core/palette.ts<br/>(Flexoki 变量 & SVG style 注入)"]
-  CoreMd["src/core/markdown.ts<br/>(块解析 / SHA-256 / 原子回写)"]
-  CorePlatform["src/core/platform.ts<br/>(跨平台 URI / brain 路径 / 根目录遏制)"]
-  CoreStore["src/core/studio-store.ts<br/>(会话图表索引持久化)"]
-  CoreCard["src/core/card.ts + src/card/runtime.ts<br/>(Flexoki 交互卡与自适应高度/全屏)"]
-  CoreUpgrader["src/core/upgrader.ts<br/>(历史 pele-*.html 原位无损升级)"]
+  CoreRenderer["src/core/renderer.ts"]
+  CorePalette["src/core/palette.ts"]
+  CoreMd["src/core/markdown.ts"]
+  CorePlatform["src/core/platform.ts"]
+  CoreStore["src/core/studio-store.ts"]
+  CoreNodeMap["src/core/node-map.ts"]
+  CoreAscii["src/core/ascii-renderer.ts"]
+  CoreCard["src/core/card.ts + upgrader.ts"]
 
-  MCP["src/mcp/index.ts + worker.ts"]
-  Sidecar["src/sidecar/server.ts + ui-client.ts"]
+  MCP["src/mcp/{index,schemas,worker}.ts"]
+  Apps["src/apps/{bridge,card,studio,file-viewer,node-inspector}.ts"]
+  Preview["src/preview/{server,studio-ops}.ts"]
   CLI["src/cli/index.ts"]
+  AI["src/ai/{client,drift-audit,from-image,index}.ts"]
 
   PeleLib --> CoreRenderer
+  PeleLib --> CoreNodeMap
+  PeleLib --> CoreAscii
   CoreRenderer --> CoreCard
   CorePalette --> CoreRenderer
   CorePalette --> CoreCard
-  CoreCard --> CoreUpgrader
-  CoreRenderer --> CoreUpgrader
 
-  CoreCard --> MCP
+  CoreRenderer --> MCP
+  CoreNodeMap --> MCP
+  CoreAscii --> MCP
   CoreMd --> MCP
-  CoreStore --> MCP
   CorePlatform --> MCP
+  CoreStore --> MCP
+  Preview --> MCP
 
-  CoreCard --> Sidecar
-  CoreUpgrader --> Sidecar
-  CoreMd --> Sidecar
-  CoreStore --> Sidecar
-  CorePlatform --> Sidecar
+  CoreNodeMap --> Apps
+  CorePalette --> Apps
+
+  CoreMd --> Preview
+  CorePlatform --> Preview
+  CoreStore --> Preview
+  CoreRenderer --> Preview
 
   CoreCard --> CLI
-  CoreUpgrader --> CLI
+  CoreAscii --> CLI
   CoreMd --> CLI
-  CoreRenderer --> CLI
-  Sidecar --> CLI
+  Preview --> CLI
+  CLI -.->|"runtime require('./ai-cli.cjs')"| AI
+  CoreRenderer --> AI
+  CoreCard --> AI
 ```
 
-### 对话工具调用与 Studio 联动时序
+### SEP-1865 MCP Apps 对话渲染与分块时序
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Agent as Antigravity Agent
-  participant MCP as "antigravity-pele MCP (dist/mcp.cjs)"
-  participant Brain as "brain/conv-id/ 产物目录"
-  participant Studio as "Pele Studio Sidecar (AUX_PANE)"
+  participant Host as "MCP Host (Antigravity / CLI)"
+  participant Router as "dist/mcp.cjs"
+  participant Worker as "dist/mcp-worker.cjs"
+  participant Blob as "PLUGIN_DATA/blobs"
+  participant App as "ui://pele/card.html"
 
-  Agent->>MCP: tools/call pele_render_card(code, height="auto")
-  Note right of MCP: 从 _meta["antigravity.google/conversation_id"] 解析会话 ID
-  MCP->>MCP: renderDiagram() + buildCardHtml()
-  MCP->>Brain: writeFileAtomic(pele-*.html)
-  MCP->>Studio: upsertStudioItem() 写入 sidecar 数据索引
-  MCP-->>Agent: 返回 agent-embed 与 studioPill
-  Note over Studio: 客户端轮询 ETag / 文件监听自动刷新列表与画布
+  Host->>Router: initialize (capabilities.extensions)
+  Router-->>Host: serverInfo pele-diagrams 1.0.0 + tools/resources
+  Host->>Router: tools/call pele_render_card(code)
+  Router->>Worker: handleToolCall (hostSupportsUi, workspaceRoots)
+  Worker->>Worker: renderDiagram() + buildEntityMap()
+  alt 载荷 <= 800 KiB
+    Worker-->>Host: structuredContent (svg + entityMap + width/height)
+  else 载荷 > 800 KiB
+    Worker->>Blob: writeBlob(itemId)
+    Worker-->>Host: stub (oversized=true, itemId)
+  end
+  Host->>Router: resources/read ui://pele/card.html
+  Router-->>Host: text/html (profile=mcp-app, scrollable=false)
+  App->>Host: size-changed (<10ms)
+  App->>Host: pele_app_get_item (若 oversized=true)
 ```
 
 ---
 
-## 3. 核心设计深入解析
+## 3. 核心架构设计要点
 
-### 3.1 渲染与诊断引擎 (`src/core/renderer.ts`)
+### 3.1 零 API Key 离线核心与 `dist/ai-cli.cjs` 物理隔离（ADR-004）
 
-1. **类型探测增强**：针对上游 `pele.parse()` 对部分扩展图（如 `swimlane-beta`）可能回退标记 `model.type = 'flowchart'` 的情况，渲染与校验阶段均优先采信 `detectType(normalized) ?? res.type`。
-2. **换行符归一化**：先将 `\r\n` 统一转为 `\n`，防止 Windows 与 Linux 下词法行号不一致。
-3. **宿主 Markdown 行号映射**：`validateDiagram` 捕获 `PeleError` 后，将图表块内部的相对 `err.line` 与代码块起始行 `lineOffset` 相加（`lineOffset + relativeLine - 1`），精确报出宿主 `.md` 中的真实行号。
-4. **`--strict-mermaid` 兼容检查**：通过 `PELE_EXCLUSIVE_TYPES` 集合识别 10 种 Pele 专属图谱，当在公共 Markdown 中开启 `strictMermaid: true` 时发出 `warning [pele-exclusive-diagram]`。
+- 核心产物（`dist/cli.cjs`、`dist/mcp.cjs`、`dist/mcp-worker.cjs`、`dist/card-runtime.js`、`dist/ui/*.html`）**零 `@google/genai`、零 `generativelanguage.googleapis.com`、零网络请求**。
+- `scripts/build.mjs` 将 `dist/cli.cjs` 的 `./ai-cli.cjs` 标记为 `external`，并单独把 `src/ai/index.ts` 编译为 `dist/ai-cli.cjs`（使用 `BUNDLE_LICENSE_BANNER` 与 `commonDefine`，因为 `from-image.ts` 复用 `src/core/renderer.ts` 和 `src/core/card.ts`）。
+- `src/ai/client.ts` 基于 Node 20+ 原生 `fetch` 发送固定请求头 `Api-Revision: 2026-05-20`，内置废弃模型拦截（禁 `gemini-4-argon` / `gemini-2.5-*` 等）、禁用参数递归拦截（禁 `temperature` / `top_p` / `top_k` / `thinking_budget`）与 `redactApiKey()` 日志脱敏。
 
-### 3.2 Flexoki 变量主题系统 (`src/core/palette.ts`)
+### 3.2 SEP-1865 MCP Apps 运行时契约（`src/apps/bridge.ts` & ADR-009）
 
-- 内置 `FLEXOKI_LIGHT`、`FLEXOKI_DARK` 与 `HOST_BRIDGE_VARS` 三组变量映射，所有变量作用域严格限定于容器选择器（如 `#pele-card`、`svg`），**绝不污染宿主全局 `:root`**。
-- **独立 SVG 亮暗自适应**：`injectStandaloneSvgTheme()` 会向导出或 Artifact `.svg` 根元素注入背景圆角矩形与 `<style>` 媒体查询 `@media (prefers-color-scheme: dark)`，使同一个 `.svg` 文件在亮色与暗黑查看器中均能正确反色。
-- **工作卡运行时同步**：`observeHostAndSystemTheme()`（`src/core/svg-export-client.ts`）同时监听系统 `prefers-color-scheme` 与宿主 `data-resolved-theme` / `:root.dark` / `.light` 属性变化。
+- 统一打包官方 `@modelcontextprotocol/ext-apps@2.2.0`（遵循官方指导不手写 `postMessage` 桥接），在 `scripts/build.mjs` 内使用回调替换函数 `.replace(slot, () => tag)` 注入内联 CSS/JS（规避压缩 JS 中 `$'`/`$&`/`$$` 展开陷阱），并将 SPDX 版权注释置于 `<!DOCTYPE html>` 之后保持 HTML5 标准模式。
+- **体积预算（ADR-009）**：`card.html < 350 KiB` 原始 / `< 100 KiB` gzipped；`studio.html` / `file-viewer.html < 1.8 MiB`。
+- **宿主运行时保护**：首帧 `<10ms` 发送 `size-changed`；`CallToolResult <= 800 KiB` 超限走 `${PLUGIN_DATA}/blobs/` 分块；`app.callServerTool()` 限制 `maxConcurrency = 4` FIFO 队列与在途去重；编辑草稿 `300ms` 防抖调用 `pele_app_save_draft`（零 `localStorage`）；非 UI 宿主自动返回 Unicode/ASCII 文本；`pele_app_*` 工具描述均以 `[App-Internal RPC — do not call directly from model]` 开头。
 
-### 3.3 宽度感知的自适应高度引擎 (`src/core/card.ts` & `src/card/runtime.ts`)
+### 3.3 5 族 11 变体主题系统（`src/core/palette.ts`）
 
-为解决竖版图表在固定高度容器中被缩小或裁切的问题，卡片采用三层高度计算策略：
+- 全部 `--pele-*` 变量严格封装在容器选择器内，**绝不写入宿主 `:root`**。
+- 支持 `flexoki`（`flexoki-light`/`flexoki-dark`）、`gov`（`gov-light`/`gov-dark`）、`github`（`github-light`/`github-dark`）、`print-mono`（黑白印刷虚线序列）与 `host`（遵循 SEP-1865 `--color-*` token 并带 Flexoki 回退）。
 
-1. **编译期初算 (`buildCardHtml`)**：基于参考宽度（内联 `620px` / 独立页面 `960px`）与 `widthScale = clamp(0.2, 1, (stageWidth - 24) / svgWidth)` 计算 `estNaturalHeight`，写入内嵌元数据 `<script id="pele-card-meta">`。
-2. **运行时实测 (`syncWorkspaceHeight`)**：浏览器加载后及 `ResizeObserver` 监听到卡片宽度变化时，按实际舞台宽度计算 `naturalDiagramHeight = ceil(meta.height * widthScale + 28)`，按模式设定 `#pele-workspace` 高度：
-   - `auto`（默认）：`clamp(120, maxAutoHeight, naturalDiagramHeight)`（内联默认上限 `1400px`，独立页 `2400px`）；切到源码视图时基于 `codeEl.scrollHeight` 自适应。
-   - `compact`：`clamp(140, 416, naturalDiagramHeight)`。
-   - `fixed`：使用传入的 `120–4000px` 固定值。
-3. **交互细节**：
-   - 工具栏使用 `position: sticky; top: 0` 常驻顶栏，`#pele-height-toggle` 按钮支持实时一键切换 `auto` / `compact`。
-   - 为避免出现滚动条时引起 `<=20px` 的宽度震荡循环，`ResizeObserver` 过滤了单次窄幅抖动。
-   - 普通鼠标滚轮保留给外层页面滚动，仅 `Ctrl` / `Cmd + 滚轮` 触发画布缩放。
+### 3.4 AST 语义映射与终端字符画（`node-map.ts` / `ascii-renderer.ts`）
 
-### 3.4 热重载 MCP Stdio 服务器 (`src/mcp/index.ts` & `src/mcp/worker.ts`)
+- 严格遵守 `obsidianmd/pele@1.13.0` ES6 `Map`/`Set` AST 守卫（禁止 `Object.entries()`/`Object.keys()` 误读 `Map`/`Set`），并处理 7 类多图谱结构陷阱（`sequence` `AUTONUMBER` 空端点、`er` Map key vs `entity.id` 错位、`mindmap` 扁平重复与 `node.nodeId`、`c4` 虚拟 `global` 边界、`treeView` 虚拟 `/` 根、`swimlane` `model.type` 回退等）。
+- `node-map.ts` 直接复用 `pele` 原生 SVG `data-id`；`card.html` 仅消费服务端下发的 `entityMap`，保持零 `pele`/`node-map` 打包体积。
+- `ascii-renderer.ts` 导出规范 API `renderAsciiDiagram(source, { mode, maxWidth })` 与 `renderTerminalGraphic(svg, protocol, fallbackText)`（默认列宽 `80`，可选运行时动态探测 `@resvg/resvg-js`）。
 
-- **零外部 MCP SDK 依赖 + 路由/Worker 分离**：`dist/mcp.cjs` 仅保留轻量的 JSON-RPC 2.0 stdio 分发外壳（`initialize`、`ping`、`tools/list`、`tools/call`），核心工具与 `pele` 引擎位于 `dist/mcp-worker.cjs`。
-- **自动热重载与失效兜底**：`mcp.cjs` 每次调用前对比 `mcp-worker.cjs` 的 `mtimeMs`，文件变更即清理 `require.cache` 原地重载并发送 `notifications/tools/list_changed`；同时支持在当前目录失效时自动回退定位 `~/.gemini/config/plugins/antigravity-pele/dist/mcp-worker.cjs`，配合 `scripts/install.mjs` 的原地原子替换避免升级后常驻进程长期停留在旧版本。
-- **会话 ID 提取**：优先从 `params._meta["antigravity.google/conversation_id"]` 读取当前会话 ID，其次检查参数或环境变量 `ANTIGRAVITY_CONVERSATION_ID`，从而准确把生成的文件写入 `~/.gemini/antigravity/brain/<conv-id>/`。
+### 3.5 热重载 MCP 路由、根目录夹紧与四道防线写回
 
-### 3.5 Sidecar 双模后端与安全机制 (`src/sidecar/server.ts` & `src/core/markdown.ts`)
-
-Pele Studio 后端根据运行环境在两种模式间自动切换：
-- **Antigravity Sidecar 模式**：引入 `sidecar_sdk`，按平台规范响应 `SIDECAR_PORT` 与 WebView 请求，动态同步 `onWorkspaceChange` 工作区 URI。
-- **CLI 独立预览模式 (`agy-pele preview`)**：仅绑定 `127.0.0.1`，生成 `24 字节` 随机访问口令（要求查询参数或 `X-Pele-Token` 请求头验证，防止本地跨站请求伪造 CSRF），并结合 `fs.watch` 与客户端 `ETag` 轮询实现增量刷新。
-
-写回磁盘（`POST /api/save`）严格执行四道安全防线：
-1. **根目录遏制 (`isPathInsideAllowedRoots`)**：使用 `fs.realpathSync` 解析符号链接后，确认目标路径严格位于当前工作区或 Antigravity `brain/` 目录之内。
-2. **渲染前语法校验**：保存前先调用 `renderDiagram(newCode)`，语法非法直接返回 HTTP `400`。
-3. **SHA-256 乐观并发锁 (`HashConflictError`)**：`replaceMermaidBlockInFile()` 在替换前核对代码块内容前 16 位 SHA-256 哈希；若磁盘文件已被修改则返回 HTTP `409 (HASH_CONFLICT)`。
-4. **EOL 保留与原子写入 (`writeFileAtomic`)**：保留原文件 `CRLF` 或 `LF` 换行格式及原始围栏缩进，写入同目录临时文件后通过 `fs.renameSync` 原子替换。
+- `dist/mcp.cjs` 保持零重型依赖，监测 `dist/mcp-worker.cjs` `mtimeMs` 原地重载并发送 `notifications/tools/list_changed` 与 `notifications/resources/list_changed`；`serverInfo` 固定为 `{ name: 'pele-diagrams', version: '1.0.0' }`；`pele_open_in_studio` 仅作分发别名不列入 `tools/list`。
+- `SEC-01` / `SEC-02`：当会话 `workspaceRoots` 非空时，`resolveWorkspaceRoots` 强制夹紧调用方传入路径，`handleOpenStudio` 在读盘前强校验允许根目录。
+- 全部本地磁盘写回（`pele_app_save_block` 与 `src/preview/server.ts` `/api/save`）严格执行四道防线：1) `realpathSync` 根目录遏制（`403`）；2) 写入前 `renderDiagram()` 语法校验（`400`）；3) 16 位 SHA-256 乐观锁（`409 HASH_CONFLICT`）；4) EOL/缩进保留 + 同目录临时文件 `renameSync` 原子替换。
 
 ---
 
-## 4. 跨平台预构建与垫片链路 (`scripts/build.mjs`)
+## 4. `scripts/build.mjs` 预构建产物一览
 
-每次运行 `npm run build`，`esbuild` 会并行产出自包含运行产物，使终端用户无需 `node_modules/` 即可运行：
-
-| 入口源码 | 输出产物 | 目标平台 / 格式 | 说明 |
+| 入口源码 | 输出产物 | 目标平台 / 格式 | 版权头与隔离约束 |
 | :--- | :--- | :--- | :--- |
-| `src/card/runtime.ts` | `dist/card-runtime.js` | Browser IIFE（压缩） | 内联注入到每个生成的卡片 HTML `<script>` 中 |
-| `src/cli/index.ts` | `dist/cli.cjs` | Node 20 CJS | `agy-pele` CLI 主程序，含 `#!/usr/bin/env node` |
-| `src/mcp/index.ts` | `dist/mcp.cjs` | Node 20 CJS | 轻量热重载 MCP stdio 路由外壳（监听 `mcp-worker.cjs` 变更） |
-| `src/mcp/worker.ts` | `dist/mcp-worker.cjs` | Node 20 CJS | MCP 工具实现体与内联 `pele` 引擎 |
-| `src/sidecar/server.ts` | `sidecars/pele_studio/dist/server.mjs` | Node 20 ESM | Sidecar 后端（`external: ['sidecar_sdk']`） |
-| `src/sidecar/ui-client.ts` | `sidecars/pele_studio/dist/ui.js` | Browser IIFE（压缩） | 内联 `pele` 全量渲染引擎的 Studio 前端脚本 |
+| `src/card/runtime.ts` | `dist/card-runtime.js` | Browser IIFE | `OWN_LICENSE_BANNER`（SPDX MIT） |
+| `src/cli/index.ts` | `dist/cli.cjs` | Node 20 CJS | 首行 `#!/usr/bin/env node\n` + `BUNDLE_LICENSE_BANNER`；`external: ['./ai-cli.cjs']` |
+| `src/mcp/index.ts` | `dist/mcp.cjs` | Node 20 CJS | `OWN_LICENSE_BANNER`（SPDX MIT） |
+| `src/mcp/worker.ts` | `dist/mcp-worker.cjs` | Node 20 CJS | `BUNDLE_LICENSE_BANNER`（零网络 / 零 `@google/genai`） |
+| `src/apps/card-app.ts` | `dist/ui/card.html` | 单文件 HTML | `UI_CARD_LICENSE_LINES`（`< 350 KiB` raw / `< 100 KiB` gzip，零 `pele`） |
+| `src/apps/studio-app.ts` | `dist/ui/studio.html` | 单文件 HTML | `UI_PELE_LICENSE_LINES`（`< 1.8 MiB`） |
+| `src/apps/file-viewer-app.ts` | `dist/ui/file-viewer.html` | 单文件 HTML | `UI_PELE_LICENSE_LINES`（`< 1.8 MiB`） |
+| `src/ai/index.ts` | `dist/ai-cli.cjs` | Node 20 CJS | `BUNDLE_LICENSE_BANNER`（独立隔离，仅 `ai` 子命令懒加载） |

@@ -102,7 +102,10 @@
       </section>
 
       <section class="pele-viewer-preview-pane" aria-label="Live file preview">
-        <span id="viewer-metric" class="pele-preview-badge">Ready</span>
+        <div class="pele-pane-meta pele-preview-meta">
+          <span class="pele-pane-path">实时预览</span>
+          <span id="viewer-metric" class="pele-preview-badge">Ready</span>
+        </div>
         <div id="viewer-stage" class="pele-viewer-stage"></div>
       </section>
     </main>
@@ -114,19 +117,19 @@
         <span id="viewer-status-hint">无写回权限时自动降级为只读，仍支持复制与导出</span>
       </div>
     </footer>
-  </div>
 
-  <!-- Native modal <dialog> for dirty close/discard confirmation -->
-  <dialog id="viewer-discard-dialog" class="pele-dialog" aria-labelledby="viewer-discard-title">
-    <div class="pele-dialog-inner">
-      <h1 id="viewer-discard-title" class="pele-dialog-title">放弃未保存修改？</h1>
-      <p id="viewer-discard-message" class="pele-dialog-body">当前文件包含未保存修改，确认继续吗？</p>
-      <form method="dialog" class="pele-dialog-actions">
-        <button type="submit" value="discard" class="pele-btn pele-btn-danger">放弃修改</button>
-        <button type="submit" value="cancel" class="pele-btn pele-btn-primary" autofocus>取消</button>
-      </form>
-    </div>
-  </dialog>
+    <!-- Native modal <dialog> for dirty close/discard confirmation (scoped inside .pele-root) -->
+    <dialog id="viewer-discard-dialog" class="pele-dialog" aria-labelledby="viewer-discard-title">
+      <div class="pele-dialog-inner">
+        <h1 id="viewer-discard-title" class="pele-dialog-title">放弃未保存修改？</h1>
+        <p id="viewer-discard-message" class="pele-dialog-body">当前文件包含未保存修改，确认继续吗？</p>
+        <form method="dialog" class="pele-dialog-actions">
+          <button type="submit" value="discard" class="pele-btn pele-btn-danger">放弃修改</button>
+          <button type="submit" value="cancel" class="pele-btn pele-btn-primary" autofocus>取消</button>
+        </form>
+      </div>
+    </dialog>
+  </div>
 
   <!-- __PELE_JS__ -->
 </body>

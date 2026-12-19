@@ -205,7 +205,7 @@ test('initialize negotiation and stdio resources/tools dispatch (UI vs CLI host)
         serverInfo: { name: string; version: string };
       };
       assert.equal(initResult.serverInfo.name, 'pele-diagrams');
-      assert.equal(initResult.serverInfo.version, '0.5.0');
+      assert.equal(initResult.serverInfo.version, '1.0.0');
       assert.equal(initResult.capabilities.tools.listChanged, true);
       assert.equal(initResult.capabilities.resources.listChanged, true);
 

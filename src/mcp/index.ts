@@ -46,7 +46,7 @@ interface WorkerExports {
 
 const SERVER_INFO = {
   name: 'pele-diagrams',
-  version: '0.5.0',
+  version: '1.0.0',
 } as const;
 
 const localRequire = createRequire(

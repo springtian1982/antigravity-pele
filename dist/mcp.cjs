@@ -32,7 +32,7 @@ var import_node_readline = __toESM(require("node:readline"), 1);
 var import_node_url = require("node:url");
 var SERVER_INFO = {
   name: "pele-diagrams",
-  version: "0.5.0"
+  version: "1.0.0"
 };
 var localRequire = (0, import_node_module.createRequire)(
   typeof __filename === "string" ? __filename : import_node_path.default.join(process.cwd(), "dist", "mcp.cjs")

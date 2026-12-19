@@ -121,6 +121,43 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
 
   let statusTimer: ReturnType<typeof setTimeout> | null = null;
   let activeFetchItemId: string | null = null;
+  let lastReportedHeaderH = 0;
+
+  const measureFrameChrome = () => {
+    const bodyStyle = getComputedStyle(document.body);
+    const cardStyle = getComputedStyle(cardEl);
+    const bodyPadX =
+      (Number.parseFloat(bodyStyle.paddingLeft) || 0) +
+      (Number.parseFloat(bodyStyle.paddingRight) || 0);
+    const bodyPadY =
+      (Number.parseFloat(bodyStyle.paddingTop) || 0) +
+      (Number.parseFloat(bodyStyle.paddingBottom) || 0);
+    const cardBorderX =
+      (Number.parseFloat(cardStyle.borderLeftWidth) || 0) +
+      (Number.parseFloat(cardStyle.borderRightWidth) || 0);
+    const cardBorderY =
+      (Number.parseFloat(cardStyle.borderTopWidth) || 0) +
+      (Number.parseFloat(cardStyle.borderBottomWidth) || 0);
+    return {
+      framePadX: Math.ceil(bodyPadX + cardBorderX),
+      framePadY: Math.ceil(bodyPadY + cardBorderY),
+    };
+  };
+
+  const measureHeaderHeight = () =>
+    Math.ceil(cardEl.querySelector('.pele-card-header')?.getBoundingClientRect().height || 44);
+
+  const measureInspectorHeight = () => {
+    if (!inspectorSlotEl || inspectorSlotEl.hidden || currentViewMode === 'code') return 0;
+    return Math.ceil(inspectorSlotEl.getBoundingClientRect().height);
+  };
+
+  const reportSizeIfHeaderChanged = () => {
+    if (!currentPayload || destroyed) return;
+    if (measureHeaderHeight() !== lastReportedHeaderH) {
+      reportSizeNow();
+    }
+  };
 
   const announce = (msg: string, tone: 'neutral' | 'ok' | 'error' = 'neutral') => {
     if (!statusEl) return;
@@ -128,10 +165,12 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     statusEl.textContent = msg;
     statusEl.classList.toggle('is-ok', tone === 'ok');
     statusEl.classList.toggle('is-error', tone === 'error');
+    reportSizeIfHeaderChanged();
     if (msg) {
       statusTimer = setTimeout(() => {
         statusEl.textContent = '';
         statusEl.classList.remove('is-ok', 'is-error');
+        reportSizeIfHeaderChanged();
       }, 2600);
     }
   };
@@ -147,7 +186,8 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
 
   const fitToStage = () => {
     const sw = stageEl.clientWidth || cardEl.clientWidth || 720;
-    const sh = stageEl.clientHeight || 360;
+    const inspectorH = measureInspectorHeight();
+    const sh = Math.max(120, (stageEl.clientHeight || 360) - inspectorH);
     const pad = 20;
     const fitW = (sw - pad) / Math.max(1, currentWidth);
     const fitH = (sh - pad) / Math.max(1, currentHeight);
@@ -171,8 +211,11 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
   };
 
   const reportSizeNow = (widthPx?: number) => {
-    const headerH = cardEl.querySelector('.pele-card-header')?.getBoundingClientRect().height || 44;
+    const headerH = measureHeaderHeight();
+    const inspectorH = measureInspectorHeight();
+    const { framePadX, framePadY } = measureFrameChrome();
     const cw = Math.max(280, Math.round(widthPx || cardEl.clientWidth || 720));
+    lastReportedHeaderH = headerH;
     const sizing = computeCardFrameHeight({
       diagramWidth: currentWidth,
       diagramHeight: currentHeight,
@@ -181,10 +224,11 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
       fixedHeight: currentFixedHeight,
       payloadMaxHeight: currentPayload?.maxHeight,
       hostMaxHeight,
-      headerHeight: Math.ceil(headerH),
+      headerHeight: headerH,
+      chromeHeight: framePadY + inspectorH,
     });
-    workspaceEl.style.height = `${sizing.canvasHeight}px`;
-    void app.sendSizeChanged({ width: cw, height: sizing.totalHeight });
+    workspaceEl.style.height = `${sizing.canvasHeight + inspectorH}px`;
+    void app.sendSizeChanged({ width: cw + framePadX, height: sizing.totalHeight });
   };
 
   const setTheme = (rawTheme: string, persist = false) => {
@@ -218,6 +262,7 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
     if (inspectorHandle && (force || active !== lastInspectorActive)) {
       lastInspectorActive = active;
       inspectorHandle.setEnabled(active);
+      if (currentPayload) reportSizeNow();
     }
   };
 
@@ -244,6 +289,9 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
         getEntityMap: () => currentEntityMap,
         getCapabilities: getCaps,
         onStatus: (msg) => announce(msg),
+        onSelectionChange: () => {
+          if (!destroyed && currentPayload) reportSizeNow();
+        },
         enabled: currentViewMode !== 'code',
         dragThresholdPx: DRAG_DEADZONE_PX,
       });
@@ -539,7 +587,7 @@ export function mountCardApp(options: CardAppMountOptions = {}): CardAppHandle |
       const dx = event.clientX - pointerStartX;
       const dy = event.clientY - pointerStartY;
       if (!didExceedDeadzone) {
-        if (Math.hypot(dx, dy) < DRAG_DEADZONE_PX) return;
+        if (Math.hypot(dx, dy) <= DRAG_DEADZONE_PX) return;
         didExceedDeadzone = true;
         stageEl.setPointerCapture(event.pointerId);
         stageEl.classList.add('is-dragging');

@@ -1,0 +1,1243 @@
+{
+  "generatedAt": "2026-12-19T08:49:43.738Z",
+  "chromeBinary": "/home/springtian/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+  "chromeVersion": "Chrome/159.0.8154.6",
+  "cspHeader": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';",
+  "uiDir": "/home/springtian/code_projects/antigravity_pele/dist/ui",
+  "bundleSizes": {
+    "card.html": 324499,
+    "studio.html": 1091498,
+    "file-viewer.html": 1048363
+  },
+  "blockedExternalRequests": [],
+  "checkOnly": false,
+  "totalScenarios": 8,
+  "passedScenarios": 8,
+  "passed": true,
+  "scenarios": [
+    {
+      "id": "01-card-flexoki-light",
+      "file": "01-card-flexoki-light.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=standard&theme=flexoki-light",
+      "viewport": "920x560@2x",
+      "bytes": 125778,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "card-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "size_changed_reported",
+          "ok": true,
+          "detail": "{\"width\":840,\"height\":199,\"elapsedMs\":36.4}"
+        },
+        {
+          "name": "theme_flexoki_light",
+          "ok": true,
+          "detail": "flexoki-light"
+        }
+      ],
+      "extra": {},
+      "iframes": [
+        {
+          "slotId": "card-main",
+          "iframeWidth": 840,
+          "iframeHeight": 199,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 840,
+          "docClientWidth": 840,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "flexoki-light",
+          "resolvedTheme": "light",
+          "peleBg": "#fffcf0",
+          "peleFg": "#100f0f",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 35.6
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 36
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 36.1
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 36.4
+        }
+      ],
+      "slots": [
+        {
+          "id": "card-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 840,
+            "height": 199,
+            "elapsedMs": 36.4
+          },
+          "firstSizeChangedElapsedMs": 35.6
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "02-card-flexoki-dark",
+      "file": "02-card-flexoki-dark.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=standard&theme=flexoki-dark",
+      "viewport": "920x560@2x",
+      "bytes": 124989,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "card-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "theme_flexoki_dark",
+          "ok": true,
+          "detail": "flexoki-dark"
+        }
+      ],
+      "extra": {},
+      "iframes": [
+        {
+          "slotId": "card-main",
+          "iframeWidth": 840,
+          "iframeHeight": 199,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 840,
+          "docClientWidth": 840,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "flexoki-dark",
+          "resolvedTheme": "dark",
+          "peleBg": "#100f0f",
+          "peleFg": "#cecdc3",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 25.4
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 30.4
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 30.5
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 30.6
+        }
+      ],
+      "slots": [
+        {
+          "id": "card-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 840,
+            "height": 199,
+            "elapsedMs": 30.6
+          },
+          "firstSizeChangedElapsedMs": 25.4
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "03-card-tall-portrait-unclipped",
+      "file": "03-card-tall-portrait-unclipped.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=tall&theme=flexoki-light",
+      "viewport": "920x1636@2x",
+      "bytes": 249945,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "card-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "size_changed_height_gt_800",
+          "ok": true,
+          "detail": "reportedHeight=1473"
+        },
+        {
+          "name": "iframe_unclipped_height_gt_800",
+          "ok": true,
+          "detail": "iframeHeight=1473"
+        }
+      ],
+      "extra": {},
+      "iframes": [
+        {
+          "slotId": "card-main",
+          "iframeWidth": 840,
+          "iframeHeight": 1473,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 840,
+          "docClientWidth": 840,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "flexoki-light",
+          "resolvedTheme": "light",
+          "peleBg": "#fffcf0",
+          "peleFg": "#100f0f",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 22.4
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 1473,
+          "elapsedMs": 28.1
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 1473,
+          "elapsedMs": 28.3
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 1473,
+          "elapsedMs": 28.3
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 1473,
+          "elapsedMs": 28.4
+        }
+      ],
+      "slots": [
+        {
+          "id": "card-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 840,
+            "height": 1473,
+            "elapsedMs": 28.4
+          },
+          "firstSizeChangedElapsedMs": 22.4
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "04-card-gov-github-print-themes",
+      "file": "04-card-gov-github-print-themes.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=themes-grid&theme=flexoki-light",
+      "viewport": "1380x698@2x",
+      "bytes": 275924,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "card-gov-light:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-gov-light:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-gov-light:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-gov-light:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "card-github-light:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-github-light:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-github-light:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-github-light:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "card-print-mono:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-print-mono:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-print-mono:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-print-mono:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "all_three_themes_present",
+          "ok": true,
+          "detail": "gov-light, github-light, print-mono"
+        }
+      ],
+      "extra": {},
+      "iframes": [
+        {
+          "slotId": "card-gov-light",
+          "iframeWidth": 410,
+          "iframeHeight": 576,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 410,
+          "docClientWidth": 410,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "gov-light",
+          "resolvedTheme": "light",
+          "peleBg": "#ffffff",
+          "peleFg": "#0f2744",
+          "hasSvg": true,
+          "leakedRootVars": []
+        },
+        {
+          "slotId": "card-github-light",
+          "iframeWidth": 410,
+          "iframeHeight": 576,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 410,
+          "docClientWidth": 410,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "github-light",
+          "resolvedTheme": "light",
+          "peleBg": "#ffffff",
+          "peleFg": "#1f2328",
+          "hasSvg": true,
+          "leakedRootVars": []
+        },
+        {
+          "slotId": "card-print-mono",
+          "iframeWidth": 410,
+          "iframeHeight": 576,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 410,
+          "docClientWidth": 410,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "print-mono",
+          "resolvedTheme": "light",
+          "peleBg": "#ffffff",
+          "peleFg": "#000000",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "card-gov-light",
+          "width": 415,
+          "height": 235,
+          "elapsedMs": 0.2
+        },
+        {
+          "slotId": "card-github-light",
+          "width": 415,
+          "height": 235,
+          "elapsedMs": 16
+        },
+        {
+          "slotId": "card-gov-light",
+          "width": 415,
+          "height": 576,
+          "elapsedMs": 75.9
+        },
+        {
+          "slotId": "card-gov-light",
+          "width": 415,
+          "height": 576,
+          "elapsedMs": 76
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 415,
+          "height": 235,
+          "elapsedMs": 32.1
+        },
+        {
+          "slotId": "card-github-light",
+          "width": 415,
+          "height": 576,
+          "elapsedMs": 82.5
+        },
+        {
+          "slotId": "card-github-light",
+          "width": 415,
+          "height": 576,
+          "elapsedMs": 82.8
+        },
+        {
+          "slotId": "card-gov-light",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 102.4
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 410,
+          "height": 235,
+          "elapsedMs": 58.2
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 69
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 69.1
+        },
+        {
+          "slotId": "card-github-light",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 93.8
+        },
+        {
+          "slotId": "card-print-mono",
+          "width": 410,
+          "height": 576,
+          "elapsedMs": 69.2
+        }
+      ],
+      "slots": [
+        {
+          "id": "card-gov-light",
+          "initialized": true,
+          "lastSize": {
+            "width": 410,
+            "height": 576,
+            "elapsedMs": 102.4
+          },
+          "firstSizeChangedElapsedMs": 0.2
+        },
+        {
+          "id": "card-github-light",
+          "initialized": true,
+          "lastSize": {
+            "width": 410,
+            "height": 576,
+            "elapsedMs": 93.8
+          },
+          "firstSizeChangedElapsedMs": 16
+        },
+        {
+          "id": "card-print-mono",
+          "initialized": true,
+          "lastSize": {
+            "width": 410,
+            "height": 576,
+            "elapsedMs": 69.2
+          },
+          "firstSizeChangedElapsedMs": 32.1
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "05-card-node-inspector-selected",
+      "file": "05-card-node-inspector-selected.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=card&scenario=inspector&theme=flexoki-light",
+      "viewport": "920x620@2x",
+      "bytes": 190943,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "card-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"flowchart\")"
+        },
+        {
+          "name": "card-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "card-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "card-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "node_selected_attr_set",
+          "ok": true,
+          "detail": "[\"Router\"]"
+        },
+        {
+          "name": "inspector_bar_visible",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "attach_context_pill_shown",
+          "ok": true,
+          "detail": "[\"📎 Diagram: MCP Router (architecture.md:L2)\"]"
+        }
+      ],
+      "extra": {
+        "clickedNode": "Router",
+        "selected": [
+          "Router"
+        ],
+        "barVisible": true,
+        "attached": true,
+        "pills": [
+          "📎 Diagram: MCP Router (architecture.md:L2)"
+        ]
+      },
+      "iframes": [
+        {
+          "slotId": "card-main",
+          "iframeWidth": 840,
+          "iframeHeight": 261,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "pele-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "flowchart"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 840,
+          "docClientWidth": 840,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "flexoki-light",
+          "resolvedTheme": "light",
+          "peleBg": "#fffcf0",
+          "peleFg": "#100f0f",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 17.3
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 22
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 22.1
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 199,
+          "elapsedMs": 22.1
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 239,
+          "elapsedMs": 395.3
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 239,
+          "elapsedMs": 413.1
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 261,
+          "elapsedMs": 577.8
+        },
+        {
+          "slotId": "card-main",
+          "width": 840,
+          "height": 261,
+          "elapsedMs": 582.4
+        }
+      ],
+      "slots": [
+        {
+          "id": "card-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 840,
+            "height": 261,
+            "elapsedMs": 582.4
+          },
+          "firstSizeChangedElapsedMs": 17.3
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "06-studio-workbench-dark",
+      "file": "06-studio-workbench-dark.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=studio&scenario=workbench&theme=flexoki-dark",
+      "viewport": "1440x900@2x",
+      "bytes": 320099,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "studio-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (button: \"☰\")"
+        },
+        {
+          "name": "studio-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "studio-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "studio-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "workspace_tree_populated",
+          "ok": true,
+          "detail": "conv=2, ws=2"
+        },
+        {
+          "name": "dark_theme_active",
+          "ok": true,
+          "detail": "flexoki-dark"
+        },
+        {
+          "name": "live_metric_shown",
+          "ok": true,
+          "detail": "22.8ms live"
+        }
+      ],
+      "extra": {
+        "convCount": "2",
+        "wsCount": "2",
+        "metric": "22.8ms live",
+        "activePath": "/workspace/docs/architecture-v2.md #1",
+        "resolvedTheme": "dark"
+      },
+      "iframes": [
+        {
+          "slotId": "studio-main",
+          "iframeWidth": 1440,
+          "iframeHeight": 864,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "button",
+            "id": "toggle-sidebar",
+            "className": "pele-btn",
+            "fontSizePx": 12,
+            "text": "☰"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "flexoki-dark",
+          "resolvedTheme": "dark",
+          "peleBg": "#100f0f",
+          "peleFg": "#cecdc3",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "studio-main",
+          "width": 1440,
+          "height": 45,
+          "elapsedMs": 17.8
+        }
+      ],
+      "slots": [
+        {
+          "id": "studio-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 1440,
+            "height": 45,
+            "elapsedMs": 17.8
+          },
+          "firstSizeChangedElapsedMs": 17.8
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "07-studio-hash-conflict",
+      "file": "07-studio-hash-conflict.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=studio&scenario=hash-conflict&theme=flexoki-light",
+      "viewport": "1440x900@2x",
+      "bytes": 548938,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "studio-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (button: \"☰\")"
+        },
+        {
+          "name": "studio-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "studio-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "studio-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "save_enabled_when_dirty",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "conflict_dialog_open",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "disk_hash_displayed",
+          "ok": true,
+          "detail": "hash: f9a8b7c6d5e4f321"
+        }
+      ],
+      "extra": {
+        "saveDisabledBefore": "false",
+        "dialogOpen": true,
+        "localHash": "hash: stale1234567890a",
+        "diskHash": "hash: f9a8b7c6d5e4f321",
+        "diffNote": "首处差异：第 3 行（本地 15 行 vs 磁盘 15 行）"
+      },
+      "iframes": [
+        {
+          "slotId": "studio-main",
+          "iframeWidth": 1440,
+          "iframeHeight": 864,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "button",
+            "id": "toggle-sidebar",
+            "className": "pele-btn",
+            "fontSizePx": 12,
+            "text": "☰"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 1440,
+          "docClientWidth": 1440,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "flexoki-light",
+          "resolvedTheme": "light",
+          "peleBg": "#fffcf0",
+          "peleFg": "#100f0f",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "studio-main",
+          "width": 1440,
+          "height": 45,
+          "elapsedMs": 15.9
+        }
+      ],
+      "slots": [
+        {
+          "id": "studio-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 1440,
+            "height": 45,
+            "elapsedMs": 15.9
+          },
+          "firstSizeChangedElapsedMs": 15.9
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    },
+    {
+      "id": "08-file-viewer-mmd",
+      "file": "08-file-viewer-mmd.png",
+      "url": "http://127.0.0.1:41637/harness.html?app=file-viewer&scenario=writable&theme=github-light&writable=1",
+      "viewport": "1280x800@2x",
+      "bytes": 363426,
+      "passed": true,
+      "checks": [
+        {
+          "name": "zero_console_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_page_errors",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_external_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "zero_failed_requests",
+          "ok": true,
+          "detail": "0"
+        },
+        {
+          "name": "viewer-main:min_font_size_ge_12",
+          "ok": true,
+          "detail": "min=12px sub12=0 (span: \"sequence\")"
+        },
+        {
+          "name": "viewer-main:no_horizontal_overflow",
+          "ok": true,
+          "detail": "docOverflowX=0px rootOverflowX=0px"
+        },
+        {
+          "name": "viewer-main:svg_rendered",
+          "ok": true,
+          "detail": "hasSvg=true"
+        },
+        {
+          "name": "viewer-main:no_root_pele_leak",
+          "ok": true,
+          "detail": "leaked=none"
+        },
+        {
+          "name": "single_writable_badge",
+          "ok": true,
+          "detail": "count=1 text=可保存"
+        },
+        {
+          "name": "save_enabled_when_dirty",
+          "ok": true,
+          "detail": "false"
+        },
+        {
+          "name": "dirty_dot_visible",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "opaque_uri_loaded",
+          "ok": true,
+          "detail": "antigravity-file://7b4f8c2a-3d91-4e6a-9b1c-82f4e1a0c5d7/architecture.mmd"
+        }
+      ],
+      "extra": {
+        "filename": "architecture.mmd",
+        "permBadgeText": "可保存",
+        "permBadgeCount": 1,
+        "saveDisabled": "false",
+        "dirtyVisible": true,
+        "uriText": "antigravity-file://7b4f8c2a-3d91-4e6a-9b1c-82f4e1a0c5d7/architecture.mmd"
+      },
+      "iframes": [
+        {
+          "slotId": "viewer-main",
+          "iframeWidth": 1280,
+          "iframeHeight": 764,
+          "minFontSizePx": 12,
+          "smallestSample": {
+            "tag": "span",
+            "id": "viewer-type-badge",
+            "className": "pele-badge",
+            "fontSizePx": 12,
+            "text": "sequence"
+          },
+          "sub12Count": 0,
+          "sub12Samples": [],
+          "docScrollWidth": 1280,
+          "docClientWidth": 1280,
+          "docOverflowX": 0,
+          "rootOverflowX": 0,
+          "themeMode": "github-light",
+          "resolvedTheme": "light",
+          "peleBg": "#ffffff",
+          "peleFg": "#1f2328",
+          "hasSvg": true,
+          "leakedRootVars": []
+        }
+      ],
+      "sizeChanges": [
+        {
+          "slotId": "viewer-main",
+          "width": 1280,
+          "height": 83,
+          "elapsedMs": 13.5
+        }
+      ],
+      "slots": [
+        {
+          "id": "viewer-main",
+          "initialized": true,
+          "lastSize": {
+            "width": 1280,
+            "height": 83,
+            "elapsedMs": 13.5
+          },
+          "firstSizeChangedElapsedMs": 13.5
+        }
+      ],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "externalRequests": [],
+      "failedRequests": []
+    }
+  ]
+}

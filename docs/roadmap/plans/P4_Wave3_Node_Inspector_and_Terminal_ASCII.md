@@ -3,7 +3,7 @@
 > **文档角色**：Wave 3（`v0.8.0`）独立研究与实施计划（Research & Plan Dossier），对应总计划需求 **P1-7 / 蓝图 §3.5**（`node-map.ts` + `node-inspector.ts`）与 **P3-1 / 蓝图 §4.1**（`ascii-renderer.ts` + 终端降级与可选图形协议探测）。  
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [下一代架构升级设计蓝图](../architecture-v2-upgrade-design.md) · [决策账本（ADR）](../EXECUTION_DECISION_LOG.md) · [高频陷阱反思录](../RECURRING_ERROR_REFLECTIONS.md)  
 > **前置依赖（Preconditions）**：**P1（Wave 1）、P2（Wave 2A）、P3（Wave 2B）必须完成并验收通过**，再执行 P4 全量合入与终验（注：在 P2 冻结 `ui://` 与 `structuredContent` 契约后，Stage 3.1 纯核心 `node-map.ts` 与 `ascii-renderer.ts` 可在互斥锁下提前并行开发；Stage 3.2 `node-inspector.ts` 须在 P3 预留 `#pele-inspector-bar` 与 CSS 钩子后接线）。  
-> **状态**：`[x] Verified (pending SHA)`（2026-12-19，Wave 3 独立 QA：**PASS — 0 blocking defects, 4 non-blocking notes NB-1..NB-4**）  
+> **状态**：`[x] DONE`（2026-12-19，Wave 3 独立 QA：**PASS — 0 blocking defects, 4 non-blocking notes NB-1..NB-4**；已完成 Backfill #1、原子提交 `0a8da20` 与 Backfill #2，本地 `ahead 3`，待最终发布时推送）  
 > **跨阶段契约状态**：已于 2026-12-19 与 Planner C（P3、`28e13b26-bbdb-4ac4-99a5-981dcfc28632`）完成 **P3 ↔ P4 契约冻结**，并同步回报 Master Agent；实际落地导出名与接线约束以 [ADR-011](../EXECUTION_DECISION_LOG.md) 为准。
 
 ---
@@ -416,9 +416,13 @@ wc -c AGENTS.md .agents/rules/*.md
 
 ## §6 Git 提交检查点（Git Commit Checkpoint）
 
-> **占位符（Placeholder）**：待 Backfill #1 完成后，由 `release-git-operator` 按作用域创建原子 Commit，并运行 `git rev-parse --short HEAD` 回填真实 SHA。
+> **状态**：`[x] DONE` — 已完成本地原子提交（`main...origin/main [ahead 3]`，待最终发布阶段推送）并完成 Backfill #2 SHA 回填。
 
-- **Stage 3.1 Commit SHA**：`[待原子提交后回填]`
-- **Stage 3.2 Commit SHA**：`[待原子提交后回填]`
-- **Commit Message 建议**：`feat(p4): add AST node-map inspector and zero-dep ASCII terminal renderer`
-- **已验证暂存边界**：`[待原子提交后回填]`
+- **Branch**：`main`（`main...origin/main [ahead 3]`，待最终发布阶段推送）
+- **Commit SHA（short）**：`0a8da20`
+- **Full Commit SHA**：`0a8da2052e2d9ca82c7600fe569c80efe7141d60`
+- **Commit Subject**：`feat(wave3): add semantic click-node-to-chat inspector and AST Unicode/ASCII terminal renderer`
+- **Diff Stat**：`24 files changed, 15322 insertions(+), 5127 deletions(-)`
+- **已验证暂存边界**：`src/core/{node-map,ascii-renderer}.ts`、`src/apps/{node-inspector,card-app,studio-app}.ts`、`src/apps/styles/{card,studio,tokens}.css`、`src/cli/index.ts`、`src/mcp/worker.ts`、`tests/{node-map,ascii-renderer,mcp-apps}.test.ts`、`dist/{cli.cjs,mcp-worker.cjs,ui/*.html}` 及 Wave 3 治理账本 / P2-P3 Backfill #2 同步改动（共 24 文件，联合原子提交）
+- **Master Tracker Synced (`00_MASTER_IMPLEMENTATION_PLAN.md` §5)**：`[x] DONE`（SHA `0a8da20`）
+- **Backfill #2 Completed**：`[x]` 真实 Commit SHA 与变更统计已回填

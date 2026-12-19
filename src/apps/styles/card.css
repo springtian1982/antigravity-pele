@@ -116,6 +116,8 @@
 
 .pele-stage {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-inline-size: 0;
   min-block-size: 120px;
   overflow: hidden;
@@ -123,10 +125,6 @@
   touch-action: none;
   user-select: none;
   background: var(--pele-bg);
-}
-
-.pele-card.has-inspector .pele-stage {
-  padding-block-end: 64px;
 }
 
 .pele-stage.is-dragging {
@@ -216,13 +214,33 @@
   }
 }
 
-/* Card inspector bar uses 8px rounded bar matching DESIGN.md §3.2 */
+/* Card inspector bar docks as a normal-flow bottom strip so it NEVER overlaps nodes or edges */
 .pele-card .pele-inspector-slot,
 .pele-card .pele-inspector-bar {
-  inset-block-end: 10px;
-  max-inline-size: calc(100% - 16px);
-  padding: 4px 10px;
-  border-radius: 8px;
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin-block-start: auto;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 40px;
+  padding: 6px 12px;
+  justify-content: space-between;
+  border: none;
+  border-block-start: 1px solid var(--pele-border);
+  border-radius: 0;
+  background: var(--pele-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+  cursor: default;
+  user-select: auto;
+  touch-action: auto;
+  flex-shrink: 0;
+}
+
+.pele-card .pele-inspector-slot[hidden],
+.pele-card .pele-inspector-bar[hidden] {
+  display: none;
 }
 
 .pele-card-error {

@@ -373,6 +373,8 @@ export interface ComputeCardHeightInput {
   payloadMaxHeight?: number;
   hostMaxHeight?: number;
   headerHeight?: number;
+  /** Optional vertical chrome outside header + diagram canvas (body padding, card border, docked inspector bar). */
+  chromeHeight?: number;
   padding?: number;
 }
 
@@ -411,9 +413,13 @@ export function computeCardFrameHeight(input: ComputeCardHeightInput): {
   }
 
   const headerH = input.headerHeight ?? 44;
+  const chromeH =
+    typeof input.chromeHeight === 'number' && Number.isFinite(input.chromeHeight) && input.chromeHeight > 0
+      ? Math.ceil(input.chromeHeight)
+      : 0;
   return {
     canvasHeight,
-    totalHeight: canvasHeight + headerH,
+    totalHeight: canvasHeight + headerH + chromeH,
     effectiveMaxHeight,
   };
 }

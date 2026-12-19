@@ -19,11 +19,12 @@ description: Offline deterministic core, Pele AST Map/Set rules, scoped CSS them
   - `gantt`: `links`, `byId` (`Map`); `includeSet`, `excludeSet` (`Set`); `sections`, `tasks` (`Array`).
   - `class`: `classes`, `notes`, `namespaces`, `styleClasses`, `withCssClass` (`Map`).
   - `er`: `entities`, `classes`, `subgraphLookup` (`Map`); `claimed` (`Set`).
-- MUST guard collection iteration with `instanceof Map` / `instanceof Set` (use `.entries()`, `.values()`, or `Array.from()`). Never assume plain JS objects for AST dictionaries.
+- MUST guard collection iteration with `instanceof Map` / `instanceof Set` (use `.entries()`, `.values()`, or `Array.from()`). Never assume plain JS objects for AST dictionaries — applies across `src/core/node-map.ts` and `src/core/ascii-renderer.ts` (`P-001`, `P-013`).
+- `obsidianmd/pele@1.13.0` enforces a `50,000`-character source ceiling per diagram (`P-011`).
 
 ## 3. Scoped Theme Tokens (`--pele-*`)
 - Encapsulate ALL theme CSS custom properties strictly inside container selectors (e.g., `#pele-card`, `.pele-studio`, exported `<svg>`). NEVER write `--pele-*` variables or overrides onto host `:root`.
-- Current `src/core/palette.ts` supports `flexoki` (`flexoki-light`/`flexoki-dark`), `gov` (`gov-light`/`gov-dark`), and `host`; Wave 1 extends the palette to 5 families by adding `github` (`github-light`/`github-dark`) and `print-mono`.
+- `src/core/palette.ts` supports 5 theme families: `flexoki` (`flexoki-light`/`flexoki-dark`), `gov` (`gov-light`/`gov-dark`), `github` (`github-light`/`github-dark`), `print-mono`, and `host`.
 - Re-use `normalizeThemeMode`, `buildThemeCss`, `buildInteractiveThemeCss`, and `injectStandaloneSvgTheme` instead of duplicating hex maps inline.
 - Standalone `.svg` exports must remain adaptive via `prefers-color-scheme` when rendered in auto mode (`flexoki`, `gov`, `github`).
 
@@ -38,6 +39,8 @@ Every local disk write to Markdown or `.mmd`/`.mermaid` files MUST pass all four
 ## 5. Distribution, Launcher & Licensing Invariants
 - Keep `"command": "node"` in `mcp_config.json` so Antigravity falls back to bundled `agy-node` when system Node.js is absent (Pitfall P-006).
 - Every built bundle in `dist/` MUST preserve `SPDX-License-Identifier: MIT` and `springtian@gmail.com`; bundles embedding `pele` MUST also preserve `springtian <springtian@gmail.com>`, `kepano`, and `Lucide Icons` notices (enforced by `tests/core.test.ts`, Pitfall P-004).
+- `.antigravity-plugin/plugin.json` and root `plugin.json` MUST remain byte-identical; validate via `node scripts/validate-staging.mjs` (0 warnings, `agents: 1, sidecars: 0, hooks: 0`) so dual-manifest shadowing is avoided (`P-008`).
+- In `scripts/build.mjs`, pass function replacers to `String.prototype.replace()` when embedding minified JS so `$'`/`$&`/`$$` sequences are never expanded (`P-010`).
 - `dist/cli.cjs` MUST begin with `#!/usr/bin/env node\n` on line 1.
 - Do NOT ship an active Shell `hooks.json` in the plugin root (triggers Antigravity `v2.42.0` `Needs review` dialog). Ship optional templates under `templates/` instead.
 - Retain `agy-pele` CLI shim and `pele_open_in_studio` tool alias for backward compatibility.

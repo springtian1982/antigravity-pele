@@ -1,14 +1,15 @@
-# `agy-pele` 命令行完全手册
+# `pele-diagrams`（别名：`agy-pele`）命令行完全手册
 
-`agy-pele` 是随 `antigravity-pele` 附带的跨平台（Windows / Linux）独立命令行工具，无需打开桌面 IDE 即可完成图表渲染、批量提取、语法严格校验与本地热更新预览。
+`pele-diagrams` 是随插件分发的跨平台（Windows / Linux）零依赖命令行工具（保留 `agy-pele` 完全等价别名），核心命令 100% 离线运行、零 Chromium、零 API Key。可选的 `ai` 子命令独立打包于 `dist/ai-cli.cjs`，仅在显式调用时懒加载。
 
 ---
 
 ## 全局选项
 
 ```bash
-agy-pele --help       # 查看命令帮助
-agy-pele --version    # 查看当前版本（例：agy-pele 0.1.0）
+pele-diagrams --help       # 查看命令帮助
+pele-diagrams --version    # 输出：pele-diagrams 1.0.0
+agy-pele --version         # 等价别名，同样输出：pele-diagrams 1.0.0
 ```
 
 ---
@@ -17,181 +18,171 @@ agy-pele --version    # 查看当前版本（例：agy-pele 0.1.0）
 
 | 子命令 | 用途 | 常用场景 |
 | :--- | :--- | :--- |
-| `render` | 将单个 `.mmd` 文件或标准输入渲染为 `.svg` 或 `.html` 卡片 | 快捷出图、脚本管道生成图表 |
-| `check` | 扫描文件或目录中的 `.md` / `.mmd`，校验语法与 GitHub 兼容性 | 本地检查、Git Pre-commit、CI 流水线 |
-| `extract` | 从 Markdown 文档中批量提取全部 Mermaid 代码块并生成 `manifest.json` | 静态站点构建、论文/报告配图导出 |
-| `upgrade-cards` | 原位无损升级历史已生成的 `pele-*.html` 卡片至最新模板与自适应运行时 | 插件升级后刷新历史对话中的旧图表 |
-| `preview` | 启动本地 HTTP 服务并在默认浏览器打开 Pele Studio | 脱离 IDE 单独调试整库图表 |
+| `render` | 将 `.mmd` 或标准输入渲染为 `svg`、`html`、`ascii`、`unicode`、`kitty` 或 `iterm2` | 出图、SSH 终端字符画、独立 HTML 卡片 |
+| `check` | 扫描 `.md` / `.markdown` / `.mmd` / `.mermaid` 并校验语法与兼容性 | 本地检查、Pre-commit、GitHub Actions PR 注解 |
+| `hook post-edit` | 快速校验单个刚修改的文件（忽略非图表扩展名） | 可选工作区编辑 Hook（`templates/workspace-hooks.json`） |
+| `mcp` | 启动 SEP-1865 MCP stdio 服务器 | 跨宿主配置（如 `npx -y pele-diagrams mcp`） |
+| `extract` | 从 Markdown 文档批量提取全部 Mermaid 代码块并输出 `manifest.json` | 静态站点构建、报告配图导出 |
+| `upgrade-cards` | 原位升级历史 `v0.1` 时期遗留的 `pele-*.html` 卡片 | 历史旧会话维护（只读保留工具） |
+| `preview` | 基于 `src/preview/server.ts` 启动零依赖本地 HTTP 热重载预览工作台 | 脱离 IDE 独立编辑整库图表 |
+| `ai` | 可选隔离 BYOK 命令（`audit-drift` / `from-image`，懒加载 `dist/ai-cli.cjs`） | PR 图表腐化审计、白板照片转 Mermaid |
 
 ---
 
-## 1. `agy-pele render`
-
-将单个图源码文件或标准输入（`-`）编译为独立 SVG 或交互式 HTML 工作卡。
+## 1. `pele-diagrams render`
 
 ### 语法
 
 ```bash
-agy-pele render [input.mmd | -] [-o <out.svg|out.html>] [-f svg|html] [--theme <mode>] [--title <str>] [--height auto|compact|<px>] [--max-height <px>]
+pele-diagrams render [input.mmd | -] [-o <out.svg|out.html|out.txt>] [-f svg|html|ascii|unicode|kitty|iterm2] [--width <n>] [--theme <mode>] [--title <str>] [--height auto|compact|<px>] [--max-height <px>]
 ```
 
 ### 参数说明
 
 | 参数 | 说明 | 默认值 |
 | :--- | :--- | :--- |
-| `[input.mmd \| -]` | 输入文件路径，或使用 `-` / 管道从 `stdin` 读取 | （若 stdin 非 TTY 则自动读取 stdin） |
-| `-o, --output <path>` | 输出文件路径；未指定时直接打印到 `stdout` | 打印到标准输出 |
-| `-f, --format <svg\|html>` | 显式指定输出格式；未指定时根据 `-o` 扩展名判断 | `svg` |
-| `--theme <mode>` | `flexoki`（默认暖墨亮暗自适应）、`flexoki-light`、`flexoki-dark`、`gov-light`（政务清爽浅色）、`gov`（政务清爽自动）、`gov-dark`、`host` | `flexoki` |
+| `[input.mmd \| -]` | 输入文件路径，或 `-` / 管道从 `stdin` 读取 | 若 `stdin` 非 TTY 则自动读 `stdin` |
+| `-o, --output <path>` | 输出文件路径；省略时写入 `stdout` | 打印到标准输出 |
+| `-f, --format <fmt>` | `svg`、`html`、`ascii`、`unicode`、`kitty`、`iterm2` | 若 `-o` 以 `.html` 结尾则为 `html`，否则 `svg` |
+| `-w, --width <n>` | 终端字符画（`ascii` / `unicode` / `kitty` / `iterm2` 回退）最大列宽（最小夹紧 `32`） | `80` |
+| `--theme <mode>` | **5 族 11 变体**：`flexoki` / `flexoki-light` / `flexoki-dark`、`gov` / `gov-light` / `gov-dark`、`github` / `github-light` / `github-dark`、`print-mono`、`host` | `flexoki` |
 | `--title <str>` | HTML 卡片顶栏标题（仅 `-f html` 有效） | 输入文件名或 `Mermaid Diagram` |
-| `--height <mode>` | HTML 卡片工作区高度：`auto`、`compact`（`<= 416px`）或数字像素如 `680` | `auto` |
-| `--max-height <px>` | `auto` 模式下的最大高度上限（范围 `200–4000`） | HTML 独立页默认 `2400` |
+| `--height <mode>` | HTML 卡片工作区高度：`auto`、`compact`（`<= 416px`）或数字像素 | `auto` |
+| `--max-height <px>` | 独立 HTML 卡片 `auto` 模式上限（范围 `200–4000`） | `2400` |
+
+> **Kitty / iTerm2 说明**：未安装可选光栅化包 `@resvg/resvg-js` 时，CLI 会在 `stderr` 提示原因并自动优雅回退为 `unicode` 字符画。
 
 ### 使用示例
 
 ```bash
-# Linux: 从文件生成亮暗自适应 SVG
-agy-pele render arch.mmd -o arch.svg
+# 生成 GitHub Primer 浅色 SVG
+pele-diagrams render arch.mmd -o arch.svg --theme github-light
 
-# Linux: 通过管道生成固定深色 Flexoki 交互式 HTML（竖版自适应高度）
-cat flow.mmd | agy-pele render - -f html -o flow.html --theme flexoki-dark --title "部署流程" --height auto
+# 生成黑白印刷版（含虚线序列区分）SVG
+pele-diagrams render metrics.mmd -o metrics.svg --theme print-mono
 
-# Linux: 生成政务清爽风格交互式 HTML 卡片（默认纯白 + 政务蓝高对比）
-cat flow.mmd | agy-pele render - -f html -o gov-flow.html --theme gov-light --title "政务审批协同流程"
-```
+# 终端 Unicode 字符画（默认 80 列）
+cat flow.mmd | pele-diagrams render - -f unicode --width 80
 
-```powershell
-# Windows PowerShell: 从管道传入源码并导出浅色 SVG
-"flowchart TD; A[用户] --> B[Pele CLI]; B --> C[SVG]" | agy-pele render - -o diagram.svg --theme flexoki-light
+# 纯 ASCII 输出（兼容无 UTF-8 宽字符环境）
+cat flow.mmd | pele-diagrams render - -f ascii --width 100
+
+# 生成独立交互式 HTML 工作卡
+cat flow.mmd | pele-diagrams render - -f html -o flow.html --theme flexoki-dark --title "部署流程"
 ```
 
 ---
 
-## 2. `agy-pele check`
+## 2. `pele-diagrams check`
 
-递归扫描一个或多个文件/目录（`.md`、`.markdown`、`.mmd`、`.mermaid`），精确校验所有图表的语法并在错误时输出精确到宿主 Markdown 文件的**行号与列号**。
+递归扫描文件或目录（跳过 `node_modules`、`.git`、`dist`、`.test-dist`、`.next`、`.turbo`、`coverage`），定位语法错误与严格模式兼容警告的精确行列号。
 
 ### 语法
 
 ```bash
-agy-pele check <paths...> [--strict-mermaid] [--json]
+pele-diagrams check <paths...> [--strict-mermaid] [--json] [--format text|json|github-actions]
 ```
-
-> 若省略 `<paths...>`，默认扫描当前工作目录 `.`。工具会自动跳过 `node_modules`、`.git`、`dist`、`.test-dist`、`.next`、`.turbo`、`coverage` 等构建依赖目录。
-
-### 参数说明
 
 | 参数 | 说明 |
 | :--- | :--- |
-| `--strict-mermaid` | 开启严格兼容性检查：若项目 `.md` 中的 ```` ```mermaid ```` 代码块使用了 10 种 Pele 专属扩展类型，会发出 `pele-exclusive-diagram` 警告并使退出码返回 `1`（确保 GitHub / GitLab 可原生渲染） |
-| `--json` | 输出结构化 JSON 诊断报告（含 `ok`、`filesScanned`、`blocksChecked`、`errorCount`、`warningCount`、`diagnostics`），便于 CI 与脚本解析 |
-
-### 退出码
-
-- `0`：所有图表语法正确（开启 `--strict-mermaid` 时同时要求 `warningCount === 0`）。
-- `1`：存在至少一个语法错误，或开启 `--strict-mermaid` 后发现 Pele 专属语法警告。
+| `--strict-mermaid` | 若 ```` ```mermaid ```` 代码块包含 10 种 Pele 专属扩展类型，发出 `pele-exclusive-diagram` 警告并返回退出码 `1` |
+| `--format <fmt>` | 输出格式：`text`（默认）、`json` 或 `github-actions`（输出 `::error` / `::warning file=...,line=...,col=...,title=...::` 注解） |
+| `--json` | `--format json` 简写（不可与非 `json` 的 `--format` 混用） |
 
 ### 示例
 
 ```bash
-# 校验 README 与 docs 目录，确保 GitHub 100% 兼容
-agy-pele check README.md docs/ --strict-mermaid
-
-# 输出 JSON 报告
-agy-pele check docs/ --strict-mermaid --json
+pele-diagrams check README.md docs/ --strict-mermaid
+pele-diagrams check . --strict-mermaid --format github-actions
 ```
 
 ---
 
-## 3. `agy-pele extract`
+## 3. `pele-diagrams hook post-edit`
 
-提取 Markdown 文件中的所有 ```` ```mermaid ````（或 `~~~mermaid`）围栏代码块，按顺序批量编译为 SVG 或 HTML 卡片，并在输出目录生成索引文件 `manifest.json`。
-
-### 语法
+专为编辑器或 Agent 钩子设计的单文件校验命令。若传入文件不是 `.md`/`.markdown`/`.mmd`/`.mermaid` 或不存在，则直接跳过并返回退出码 `0`。也可从 `stdin` 读取含 `tool_input.file_path` / `file_path` / `path` 的 JSON。
 
 ```bash
-agy-pele extract <file.md> -o <out-dir> [-f svg|html] [--theme <mode>] [--height auto|compact|<px>] [--max-height <px>] [--json]
+pele-diagrams hook post-edit [file] [--strict-mermaid] [--json] [--soft]
 ```
 
-### 输出产物示例
-
-执行 `agy-pele extract docs/design.md -o ./out -f svg` 后，目录 `./out` 将包含：
-- `01-flowchart-system-overview.svg`
-- `02-sequence-auth-flow.svg`
-- `manifest.json`（记录每个图表的 `index`、`title`、`diagramType`、`width`、`height`、`codeStartLine`、`file`、`outputPath`）
+- `--soft`：即使发现诊断问题仍返回退出码 `0`（适合非阻断提示模式）。
 
 ---
 
-## 4. `agy-pele upgrade-cards`
+## 4. `pele-diagrams mcp`
 
-因为每张 `pele-*.html` 卡片都是自包含静态 HTML 文件，单纯重启插件默认只会影响新生成的卡片。借助每张卡片内嵌保存的 `<script id="pele-card-meta">` 与原始源码 `<code id="pele-source-code">`，`upgrade-cards` 可以**在不改变原文件路径（`file:///...`）的前提下**，将历史会话中旧版卡片原位重编译为最新的自适应高度（`height: "auto"`）、`自适应` / `全屏` 工具栏与客户端运行时。
+启动 SEP-1865 MCP stdio 服务器（`dist/mcp.cjs`），供外部 MCP 客户端直接挂载：
 
-### 语法
-
-```bash
-agy-pele upgrade-cards [paths...] [--dry-run] [--json]
-```
-
-| 参数 | 说明 | 默认值 |
-| :--- | :--- | :--- |
-| `[paths...]` | 指定要扫描升级的 `.html` 文件或目录 | 默认扫描 `~/.gemini/antigravity/brain`（Windows 为 `%USERPROFILE%\.gemini\antigravity\brain`） |
-| `--dry-run` | 仅预览哪些历史卡片会被升级，不修改磁盘文件 | 关闭 |
-| `--json` | 输出结构化 JSON 汇总报告 | 关闭 |
-
-### 示例
-
-```bash
-# 一键原位升级本机所有历史 Antigravity 会话中的 Pele 卡片（node scripts/install.mjs 亦会自动调用）
-agy-pele upgrade-cards
-
-# 预览某个目录中有多少旧版卡片待升级
-agy-pele upgrade-cards ./docs --dry-run
+```json
+{
+  "mcpServers": {
+    "pele": {
+      "command": "node",
+      "args": ["<path-to-plugin>/dist/mcp.cjs"]
+    }
+  }
+}
 ```
 
 ---
 
-## 5. `agy-pele preview`
+## 5. `pele-diagrams extract`
 
-启动轻量本地 HTTP 服务，在浏览器中打开独立版 **Pele Studio**，支持监控指定文件或整个工作区目录。
-
-### 语法
+批量提取 Markdown 中的 Mermaid 代码块并生成 `manifest.json`：
 
 ```bash
-agy-pele preview [target] [--port <num>] [--no-open] [--no-watch]
+pele-diagrams extract <file.md> -o <out-dir> [-f svg|html] [--theme <mode>] [--height auto|compact|<px>] [--max-height <px>] [--json]
 ```
-
-| 参数 | 说明 | 默认值 |
-| :--- | :--- | :--- |
-| `[target]` | 要预览的文件或项目目录 | 当前目录 `.` |
-| `-p, --port <num>` | 监听端口（`0` 表示系统自动分配空闲端口） | `0` |
-| `--no-open` | 仅启动服务并打印访问 URL（含一次性鉴权 Token），不自动拉起浏览器 | 自动打开浏览器 |
-| `--no-watch` | 关闭文件变化监听（依赖客户端轮询） | 默认开启 `fs.watch` |
 
 ---
 
-## CI / Git 自动化集成示例
+## 6. `pele-diagrams upgrade-cards`
 
-### Git `pre-commit` 钩子
-
-在 `.git/hooks/pre-commit` 中加入：
+只读保留的历史维护工具，用于将 `v0.1` 时期已写入 `~/.gemini/antigravity/brain/` 的静态 `pele-*.html` 卡片原位升级至最新模板：
 
 ```bash
-#!/usr/bin/env sh
-agy-pele check README.md docs/ --strict-mermaid || exit 1
+pele-diagrams upgrade-cards [paths...] [--dry-run] [--json]
 ```
 
-### GitHub Actions 工作流（使用仓库内置 CLI 检查文档）
+---
 
-```yaml
-name: Check Mermaid Diagrams
-on: [push, pull_request]
-jobs:
-  check-diagrams:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - run: agy-pele check README.md docs/ --strict-mermaid
+## 7. `pele-diagrams preview`
+
+基于零依赖 `src/preview/server.ts`（已彻底取代退役的 `sidecars/pele_studio/`）启动仅绑定 `127.0.0.1` 的本地实时预览工作台，带一次性随机鉴权 Token、四道防线安全写回与 `fs.watch` 监听：
+
+```bash
+pele-diagrams preview [target] [--port <num>] [--no-open] [--no-watch]
 ```
+
+---
+
+## 8. `pele-diagrams ai`（可选隔离 BYOK 模块）
+
+> **隔离保证**：核心产物（`dist/cli.cjs`、`dist/mcp.cjs`、`dist/mcp-worker.cjs`、`dist/ui/*.html`）**零 `@google/genai`、零外网 `fetch`**。仅当显式运行 `pele-diagrams ai` 时，CLI 才会在运行时按需加载 `dist/ai-cli.cjs`（基于 Node 20+ 原生 `fetch` 与 `Api-Revision: 2026-05-20`）。未配置 `GEMINI_API_KEY` 时返回退出码 `2` 并提示配置方式（`--help` 与 `--dry-run` 无需 Key）。
+
+### A. 架构图腐化审计（`ai audit-drift`）
+
+调用 `POST /v1beta/decisions`（默认模型 `gemini-decision-2`，0 输出 Token），结合 Git diff 检测文档图表是否过期，完整接受 `[0, 1]` 范围的 `noul` 值并区分 `scoreClusterConfidence` 与 `topProbability`。
+
+```bash
+pele-diagrams ai audit-drift [--since <git-ref>] [--docs <paths...>] [--config .pele-drift.json] [--model gemini-decision-2] [--format text|json|github-actions] [--dry-run]
+```
+
+### B. 图片/白板草图转校验 Mermaid（`ai from-image`）
+
+调用 `POST /v1/interactions`（`gemini-4-hydrogen` / `gemini-4-neon` / `gemini-4-carbon`，使用离散 `thinking_level`，禁传 `temperature`/`top_p`/`top_k`/`thinking_budget`），并结合本地 `<1ms` `validateDiagram()` 与 `previous_interaction_id` 执行最多 `2` 轮状态化自修复。
+
+```bash
+pele-diagrams ai from-image <imagePath> [-o <out.mmd|out.svg|out.html>] [-f mmd|svg|html] [--type <diagramTypeHint>] [--model gemini-4-hydrogen|gemini-4-neon|gemini-4-carbon] [--thinking-level low|medium|high|xhigh] [--theme <mode>] [--max-repairs 2] [--json]
+```
+
+---
+
+## CI / Git 自动化集成（直接使用 `templates/`）
+
+仓库 `templates/` 目录已内置三个零配置模板（插件根包默认不捆绑活跃 `hooks.json`）：
+
+- **GitHub Actions**：复制 `templates/github-actions-pele-check.yml` 至 `.github/workflows/pele-check.yml`。
+- **Git `pre-commit`**：复制 `templates/pre-commit-pele-check.sh` 至 `.git/hooks/pre-commit` 并 `chmod +x`。
+- **工作区 PostToolUse Hook**：复制 `templates/workspace-hooks.json` 至 `.agents/hooks.json`。

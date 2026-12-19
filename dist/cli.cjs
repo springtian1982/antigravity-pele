@@ -43,6 +43,7 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 var import_node_child_process3 = require("node:child_process");
 var import_node_fs8 = __toESM(require("node:fs"), 1);
+var import_node_module2 = require("node:module");
 var import_node_path9 = __toESM(require("node:path"), 1);
 
 // src/core/ascii-renderer.ts
@@ -26617,7 +26618,7 @@ async function startStandalonePreviewServer(options = {}) {
 }
 
 // src/cli/index.ts
-var VERSION = "0.2.0";
+var VERSION = "1.0.0";
 var DIAGRAM_FILE_EXTS = /* @__PURE__ */ new Set([".md", ".markdown", ".mmd", ".mermaid"]);
 function printHelp() {
   process.stdout.write(`pele-diagrams (alias: agy-pele) v${VERSION} \u2014 Cross-platform Mermaid 12.1 & Pele renderer
@@ -26630,6 +26631,9 @@ Usage:
   pele-diagrams extract <file.md> -o <out-dir> [-f svg|html] [--theme <mode>] [--height auto|compact|<px>] [--max-height <px>] [--json]
   pele-diagrams upgrade-cards [paths...] [--dry-run] [--json]
   pele-diagrams preview [target] [--port <num>] [--no-open] [--no-watch]
+  pele-diagrams ai audit-drift [--since <git-ref>] [--docs <paths...>] [--config .pele-drift.json] [--model gemini-decision-2] [--format text|json|github-actions] [--dry-run]
+  pele-diagrams ai from-image <imagePath> [-o <out.mmd|out.svg|out.html>] [-f mmd|svg|html] [--type <hint>] [--model gemini-4-hydrogen|gemini-4-neon|gemini-4-carbon] [--thinking-level low|medium|high|xhigh] [--theme <mode>] [--max-repairs 2] [--json]
+  pele-diagrams ai --help
   pele-diagrams --help | --version
 
 Themes:
@@ -27140,6 +27144,19 @@ function handleUpgradeCards(args) {
   }
   return summary.ok ? 0 : 1;
 }
+async function handleAi(args) {
+  const aiEntry = import_node_path9.default.join(import_node_path9.default.dirname(__filename), "ai-cli.cjs");
+  if (!import_node_fs8.default.existsSync(aiEntry)) {
+    throw new Error(`Missing optional AI CLI bundle: ${aiEntry}`);
+  }
+  const localRequire = (0, import_node_module2.createRequire)(__filename);
+  const aiMod = localRequire("./ai-cli.cjs");
+  const runner = aiMod.runAiCommand ?? aiMod.runAiCli;
+  if (typeof runner !== "function") {
+    throw new Error("Invalid ai-cli.cjs bundle: missing runAiCommand export.");
+  }
+  return runner(args);
+}
 async function runCli(argv) {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === "-h" || cmd === "--help" || cmd === "help") {
@@ -27158,6 +27175,7 @@ async function runCli(argv) {
   if (cmd === "extract") return handleExtract(rest);
   if (cmd === "upgrade-cards") return handleUpgradeCards(rest);
   if (cmd === "preview") return handlePreview(rest);
+  if (cmd === "ai") return handleAi(rest);
   throw new Error(`Unknown command: ${cmd}. Run "pele-diagrams --help" for usage.`);
 }
 runCli(process.argv.slice(2)).then((code) => {

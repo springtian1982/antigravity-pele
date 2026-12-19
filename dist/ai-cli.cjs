@@ -5,14 +5,228 @@
  * Bundles pele v1.13.0 — Copyright (c) 2026 kepano (MIT) & Lucide Icons (ISC).
  * See LICENSE and THIRD_PARTY_NOTICES.md for full license texts.
  */
-import { createRequire as __peleCreateRequire } from "node:module"; const require = __peleCreateRequire(import.meta.url);
+"use strict";
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to2, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to2, key) && key !== except)
+        __defProp(to2, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to2;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// src/sidecar/server.ts
-import crypto2 from "node:crypto";
-import fs5 from "node:fs";
-import http from "node:http";
-import path4 from "node:path";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
+// src/ai/index.ts
+var index_exports = {};
+__export(index_exports, {
+  DECISIONS_ENDPOINT: () => DECISIONS_ENDPOINT,
+  DEFAULT_DECISION_MODEL: () => DEFAULT_DECISION_MODEL,
+  DEFAULT_DRIFT_CONFIG: () => DEFAULT_DRIFT_CONFIG,
+  DEFAULT_GEMINI_BASE_URL: () => DEFAULT_GEMINI_BASE_URL,
+  DEFAULT_IMAGE_MODEL: () => DEFAULT_IMAGE_MODEL,
+  DEPRECATED_MODELS: () => DEPRECATED_MODELS,
+  FORBIDDEN_GEMINI4_PARAMS: () => FORBIDDEN_GEMINI4_PARAMS,
+  GEMINI_API_REVISION: () => GEMINI_API_REVISION,
+  GeminiApiError: () => GeminiApiError,
+  INTERACTIONS_ENDPOINT: () => INTERACTIONS_ENDPOINT,
+  MAX_DIAGRAMS_PER_CHUNK: () => MAX_DIAGRAMS_PER_CHUNK,
+  MAX_REPAIR_TURNS_CAP: () => MAX_REPAIR_TURNS_CAP,
+  MissingApiKeyError: () => MissingApiKeyError,
+  NB3_MIN_TIMEOUT_MS: () => NB3_MIN_TIMEOUT_MS,
+  assertNoForbiddenParams: () => assertNoForbiddenParams,
+  assertSupportedModel: () => assertSupportedModel,
+  auditDiagramsDrift: () => auditDiagramsDrift,
+  chunkDiagrams: () => chunkDiagrams,
+  collectDiagramTargets: () => collectDiagramTargets,
+  collectGitDiff: () => collectGitDiff,
+  detectImageMimeType: () => detectImageMimeType,
+  extractDiagramCode: () => extractDiagramCode,
+  extractInteractionOutputText: () => extractInteractionOutputText,
+  formatDriftSummary: () => formatDriftSummary,
+  geminiPostJson: () => geminiPostJson,
+  generateDiagramFromImage: () => generateDiagramFromImage,
+  loadDriftConfig: () => loadDriftConfig,
+  parseDriftDecisionResponse: () => parseDriftDecisionResponse,
+  redactApiKey: () => redactApiKey,
+  renderFromImageOutput: () => renderFromImageOutput,
+  resolveDefaultThinkingLevel: () => resolveDefaultThinkingLevel,
+  resolveGeminiConfig: () => resolveGeminiConfig,
+  runAiCli: () => runAiCli,
+  runAiCommand: () => runAiCommand,
+  validateImageModelAndThinking: () => validateImageModelAndThinking
+});
+module.exports = __toCommonJS(index_exports);
+var import_node_path4 = __toESM(require("node:path"), 1);
+
+// src/core/markdown.ts
+var import_node_crypto = __toESM(require("node:crypto"), 1);
+var import_node_fs = __toESM(require("node:fs"), 1);
+var import_node_path = __toESM(require("node:path"), 1);
+function hashCode(code) {
+  const normalized = code.replace(/\r\n/g, "\n");
+  return import_node_crypto.default.createHash("sha256").update(normalized, "utf8").digest("hex").slice(0, 16);
+}
+function splitLinesWithOffsets(raw) {
+  const lines = [];
+  let pos = 0;
+  while (pos <= raw.length) {
+    const lfIdx = raw.indexOf("\n", pos);
+    if (lfIdx === -1) {
+      lines.push({
+        text: raw.slice(pos),
+        startOffset: pos,
+        endOffset: raw.length,
+        eolLength: 0
+      });
+      break;
+    }
+    const hasCr = lfIdx > pos && raw.charCodeAt(lfIdx - 1) === 13;
+    const textEnd = hasCr ? lfIdx - 1 : lfIdx;
+    lines.push({
+      text: raw.slice(pos, textEnd),
+      startOffset: pos,
+      endOffset: textEnd,
+      eolLength: hasCr ? 2 : 1
+    });
+    pos = lfIdx + 1;
+    if (pos === raw.length) {
+      break;
+    }
+  }
+  return lines;
+}
+function extractTitleHint(info, code, lastHeading, index) {
+  if (info && info.trim()) {
+    const cleaned = info.trim().replace(/^["']|["']$/g, "");
+    if (cleaned) return cleaned;
+  }
+  const fmMatch = /^---\n[\s\S]*?title:\s*["']?([^\n"']+)["']?[\s\S]*?\n---/m.exec(code);
+  if (fmMatch?.[1]?.trim()) return fmMatch[1].trim();
+  const titleLine = /^\s*title\s+([^\r\n]+)/m.exec(code);
+  if (titleLine?.[1]?.trim()) return titleLine[1].trim();
+  if (lastHeading) return lastHeading;
+  return `Diagram ${index + 1}`;
+}
+function extractMermaidBlocks(markdownContent) {
+  const eol = markdownContent.includes("\r\n") ? "\r\n" : "\n";
+  const lines = splitLinesWithOffsets(markdownContent);
+  const blocks = [];
+  const openFenceRe = /^([ \t]*)(`{3,}|~{3,})[ \t]*([^\r\n]*)$/;
+  const headingRe = /^#{1,6}\s+(.+?)\s*#*$/;
+  let inOtherFence = false;
+  let otherFenceChar = "";
+  let otherFenceLen = 0;
+  let inMermaid = false;
+  let mIndent = "";
+  let mFenceChar = "";
+  let mFenceLen = 0;
+  let mInfo = "";
+  let mFenceStartLine = 0;
+  let mCodeStartLine = 0;
+  let mCodeStartOffset = 0;
+  let mCodeLines = [];
+  let lastHeading;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const lineNum = i + 1;
+    if (inOtherFence) {
+      const trimmed = line.text.trimStart();
+      if (trimmed.startsWith(otherFenceChar.repeat(otherFenceLen)) && trimmed.slice(otherFenceLen).replace(new RegExp(`^${otherFenceChar}+`), "").trim() === "") {
+        inOtherFence = false;
+      }
+      continue;
+    }
+    if (inMermaid) {
+      const trimmed = line.text.trimStart();
+      const closeRe = new RegExp(`^${mFenceChar}{${mFenceLen},}[ \\t]*$`);
+      if (closeRe.test(trimmed)) {
+        const prevLine = lines[i - 1];
+        const codeEndOffset = mCodeLines.length === 0 ? mCodeStartOffset : prevLine.endOffset;
+        const code = mCodeLines.join("\n");
+        const index = blocks.length;
+        blocks.push({
+          index,
+          title: extractTitleHint(mInfo, code, lastHeading, index),
+          code,
+          indent: mIndent,
+          fenceStartLine: mFenceStartLine,
+          codeStartLine: mCodeStartLine,
+          fenceEndLine: lineNum,
+          codeStartOffset: mCodeStartOffset,
+          codeEndOffset,
+          blockHash: hashCode(code)
+        });
+        inMermaid = false;
+        mCodeLines = [];
+      } else {
+        const unindented = mIndent && line.text.startsWith(mIndent) ? line.text.slice(mIndent.length) : line.text;
+        mCodeLines.push(unindented);
+      }
+      continue;
+    }
+    const headingMatch = headingRe.exec(line.text);
+    if (headingMatch) {
+      lastHeading = headingMatch[1].trim();
+      continue;
+    }
+    const openMatch = openFenceRe.exec(line.text);
+    if (openMatch) {
+      const indent = openMatch[1];
+      const fence = openMatch[2];
+      const infoRaw = openMatch[3].trim();
+      const fenceChar = fence[0];
+      const fenceLen = fence.length;
+      const langToken = infoRaw.split(/\s+/)[0]?.toLowerCase() ?? "";
+      if (langToken === "mermaid") {
+        inMermaid = true;
+        mIndent = indent;
+        mFenceChar = fenceChar;
+        mFenceLen = fenceLen;
+        mInfo = infoRaw.slice("mermaid".length).trim();
+        mFenceStartLine = lineNum;
+        mCodeStartLine = lineNum + 1;
+        mCodeStartOffset = line.endOffset + line.eolLength;
+        mCodeLines = [];
+      } else {
+        inOtherFence = true;
+        otherFenceChar = fenceChar;
+        otherFenceLen = fenceLen;
+      }
+    }
+  }
+  return { eol, blocks };
+}
+function writeFileAtomic(filePath, content) {
+  import_node_fs.default.mkdirSync(import_node_path.default.dirname(filePath), { recursive: true });
+  const tmpPath = `${filePath}.pele-tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    import_node_fs.default.writeFileSync(tmpPath, content, "utf8");
+    import_node_fs.default.renameSync(tmpPath, filePath);
+  } finally {
+    try {
+      if (import_node_fs.default.existsSync(tmpPath)) import_node_fs.default.rmSync(tmpPath, { force: true });
+    } catch {
+    }
+  }
+}
 
 // src/core/palette.ts
 var FLEXOKI_LIGHT = {
@@ -439,77 +653,629 @@ function injectStandaloneSvgTheme(svg, mode = "flexoki") {
   return `${svg.slice(0, openTagEnd + 1)}${styleTag}${svg.slice(openTagEnd + 1)}`;
 }
 
-// src/core/platform.ts
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-var CONV_ID_RE = /^[0-9a-fA-F_-]{6,64}$/;
-function toFileUri(filePath) {
-  return pathToFileURL(path.resolve(filePath)).href;
-}
-function fromFileUri(uriOrPath) {
-  if (uriOrPath.startsWith("file://")) {
-    return fileURLToPath(uriOrPath);
+// src/ai/client.ts
+var GEMINI_API_REVISION = "2026-05-20";
+var DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
+var DEFAULT_TIMEOUT_MS = 6e4;
+var NB3_MIN_TIMEOUT_MS = 3e5;
+var FORBIDDEN_GEMINI4_PARAMS = [
+  "temperature",
+  "top_p",
+  "top_k",
+  "thinking_budget"
+];
+var FORBIDDEN_PARAM_SET = new Set(FORBIDDEN_GEMINI4_PARAMS);
+var DEPRECATED_MODELS = /* @__PURE__ */ new Set([
+  "gemini-4-argon",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-1.5-pro",
+  "gemini-1.5-flash"
+]);
+var DEPRECATED_MODEL_PREFIXES = ["gemini-2.5-", "gemini-2.0-", "gemini-1.5-"];
+var MissingApiKeyError = class extends Error {
+  code = "MISSING_GEMINI_API_KEY";
+  constructor(message = "GEMINI_API_KEY is not set. Set GEMINI_API_KEY in your environment to run optional `ai` commands (core rendering and validation remain 100% offline).") {
+    super(message);
+    this.name = "MissingApiKeyError";
   }
-  return path.resolve(uriOrPath);
-}
-function isValidConversationId(convId) {
-  return typeof convId === "string" && CONV_ID_RE.test(convId.trim());
-}
-function resolveAppDataDir(convId) {
-  const fromEnv = process.env.ANTIGRAVITY_APP_DATA_DIR?.trim();
-  if (fromEnv) return fromEnv;
-  const geminiRoot = path.join(os.homedir(), ".gemini");
-  const candidate = path.join(geminiRoot, "antigravity");
-  if (convId && isValidConversationId(convId)) {
-    const brainPath = path.join(candidate, "brain", convId.trim());
-    if (fs.existsSync(brainPath)) return candidate;
+};
+var GeminiApiError = class extends Error {
+  status;
+  endpoint;
+  constructor(endpoint, status, detail) {
+    super(`Gemini API request to ${endpoint} failed with HTTP ${status}: ${detail}`);
+    this.name = "GeminiApiError";
+    this.status = status;
+    this.endpoint = endpoint;
   }
-  return candidate;
+};
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function resolveBrainDir(convId) {
-  if (!isValidConversationId(convId)) {
-    throw new Error(`Invalid conversationId: ${String(convId)}`);
-  }
-  return path.join(resolveAppDataDir(convId), "brain", convId.trim());
-}
-function resolvePluginDataDir() {
-  const fromEnv = process.env.PLUGIN_DATA?.trim();
-  if (fromEnv) return path.resolve(fromEnv);
-  return path.join(resolveAppDataDir(), "plugin_data", "pele-diagrams");
-}
-function getStudioIndexPath() {
-  return path.join(resolvePluginDataDir(), "studio-index.json");
-}
-function realpathOrNearestParent(targetPath) {
-  const abs = path.resolve(targetPath);
-  try {
-    return fs.realpathSync(abs);
-  } catch {
-    const parent = path.dirname(abs);
-    if (parent === abs) return abs;
-    return path.join(realpathOrNearestParent(parent), path.basename(abs));
-  }
-}
-function isPathInsideAllowedRoots(candidatePath, allowedRoots) {
-  if (!candidatePath || allowedRoots.length === 0) return false;
-  const resolvedTarget = realpathOrNearestParent(candidatePath);
-  for (const root of allowedRoots) {
-    if (!root) continue;
-    let resolvedRoot;
-    try {
-      resolvedRoot = fs.realpathSync(path.resolve(root));
-    } catch {
-      resolvedRoot = path.resolve(root);
+function assertNoForbiddenParams(payload) {
+  const seen = /* @__PURE__ */ new WeakSet();
+  function walk(node, currentPath) {
+    if (typeof node !== "object" || node === null) return;
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        walk(node[i], `${currentPath}[${i}]`);
+      }
+      return;
     }
-    const rel = path.relative(resolvedRoot, resolvedTarget);
-    if (rel === "" || !rel.startsWith("..") && !path.isAbsolute(rel)) {
+    for (const key of Object.keys(node)) {
+      const nextPath = currentPath ? `${currentPath}.${key}` : key;
+      if (FORBIDDEN_PARAM_SET.has(key)) {
+        throw new Error(
+          `Forbidden deprecated parameter "${nextPath}" is not supported by Gemini 4 / Interactions API. Use generation_config.thinking_level instead.`
+        );
+      }
+      walk(node[key], nextPath);
+    }
+  }
+  walk(payload, "");
+}
+function assertSupportedModel(model) {
+  const trimmed = model.trim();
+  if (!trimmed) {
+    throw new Error("Model name must be a non-empty string.");
+  }
+  const normalized = trimmed.toLowerCase();
+  if (DEPRECATED_MODELS.has(normalized) || DEPRECATED_MODEL_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
+    throw new Error(
+      `Model "${model}" is deprecated or shut down. Use "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", or "gemini-decision-2" instead.`
+    );
+  }
+}
+function redactApiKey(text, apiKey) {
+  if (!apiKey) return text;
+  let result = text.split(apiKey).join("[REDACTED]");
+  const encoded = encodeURIComponent(apiKey);
+  if (encoded && encoded !== apiKey) {
+    result = result.split(encoded).join("[REDACTED]");
+  }
+  return result;
+}
+function normalizeBaseUrl(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return DEFAULT_GEMINI_BASE_URL;
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(`Invalid PELE_GEMINI_API_BASE URL: "${trimmed}"`);
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error(`PELE_GEMINI_API_BASE must use http or https protocol (got "${parsed.protocol}").`);
+  }
+  return trimmed.replace(/\/+$/, "");
+}
+function resolveGeminiConfig(opts = {}) {
+  const rawKey = opts.apiKey !== void 0 ? opts.apiKey : process.env.GEMINI_API_KEY ?? "";
+  const apiKey = rawKey.trim();
+  if (!apiKey) {
+    throw new MissingApiKeyError();
+  }
+  const rawBase = opts.baseUrl !== void 0 ? opts.baseUrl : process.env.PELE_GEMINI_API_BASE ?? DEFAULT_GEMINI_BASE_URL;
+  const baseUrl = normalizeBaseUrl(rawBase);
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error(`Invalid timeoutMs: ${String(timeoutMs)}`);
+  }
+  return { apiKey, baseUrl, timeoutMs };
+}
+async function geminiPostJson(endpointPath, body, opts = {}) {
+  const { apiKey, baseUrl, timeoutMs } = resolveGeminiConfig(opts);
+  if (typeof body.model === "string") {
+    assertSupportedModel(body.model);
+  }
+  assertNoForbiddenParams(body);
+  const fetchFn = opts.fetchImpl ?? globalThis.fetch;
+  if (typeof fetchFn !== "function") {
+    throw new Error("Node.js 20+ global fetch is required for optional AI commands.");
+  }
+  const url = `${baseUrl}${endpointPath}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchFn(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Api-Revision": GEMINI_API_REVISION,
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+    const rawText = await response.text();
+    if (!response.ok) {
+      const safeDetail = redactApiKey(rawText.slice(0, 1e3) || response.statusText, apiKey);
+      throw new GeminiApiError(endpointPath, response.status, safeDetail);
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      const safeSnippet = redactApiKey(rawText.slice(0, 300), apiKey);
+      throw new Error(`Invalid JSON response from ${endpointPath}: ${safeSnippet}`);
+    }
+    return parsed;
+  } catch (err) {
+    if (err instanceof GeminiApiError || err instanceof MissingApiKeyError) {
+      throw err;
+    }
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error(`Gemini API request to ${endpointPath} timed out after ${timeoutMs}ms.`);
+    }
+    const rawMessage = err instanceof Error ? err.message : String(err);
+    throw new Error(redactApiKey(rawMessage, apiKey));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// src/ai/drift-audit.ts
+var import_node_child_process = require("node:child_process");
+var import_node_fs2 = __toESM(require("node:fs"), 1);
+var import_node_path2 = __toESM(require("node:path"), 1);
+var DECISIONS_ENDPOINT = "/v1beta/decisions";
+var DEFAULT_DECISION_MODEL = "gemini-decision-2";
+var MAX_DIAGRAMS_PER_CHUNK = 1e3;
+var DEFAULT_DRIFT_CONFIG = {
+  schemaVersion: 1,
+  model: DEFAULT_DECISION_MODEL,
+  noulDriftThreshold: 0.65,
+  minFidelityScore: 3.5,
+  minChoiceConfidence: 0.5,
+  ignorePaths: []
+};
+var SKIP_DIRS = /* @__PURE__ */ new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  ".test-dist",
+  ".next",
+  ".turbo",
+  "coverage"
+]);
+function chunkDiagrams(items, maxChunkSize = MAX_DIAGRAMS_PER_CHUNK) {
+  const safeSize = Math.min(MAX_DIAGRAMS_PER_CHUNK, Math.max(1, Math.floor(maxChunkSize)));
+  const chunks = [];
+  for (let i = 0; i < items.length; i += safeSize) {
+    chunks.push(items.slice(i, i + safeSize));
+  }
+  return chunks;
+}
+function escapeRegExp(literal) {
+  return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function globToRegExp(pattern) {
+  const normalized = pattern.replace(/\\/g, "/").replace(/^\.\//, "");
+  let regexStr = "^";
+  for (let i = 0; i < normalized.length; i++) {
+    const ch2 = normalized[i];
+    if (ch2 === "*") {
+      if (normalized[i + 1] === "*") {
+        if (normalized[i + 2] === "/") {
+          regexStr += "(?:.*/)?";
+          i += 2;
+        } else {
+          regexStr += ".*";
+          i += 1;
+        }
+      } else {
+        regexStr += "[^/]*";
+      }
+    } else if (ch2 === "?") {
+      regexStr += "[^/]";
+    } else {
+      regexStr += escapeRegExp(ch2);
+    }
+  }
+  regexStr += "$";
+  return new RegExp(regexStr);
+}
+function isIgnoredPath(filePath, cwd, ignorePaths) {
+  if (ignorePaths.length === 0) return false;
+  const rel = import_node_path2.default.relative(cwd, filePath).replace(/\\/g, "/");
+  const normAbs = filePath.replace(/\\/g, "/");
+  for (const rawPattern of ignorePaths) {
+    const pattern = rawPattern.trim();
+    if (!pattern) continue;
+    const re = globToRegExp(pattern);
+    if (re.test(rel) || re.test(normAbs) || rel.startsWith(pattern.replace(/\/+$/, "") + "/")) {
       return true;
     }
   }
   return false;
 }
+function loadDriftConfig(explicitPath, cwd = process.cwd()) {
+  const candidate = explicitPath ? import_node_path2.default.resolve(cwd, explicitPath) : import_node_path2.default.resolve(cwd, ".pele-drift.json");
+  if (!import_node_fs2.default.existsSync(candidate)) {
+    if (explicitPath) {
+      throw new Error(`Drift calibration config not found: ${explicitPath}`);
+    }
+    return { config: { ...DEFAULT_DRIFT_CONFIG, ignorePaths: [] }, loadedPath: null };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(import_node_fs2.default.readFileSync(candidate, "utf8"));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Failed to parse drift config ${candidate}: ${msg}`);
+  }
+  if (!isPlainObject(parsed)) {
+    throw new Error(`Drift config ${candidate} must be a JSON object.`);
+  }
+  const schemaVersion = parsed.schemaVersion ?? 1;
+  if (schemaVersion !== 1) {
+    throw new Error(`Unsupported drift config schemaVersion: ${String(schemaVersion)} (expected 1).`);
+  }
+  const modelRaw = parsed.model ?? DEFAULT_DRIFT_CONFIG.model;
+  if (modelRaw !== "gemini-decision-2" && modelRaw !== "gemini-decision-1") {
+    throw new Error(
+      `Unsupported decision model in ${candidate}: "${String(modelRaw)}" (expected "gemini-decision-2" or "gemini-decision-1").`
+    );
+  }
+  const noulDriftThreshold = parsed.noulDriftThreshold ?? DEFAULT_DRIFT_CONFIG.noulDriftThreshold;
+  if (typeof noulDriftThreshold !== "number" || !Number.isFinite(noulDriftThreshold) || noulDriftThreshold < 0 || noulDriftThreshold > 1) {
+    throw new Error(`noulDriftThreshold in ${candidate} must be a number in [0, 1].`);
+  }
+  const minFidelityScore = parsed.minFidelityScore ?? DEFAULT_DRIFT_CONFIG.minFidelityScore;
+  if (typeof minFidelityScore !== "number" || !Number.isFinite(minFidelityScore) || minFidelityScore < 0 || minFidelityScore > 5) {
+    throw new Error(`minFidelityScore in ${candidate} must be a number in [0, 5].`);
+  }
+  const minChoiceConfidence = parsed.minChoiceConfidence ?? DEFAULT_DRIFT_CONFIG.minChoiceConfidence;
+  if (typeof minChoiceConfidence !== "number" || !Number.isFinite(minChoiceConfidence) || minChoiceConfidence < 0 || minChoiceConfidence > 1) {
+    throw new Error(`minChoiceConfidence in ${candidate} must be a number in [0, 1].`);
+  }
+  const ignorePathsRaw = parsed.ignorePaths ?? [];
+  if (!Array.isArray(ignorePathsRaw) || ignorePathsRaw.some((item) => typeof item !== "string")) {
+    throw new Error(`ignorePaths in ${candidate} must be an array of strings.`);
+  }
+  return {
+    config: {
+      schemaVersion: 1,
+      model: modelRaw,
+      noulDriftThreshold,
+      minFidelityScore,
+      minChoiceConfidence,
+      ignorePaths: ignorePathsRaw
+    },
+    loadedPath: candidate
+  };
+}
+function collectGitDiff(since, cwd = process.cwd()) {
+  const args = since ? ["diff", since] : ["diff", "HEAD"];
+  const res = (0, import_node_child_process.spawnSync)("git", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024
+  });
+  if (res.error) {
+    throw new Error(`Failed to execute git diff: ${res.error.message}`);
+  }
+  if (res.status !== 0 && !since) {
+    const fallback = (0, import_node_child_process.spawnSync)("git", ["diff"], {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024
+    });
+    if (fallback.status === 0) {
+      return fallback.stdout ?? "";
+    }
+  }
+  if (res.status !== 0) {
+    const detail = (res.stderr || res.stdout || "").trim();
+    throw new Error(`git ${args.join(" ")} failed: ${detail || `exit ${String(res.status)}`}`);
+  }
+  return res.stdout ?? "";
+}
+function collectDiagramTargets(docPaths, ignorePaths, cwd = process.cwd()) {
+  const files = [];
+  const seen = /* @__PURE__ */ new Set();
+  function addFile(filePath) {
+    const abs = import_node_path2.default.resolve(cwd, filePath);
+    if (seen.has(abs) || isIgnoredPath(abs, cwd, ignorePaths)) return;
+    seen.add(abs);
+    files.push(abs);
+  }
+  function walkDir(dir) {
+    const entries = import_node_fs2.default.readdirSync(dir, { withFileTypes: true });
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (entry.name.startsWith(".") && entry.name !== ".agents") continue;
+      const full = import_node_path2.default.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) walkDir(full);
+      } else if (entry.isFile()) {
+        const ext = import_node_path2.default.extname(entry.name).toLowerCase();
+        if (ext === ".md" || ext === ".markdown" || ext === ".mmd" || ext === ".mermaid") {
+          addFile(full);
+        }
+      }
+    }
+  }
+  for (const rawTarget of docPaths) {
+    const abs = import_node_path2.default.resolve(cwd, rawTarget);
+    if (!import_node_fs2.default.existsSync(abs)) {
+      throw new Error(`Path not found: ${rawTarget}`);
+    }
+    const stat = import_node_fs2.default.statSync(abs);
+    if (stat.isDirectory()) {
+      walkDir(abs);
+    } else if (stat.isFile()) {
+      addFile(abs);
+    }
+  }
+  const targets = [];
+  for (const filePath of files) {
+    const raw = import_node_fs2.default.readFileSync(filePath, "utf8");
+    const ext = import_node_path2.default.extname(filePath).toLowerCase();
+    if (ext === ".mmd" || ext === ".mermaid") {
+      targets.push({
+        filePath,
+        line: 1,
+        blockIndex: 0,
+        title: import_node_path2.default.basename(filePath, ext),
+        code: raw.replace(/\r\n/g, "\n")
+      });
+      continue;
+    }
+    const { blocks } = extractMermaidBlocks(raw);
+    for (const block of blocks) {
+      targets.push({
+        filePath,
+        line: block.codeStartLine,
+        blockIndex: block.index,
+        title: block.title,
+        code: block.code
+      });
+    }
+  }
+  return targets;
+}
+function buildDecisionPayload(model, codeDiff, target, cwd) {
+  const relPath = import_node_path2.default.relative(cwd, target.filePath).replace(/\\/g, "/");
+  const displayPath = relPath && !relPath.startsWith("..") && !import_node_path2.default.isAbsolute(relPath) ? relPath : target.filePath;
+  const diffSection = codeDiff.trim() || "(no diff changes detected)";
+  return {
+    model,
+    input: [
+      {
+        type: "text",
+        text: `=== CODE DIFF ===
+${diffSection}
+
+=== MERMAID DIAGRAM (${displayPath}:L${target.line}) ===
+${target.code}`
+      }
+    ],
+    questions: {
+      is_drifted: {
+        type: "noul",
+        instructions: "Does the Mermaid diagram materially contradict or omit architectural changes present in the code diff?"
+      },
+      drift_type: {
+        type: "choice",
+        instructions: "Classify the primary discrepancy if drifted.",
+        criteria: {
+          none: "Diagram still accurately reflects the code",
+          added_removed_component: "Module, service, or data store added or deleted",
+          changed_flow: "Call sequence, dependency direction, or state transition changed",
+          renamed_interface: "API path, class, or event name changed"
+        }
+      },
+      fidelity_score: {
+        type: "score",
+        instructions: "Rate how faithfully the diagram matches the updated code from 1 (obsolete) to 5 (accurate).",
+        criteria: [
+          "1 - Obsolete",
+          "2 - Major gaps",
+          "3 - Partially outdated",
+          "4 - Minor drift",
+          "5 - Accurate"
+        ]
+      }
+    }
+  };
+}
+function computeTopProbability(probabilities) {
+  if (!isPlainObject(probabilities)) return void 0;
+  const values = Object.values(probabilities).filter(
+    (v) => typeof v === "number" && Number.isFinite(v)
+  );
+  if (values.length === 0) return void 0;
+  return Math.max(...values);
+}
+function parseDriftDecisionResponse(response, target, config, model) {
+  const answers = response.answers;
+  if (!isPlainObject(answers)) {
+    throw new Error('Decisions API response is missing the "answers" object.');
+  }
+  const noulAns = answers.is_drifted;
+  if (!isPlainObject(noulAns) || typeof noulAns.noul !== "number" || !Number.isFinite(noulAns.noul)) {
+    throw new Error("Decisions API response is missing numeric answers.is_drifted.noul.");
+  }
+  const noul = noulAns.noul;
+  if (noul < 0 || noul > 1) {
+    throw new Error(`Decisions API returned out-of-range noul value ${String(noul)} (expected [0, 1]).`);
+  }
+  const noulConfidence = typeof noulAns.confidence === "number" && Number.isFinite(noulAns.confidence) ? noulAns.confidence : Math.max(noul, 1 - noul);
+  const choiceAns = answers.drift_type;
+  const driftType = isPlainObject(choiceAns) && typeof choiceAns.choice === "string" && choiceAns.choice ? choiceAns.choice : "none";
+  const choiceConfidence = isPlainObject(choiceAns) && typeof choiceAns.confidence === "number" && Number.isFinite(choiceAns.confidence) ? choiceAns.confidence : computeTopProbability(isPlainObject(choiceAns) ? choiceAns.probabilities : void 0) ?? 0;
+  const scoreAns = answers.fidelity_score;
+  if (!isPlainObject(scoreAns) || typeof scoreAns.score !== "number" || !Number.isFinite(scoreAns.score)) {
+    throw new Error("Decisions API response is missing numeric answers.fidelity_score.score.");
+  }
+  const fidelityScore = scoreAns.score;
+  const scoreClusterConfidence = typeof scoreAns.confidence === "number" && Number.isFinite(scoreAns.confidence) ? scoreAns.confidence : void 0;
+  const topProbability = computeTopProbability(scoreAns.probabilities);
+  const flaggedByNoul = noul >= config.noulDriftThreshold;
+  const flaggedByFidelity = fidelityScore < config.minFidelityScore && driftType !== "none" && choiceConfidence >= config.minChoiceConfidence;
+  const reasons = [];
+  if (flaggedByNoul) {
+    reasons.push(
+      `is_drifted=${noul.toFixed(3)} >= threshold ${config.noulDriftThreshold.toFixed(2)}`
+    );
+  }
+  if (flaggedByFidelity) {
+    reasons.push(
+      `fidelity_score=${fidelityScore.toFixed(2)} < min ${config.minFidelityScore.toFixed(2)} (drift_type=${driftType}, choice_conf=${choiceConfidence.toFixed(2)})`
+    );
+  }
+  return {
+    filePath: target.filePath,
+    line: target.line,
+    blockIndex: target.blockIndex,
+    title: target.title,
+    model,
+    isDrifted: flaggedByNoul || flaggedByFidelity,
+    flaggedByNoul,
+    flaggedByFidelity,
+    noul,
+    noulConfidence,
+    driftType,
+    choiceConfidence,
+    fidelityScore,
+    scoreClusterConfidence,
+    topProbability,
+    reasons
+  };
+}
+async function auditDiagramsDrift(opts = {}) {
+  const cwd = opts.cwd ?? process.cwd();
+  const { config, loadedPath } = loadDriftConfig(opts.configPath, cwd);
+  const model = (opts.model ?? config.model).trim();
+  assertSupportedModel(model);
+  const docPaths = opts.docs && opts.docs.length > 0 ? opts.docs : ["docs", "README.md"].filter((p) => import_node_fs2.default.existsSync(import_node_path2.default.resolve(cwd, p)));
+  const targets = opts.diagramsOverride ?? collectDiagramTargets(docPaths, config.ignorePaths, cwd);
+  const codeDiff = opts.diffOverride !== void 0 ? opts.diffOverride : collectGitDiff(opts.since, cwd);
+  const diffBytes = Buffer.byteLength(codeDiff, "utf8");
+  const chunks = chunkDiagrams(targets, opts.maxChunkSize ?? MAX_DIAGRAMS_PER_CHUNK);
+  if (opts.dryRun) {
+    return {
+      ok: true,
+      dryRun: true,
+      model,
+      configPath: loadedPath,
+      thresholds: {
+        noulDriftThreshold: config.noulDriftThreshold,
+        minFidelityScore: config.minFidelityScore,
+        minChoiceConfidence: config.minChoiceConfidence
+      },
+      diffBytes,
+      diagramsScanned: targets.length,
+      chunksPlanned: chunks.length,
+      requestsSent: 0,
+      driftedCount: 0,
+      findings: []
+    };
+  }
+  const findings = [];
+  let requestsSent = 0;
+  for (const chunk of chunks) {
+    for (const target of chunk) {
+      const payload = buildDecisionPayload(model, codeDiff, target, cwd);
+      const response = await geminiPostJson(
+        DECISIONS_ENDPOINT,
+        payload,
+        opts
+      );
+      requestsSent += 1;
+      findings.push(parseDriftDecisionResponse(response, target, config, model));
+    }
+  }
+  const driftedCount = findings.filter((f3) => f3.isDrifted).length;
+  return {
+    ok: driftedCount === 0,
+    dryRun: false,
+    model,
+    configPath: loadedPath,
+    thresholds: {
+      noulDriftThreshold: config.noulDriftThreshold,
+      minFidelityScore: config.minFidelityScore,
+      minChoiceConfidence: config.minChoiceConfidence
+    },
+    diffBytes,
+    diagramsScanned: targets.length,
+    chunksPlanned: chunks.length,
+    requestsSent,
+    driftedCount,
+    findings
+  };
+}
+function escapeWorkflowData(value) {
+  return value.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+}
+function escapeWorkflowProperty(value) {
+  return escapeWorkflowData(value).replace(/:/g, "%3A").replace(/,/g, "%2C");
+}
+function formatDisplayPath(filePath, cwd = process.cwd()) {
+  const rel = import_node_path2.default.relative(cwd, filePath);
+  const chosen = rel && !rel.startsWith("..") && !import_node_path2.default.isAbsolute(rel) ? rel : filePath;
+  return chosen.replace(/\\/g, "/");
+}
+function formatDriftSummary(summary, format, cwd = process.cwd()) {
+  if (format === "json") {
+    return `${JSON.stringify(summary, null, 2)}
+`;
+  }
+  if (format === "github-actions") {
+    const lines2 = [];
+    for (const finding of summary.findings) {
+      if (!finding.isDrifted) continue;
+      const file = escapeWorkflowProperty(formatDisplayPath(finding.filePath, cwd));
+      const detail = `Diagram "${finding.title}" may have drifted (type=${finding.driftType}, noul=${finding.noul.toFixed(3)}, fidelity=${finding.fidelityScore.toFixed(2)}, cluster_conf=${finding.scoreClusterConfidence?.toFixed(3) ?? "n/a"}, top_prob=${finding.topProbability?.toFixed(3) ?? "n/a"}): ${finding.reasons.join("; ")}`;
+      lines2.push(
+        `::warning file=${file},line=${finding.line},col=1,title=pele-drift-audit::${escapeWorkflowData(detail)}`
+      );
+    }
+    lines2.push(
+      summary.dryRun ? `Dry run (${summary.model}): ${summary.diagramsScanned} diagram(s), ${summary.chunksPlanned} chunk(s), ${summary.diffBytes} diff byte(s).` : `Drift audit (${summary.model}): ${summary.diagramsScanned} diagram(s) checked, ${summary.driftedCount} drifted.`
+    );
+    return `${lines2.join("\n")}
+`;
+  }
+  const lines = [];
+  if (summary.dryRun) {
+    lines.push(
+      `Dry run (${summary.model}): ${summary.diagramsScanned} diagram(s), ${summary.chunksPlanned} chunk(s), ${summary.diffBytes} diff byte(s).`
+    );
+    if (summary.configPath) {
+      lines.push(`Config: ${summary.configPath}`);
+    }
+    return `${lines.join("\n")}
+`;
+  }
+  for (const finding of summary.findings) {
+    const loc = `${formatDisplayPath(finding.filePath, cwd)}:${finding.line}`;
+    const status = finding.isDrifted ? "DRIFTED" : "OK";
+    const clusterText = finding.scoreClusterConfidence !== void 0 ? finding.scoreClusterConfidence.toFixed(3) : "n/a";
+    const topProbText = finding.topProbability !== void 0 ? finding.topProbability.toFixed(3) : "n/a";
+    lines.push(
+      `${loc} [${status}] noul=${finding.noul.toFixed(3)} type=${finding.driftType} (${finding.choiceConfidence.toFixed(2)}) fidelity=${finding.fidelityScore.toFixed(2)} cluster_conf=${clusterText} top_prob=${topProbText}`
+    );
+  }
+  lines.push(
+    `Drift audit (${summary.model}): ${summary.diagramsScanned} diagram(s) checked, ${summary.driftedCount} drifted.`
+  );
+  return `${lines.join("\n")}
+`;
+}
+
+// src/ai/from-image.ts
+var import_node_fs3 = __toESM(require("node:fs"), 1);
+var import_node_path3 = __toESM(require("node:path"), 1);
+
+// src/core/platform.ts
 function slugify(text) {
   const cleaned = text.trim().toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 48);
   return cleaned || "diagram";
@@ -921,191 +1687,6 @@ function buildCardHtml(options) {
   <script>${runtimeJs}</script>
 </body>
 </html>`;
-}
-
-// src/core/markdown.ts
-import crypto from "node:crypto";
-import fs2 from "node:fs";
-import path2 from "node:path";
-var HashConflictError = class extends Error {
-  code = "HASH_CONFLICT";
-  constructor(message) {
-    super(message);
-    this.name = "HashConflictError";
-  }
-};
-function hashCode(code) {
-  const normalized = code.replace(/\r\n/g, "\n");
-  return crypto.createHash("sha256").update(normalized, "utf8").digest("hex").slice(0, 16);
-}
-function splitLinesWithOffsets(raw) {
-  const lines = [];
-  let pos = 0;
-  while (pos <= raw.length) {
-    const lfIdx = raw.indexOf("\n", pos);
-    if (lfIdx === -1) {
-      lines.push({
-        text: raw.slice(pos),
-        startOffset: pos,
-        endOffset: raw.length,
-        eolLength: 0
-      });
-      break;
-    }
-    const hasCr = lfIdx > pos && raw.charCodeAt(lfIdx - 1) === 13;
-    const textEnd = hasCr ? lfIdx - 1 : lfIdx;
-    lines.push({
-      text: raw.slice(pos, textEnd),
-      startOffset: pos,
-      endOffset: textEnd,
-      eolLength: hasCr ? 2 : 1
-    });
-    pos = lfIdx + 1;
-    if (pos === raw.length) {
-      break;
-    }
-  }
-  return lines;
-}
-function extractTitleHint(info, code, lastHeading, index) {
-  if (info && info.trim()) {
-    const cleaned = info.trim().replace(/^["']|["']$/g, "");
-    if (cleaned) return cleaned;
-  }
-  const fmMatch = /^---\n[\s\S]*?title:\s*["']?([^\n"']+)["']?[\s\S]*?\n---/m.exec(code);
-  if (fmMatch?.[1]?.trim()) return fmMatch[1].trim();
-  const titleLine = /^\s*title\s+([^\r\n]+)/m.exec(code);
-  if (titleLine?.[1]?.trim()) return titleLine[1].trim();
-  if (lastHeading) return lastHeading;
-  return `Diagram ${index + 1}`;
-}
-function extractMermaidBlocks(markdownContent) {
-  const eol = markdownContent.includes("\r\n") ? "\r\n" : "\n";
-  const lines = splitLinesWithOffsets(markdownContent);
-  const blocks = [];
-  const openFenceRe = /^([ \t]*)(`{3,}|~{3,})[ \t]*([^\r\n]*)$/;
-  const headingRe = /^#{1,6}\s+(.+?)\s*#*$/;
-  let inOtherFence = false;
-  let otherFenceChar = "";
-  let otherFenceLen = 0;
-  let inMermaid = false;
-  let mIndent = "";
-  let mFenceChar = "";
-  let mFenceLen = 0;
-  let mInfo = "";
-  let mFenceStartLine = 0;
-  let mCodeStartLine = 0;
-  let mCodeStartOffset = 0;
-  let mCodeLines = [];
-  let lastHeading;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const lineNum = i + 1;
-    if (inOtherFence) {
-      const trimmed = line.text.trimStart();
-      if (trimmed.startsWith(otherFenceChar.repeat(otherFenceLen)) && trimmed.slice(otherFenceLen).replace(new RegExp(`^${otherFenceChar}+`), "").trim() === "") {
-        inOtherFence = false;
-      }
-      continue;
-    }
-    if (inMermaid) {
-      const trimmed = line.text.trimStart();
-      const closeRe = new RegExp(`^${mFenceChar}{${mFenceLen},}[ \\t]*$`);
-      if (closeRe.test(trimmed)) {
-        const prevLine = lines[i - 1];
-        const codeEndOffset = mCodeLines.length === 0 ? mCodeStartOffset : prevLine.endOffset;
-        const code = mCodeLines.join("\n");
-        const index = blocks.length;
-        blocks.push({
-          index,
-          title: extractTitleHint(mInfo, code, lastHeading, index),
-          code,
-          indent: mIndent,
-          fenceStartLine: mFenceStartLine,
-          codeStartLine: mCodeStartLine,
-          fenceEndLine: lineNum,
-          codeStartOffset: mCodeStartOffset,
-          codeEndOffset,
-          blockHash: hashCode(code)
-        });
-        inMermaid = false;
-        mCodeLines = [];
-      } else {
-        const unindented = mIndent && line.text.startsWith(mIndent) ? line.text.slice(mIndent.length) : line.text;
-        mCodeLines.push(unindented);
-      }
-      continue;
-    }
-    const headingMatch = headingRe.exec(line.text);
-    if (headingMatch) {
-      lastHeading = headingMatch[1].trim();
-      continue;
-    }
-    const openMatch = openFenceRe.exec(line.text);
-    if (openMatch) {
-      const indent = openMatch[1];
-      const fence = openMatch[2];
-      const infoRaw = openMatch[3].trim();
-      const fenceChar = fence[0];
-      const fenceLen = fence.length;
-      const langToken = infoRaw.split(/\s+/)[0]?.toLowerCase() ?? "";
-      if (langToken === "mermaid") {
-        inMermaid = true;
-        mIndent = indent;
-        mFenceChar = fenceChar;
-        mFenceLen = fenceLen;
-        mInfo = infoRaw.slice("mermaid".length).trim();
-        mFenceStartLine = lineNum;
-        mCodeStartLine = lineNum + 1;
-        mCodeStartOffset = line.endOffset + line.eolLength;
-        mCodeLines = [];
-      } else {
-        inOtherFence = true;
-        otherFenceChar = fenceChar;
-        otherFenceLen = fenceLen;
-      }
-    }
-  }
-  return { eol, blocks };
-}
-function writeFileAtomic(filePath, content) {
-  fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
-  const tmpPath = `${filePath}.pele-tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  try {
-    fs2.writeFileSync(tmpPath, content, "utf8");
-    fs2.renameSync(tmpPath, filePath);
-  } finally {
-    try {
-      if (fs2.existsSync(tmpPath)) fs2.rmSync(tmpPath, { force: true });
-    } catch {
-    }
-  }
-}
-function replaceMermaidBlockInFile(filePath, blockIndex, expectedHash, newCode) {
-  const raw = fs2.readFileSync(filePath, "utf8");
-  const { eol, blocks } = extractMermaidBlocks(raw);
-  const block = blocks[blockIndex];
-  if (!block) {
-    throw new Error(`Mermaid block #${blockIndex} not found in ${filePath}`);
-  }
-  if (block.blockHash !== expectedHash) {
-    throw new HashConflictError(
-      `Block #${blockIndex} in ${filePath} changed on disk (expected ${expectedHash}, found ${block.blockHash}).`
-    );
-  }
-  const normalizedNew = newCode.replace(/\r\n/g, "\n").replace(/\n+$/, "");
-  const indentedBody = normalizedNew.split("\n").map((line) => line.length > 0 && block.indent ? `${block.indent}${line}` : line).join(eol);
-  const before = raw.slice(0, block.codeStartOffset);
-  const after = raw.slice(block.codeEndOffset);
-  const replacement = block.codeEndOffset === block.codeStartOffset && indentedBody.length > 0 ? `${indentedBody}${eol}` : indentedBody;
-  const updatedRaw = `${before}${replacement}${after}`;
-  writeFileAtomic(filePath, updatedRaw);
-  const reParsed = extractMermaidBlocks(updatedRaw).blocks[blockIndex];
-  return {
-    updatedHash: reParsed?.blockHash ?? hashCode(normalizedNew),
-    codeStartLine: reParsed?.codeStartLine ?? block.codeStartLine,
-    fenceEndLine: reParsed?.fenceEndLine ?? block.fenceEndLine
-  };
 }
 
 // node_modules/pele/dist/pele.js
@@ -2132,6 +2713,12 @@ function E_(e, t) {
 }
 function x_(e) {
   return Jd(Ja(e).text)?.type ?? null;
+}
+function A_(e, t = {}) {
+  return Om(() => {
+    let n = Pm(e, t.limit, t.maxEdges, t.config), r = n.model;
+    return Object.defineProperty(r, "mermaidType", { value: n.mermaidType, enumerable: true }), vm.set(r, n), r;
+  });
 }
 function S_(e, t = {}) {
   return Om(() => {
@@ -15271,7 +15858,7 @@ var is = (e) => ({ type: "terminal", value: e });
 var Is = (e) => ({ type: "nonterminal", name: e });
 var di = (e) => ({ type: "special", text: e });
 var Ur = (e) => ({ type: "optional", element: e });
-var os2 = (e, t, n = 1 / 0) => ({ type: "repetition", element: e, min: t, max: n });
+var os = (e, t, n = 1 / 0) => ({ type: "repetition", element: e, min: t, max: n });
 function ks(e) {
   return e.length === 1 ? e[0] : { type: "sequence", elements: e };
 }
@@ -15361,7 +15948,7 @@ function EI(e, t) {
       let n = e.repeat;
       if (!n) return t[0];
       let r = n.indexOf("*"), i = r === -1, s = r > 0 || i ? parseInt(n, 10) : 0, a = i ? s : r < n.length - 1 ? parseInt(n.slice(r + 1), 10) : 1 / 0;
-      return s === 0 && a === 1 ? Ur(t[0]) : os2(t[0], s, a);
+      return s === 0 && a === 1 ? Ur(t[0]) : os(t[0], s, a);
     }
     case "AbnfStringLiteral":
     case "AbnfNumVal":
@@ -15463,7 +16050,7 @@ function wI(e, t) {
       return ks(t);
     case "EbnfTerm": {
       let n = t[0], r = 1;
-      for (let i of e.postfixes) i.$type === "EbnfOptionalPostfix" ? n = Ur(n) : i.$type === "EbnfExceptionPostfix" ? n = { type: "sequence", elements: [n, is("-"), t[r++]] } : n = os2(n, i.$type === "EbnfOneOrMorePostfix" ? 1 : 0);
+      for (let i of e.postfixes) i.$type === "EbnfOptionalPostfix" ? n = Ur(n) : i.$type === "EbnfExceptionPostfix" ? n = { type: "sequence", elements: [n, is("-"), t[r++]] } : n = os(n, i.$type === "EbnfOneOrMorePostfix" ? 1 : 0);
       return n;
     }
     case "EbnfTerminal":
@@ -15477,7 +16064,7 @@ function wI(e, t) {
     case "EbnfOptional":
       return Ur(t[0]);
     case "EbnfRepetition":
-      return os2(t[0], 0);
+      return os(t[0], 0);
   }
 }
 var ux = (e) => Ls(e, wI);
@@ -15560,7 +16147,7 @@ function TI(e, t) {
     case "RailroadOptionalExpr":
       return Ur(t[0]);
     default:
-      return os2(t[0], e.$type === "RailroadOneOrMoreExpr" ? 1 : 0);
+      return os(t[0], e.$type === "RailroadOneOrMoreExpr" ? 1 : 0);
   }
 }
 var hx = (e) => Ls(e, TI);
@@ -15640,7 +16227,7 @@ function II(e, t) {
     case "PegPrefix":
       return e.operator ? di(e.operator + NI(n)) : n;
     case "PegSuffix":
-      return e.operator ? e.operator === "?" ? Ur(n) : os2(n, e.operator === "+" ? 1 : 0) : n;
+      return e.operator ? e.operator === "?" ? Ur(n) : os(n, e.operator === "+" ? 1 : 0) : n;
     case "PegLiteral":
       return is(e.value);
     case "PegIdentifier":
@@ -22778,614 +23365,576 @@ function renderDiagram(source, options = {}) {
     isPeleExclusive: PELE_EXCLUSIVE_TYPES.has(effectiveType)
   };
 }
-
-// src/core/upgrader.ts
-function parseCardHtml(html, fallbackTitle = "Mermaid Diagram") {
-  if (!html.includes('id="pele-card-meta"') || !html.includes('id="pele-source-code"')) {
-    return null;
-  }
-  const metaMatch = /<script\s+type="application\/json"\s+id="pele-card-meta">([\s\S]*?)<\/script>/i.exec(html);
-  const codeMatch = /<code\s+id="pele-source-code">([\s\S]*?)<\/code>/i.exec(html);
-  if (!metaMatch || !codeMatch) return null;
+function validateDiagram(source, options = {}) {
+  const normalized = normalizeLineEndings(source);
+  const lineOffset = options.lineOffset ?? 1;
+  const detected = x_(normalized);
   try {
-    const meta = JSON.parse(metaMatch[1]);
-    const decodedCode = codeMatch[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\r\n/g, "\n");
-    const height = meta.heightMode === "fixed" && typeof meta.fixedHeight === "number" ? normalizeCardHeight(meta.fixedHeight) : meta.heightMode === "compact" ? "compact" : "auto";
+    const model = A_(normalized);
+    const effectiveType = detected ?? model.type;
+    const diagnostics = [];
+    if (options.strictMermaid && PELE_EXCLUSIVE_TYPES.has(effectiveType)) {
+      diagnostics.push({
+        severity: "warning",
+        code: "pele-exclusive-diagram",
+        message: `Diagram type "${effectiveType}" (${model.mermaidType}) is a Pele extension and is not supported by standard GitHub/Mermaid 12.1 renderers.`,
+        filePath: options.filePath,
+        line: lineOffset,
+        column: 1,
+        snippet: normalized.split("\n")[0] ?? "",
+        diagramType: effectiveType,
+        mermaidType: model.mermaidType
+      });
+    }
     return {
-      title: meta.title?.trim() || fallbackTitle,
-      code: decodedCode,
-      theme: normalizeThemeMode(meta.theme),
-      standalonePage: /<body[^>]*\bis-standalone\b/i.test(html),
-      height,
-      heightMode: meta.heightMode,
-      fixedHeight: meta.fixedHeight,
-      maxHeight: typeof meta.maxHeight === "number" && Number.isFinite(meta.maxHeight) ? meta.maxHeight : void 0,
-      sourceHash: meta.sourceHash || hashCode(decodedCode),
-      diagramType: meta.diagramType
+      valid: true,
+      diagramType: effectiveType,
+      mermaidType: model.mermaidType,
+      diagnostics
     };
-  } catch {
-    return null;
-  }
-}
-
-// src/core/studio-store.ts
-import fs4 from "node:fs";
-import path3 from "node:path";
-var DEFAULT_BLOB_LIMITS = {
-  maxFiles: 50,
-  maxTotalBytes: 100 * 1024 * 1024,
-  maxAgeMs: 7 * 24 * 60 * 60 * 1e3
-};
-function isValidStudioItem(value) {
-  if (!value || typeof value !== "object") return false;
-  const item = value;
-  return typeof item.id === "string" && item.id.length > 0 && typeof item.title === "string" && typeof item.code === "string" && (item.kind === "card-artifact" || item.kind === "svg-artifact" || item.kind === "markdown-block" || item.kind === "mmd-file" || item.kind === "draft");
-}
-function getConversationStorePath(convId) {
-  if (!isValidConversationId(convId)) return null;
-  const brainDir = resolveBrainDir(convId);
-  return path3.join(brainDir, "scratch", "pele_studio", "items.json");
-}
-function getGlobalFocusPath() {
-  return getStudioIndexPath();
-}
-function readStudioStore(storePath) {
-  if (!storePath) return { items: [] };
-  try {
-    if (!fs4.existsSync(storePath)) return { items: [] };
-    const parsed = JSON.parse(fs4.readFileSync(storePath, "utf8"));
-    const items = Array.isArray(parsed.items) ? parsed.items.filter(isValidStudioItem) : [];
+  } catch (err) {
+    if (err instanceof qe) {
+      const relativeLine = err.line > 0 ? err.line : 1;
+      return {
+        valid: false,
+        diagramType: err.type ?? detected,
+        mermaidType: err.mermaidType,
+        diagnostics: [
+          {
+            severity: "error",
+            code: err.code || "syntax",
+            message: err.message,
+            filePath: options.filePath,
+            line: lineOffset + relativeLine - 1,
+            column: err.column > 0 ? err.column : 1,
+            snippet: err.snippet || "",
+            diagramType: err.type ?? detected,
+            mermaidType: err.mermaidType
+          }
+        ]
+      };
+    }
+    const message = err instanceof Error ? err.message : String(err);
     return {
-      focusedId: typeof parsed.focusedId === "string" ? parsed.focusedId : void 0,
-      items
-    };
-  } catch {
-    return { items: [] };
-  }
-}
-
-// src/sidecar/server.ts
-var SKIP_DIRS = /* @__PURE__ */ new Set([
-  "node_modules",
-  ".git",
-  "dist",
-  ".test-dist",
-  ".next",
-  ".turbo",
-  "coverage"
-]);
-function resolveAssetsDir(explicit) {
-  if (explicit && fs5.existsSync(path4.join(explicit, "index.html"))) {
-    return explicit;
-  }
-  const here = typeof __dirname !== "undefined" ? __dirname : path4.dirname(fileURLToPath2(import.meta.url));
-  const candidates = [
-    path4.resolve(here, ".."),
-    path4.resolve(here, "..", "sidecars", "pele_studio"),
-    path4.resolve(here, "..", "..", "sidecars", "pele_studio")
-  ];
-  for (const dir of candidates) {
-    if (fs5.existsSync(path4.join(dir, "index.html"))) {
-      return dir;
-    }
-  }
-  throw new Error(`Could not locate pele_studio UI assets from ${here}`);
-}
-function walkDiagramFiles(rootPath, maxFiles = 200, maxDepth = 5) {
-  const results = [];
-  if (!rootPath || !fs5.existsSync(rootPath)) return results;
-  const stat = fs5.statSync(rootPath);
-  if (stat.isFile()) {
-    const ext = path4.extname(rootPath).toLowerCase();
-    if (ext === ".md" || ext === ".markdown" || ext === ".mmd" || ext === ".mermaid") {
-      return [path4.resolve(rootPath)];
-    }
-    return results;
-  }
-  function visit(dir, depth) {
-    if (depth > maxDepth || results.length >= maxFiles) return;
-    let entries;
-    try {
-      entries = fs5.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    entries.sort((a, b) => a.name.localeCompare(b.name));
-    for (const entry of entries) {
-      if (results.length >= maxFiles) return;
-      if (entry.name.startsWith(".") && entry.name !== ".agents") continue;
-      const full = path4.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name)) visit(full, depth + 1);
-      } else if (entry.isFile()) {
-        const ext = path4.extname(entry.name).toLowerCase();
-        if (ext === ".md" || ext === ".markdown" || ext === ".mmd" || ext === ".mermaid") {
-          results.push(full);
-        }
-      }
-    }
-  }
-  visit(path4.resolve(rootPath), 0);
-  return results;
-}
-function parseCardArtifact(filePath) {
-  try {
-    const html = fs5.readFileSync(filePath, "utf8");
-    const parsed = parseCardHtml(html, path4.basename(filePath, ".html"));
-    if (!parsed) return null;
-    return {
-      id: `card:${filePath}`,
-      kind: "card-artifact",
-      title: parsed.title,
-      filePath,
-      code: parsed.code,
-      diagramType: parsed.diagramType,
-      sourceHash: parsed.sourceHash,
-      updatedAt: fs5.statSync(filePath).mtime.toISOString(),
-      standalonePage: parsed.standalonePage,
-      heightMode: parsed.heightMode,
-      fixedHeight: parsed.fixedHeight,
-      maxHeight: parsed.maxHeight
-    };
-  } catch {
-    return null;
-  }
-}
-function collectMarkdownItems(filePath, source, displayBase) {
-  const rel = displayBase ? path4.relative(displayBase, filePath) || path4.basename(filePath) : path4.basename(filePath);
-  const ext = path4.extname(filePath).toLowerCase();
-  try {
-    const raw = fs5.readFileSync(filePath, "utf8");
-    if (ext === ".mmd" || ext === ".mermaid") {
-      const normalized = raw.replace(/\r\n/g, "\n");
-      return [
+      valid: false,
+      diagramType: detected,
+      mermaidType: null,
+      diagnostics: [
         {
-          id: `${source}:mmd:${filePath}`,
-          source,
-          kind: "mmd-file",
-          title: path4.basename(filePath),
-          filePath,
-          code: normalized,
-          sourceHash: hashCode(normalized),
-          subtitle: rel,
-          canSave: true
+          severity: "error",
+          code: "syntax",
+          message,
+          filePath: options.filePath,
+          line: lineOffset,
+          column: 1,
+          snippet: "",
+          diagramType: detected,
+          mermaidType: null
         }
-      ];
-    }
-    const { blocks } = extractMermaidBlocks(raw);
-    return blocks.map((b) => ({
-      id: `${source}:md:${filePath}#${b.index}`,
-      source,
-      kind: "markdown-block",
-      title: b.title,
-      filePath,
-      blockIndex: b.index,
-      code: b.code,
-      sourceHash: b.blockHash,
-      subtitle: `${rel}:${b.codeStartLine}`,
-      canSave: true
-    }));
-  } catch {
-    return [];
+      ]
+    };
   }
 }
-function buildStateSnapshot(params) {
-  const items = [];
-  const seenCardPaths = /* @__PURE__ */ new Set();
-  let focusedId;
-  const convStorePath = getConversationStorePath(params.convId);
-  const convStore = readStudioStore(convStorePath);
-  const globalStore = readStudioStore(getGlobalFocusPath());
-  focusedId = convStore.focusedId || globalStore.focusedId;
-  for (const rec of [...convStore.items, ...globalStore.items]) {
-    if (rec.filePath) {
-      if (seenCardPaths.has(`${rec.kind}:${rec.filePath}:${rec.blockIndex ?? ""}`)) continue;
-      seenCardPaths.add(`${rec.kind}:${rec.filePath}:${rec.blockIndex ?? ""}`);
-    }
-    if (rec.kind === "card-artifact" && rec.filePath && fs5.existsSync(rec.filePath)) {
-      const parsed = parseCardArtifact(rec.filePath);
-      if (parsed) {
-        items.push({
-          id: rec.id,
-          source: "conversation",
-          kind: "card-artifact",
-          title: parsed.title,
-          filePath: rec.filePath,
-          code: parsed.code,
-          sourceHash: parsed.sourceHash,
-          diagramType: parsed.diagramType,
-          subtitle: path4.basename(rec.filePath),
-          canSave: true
-        });
+
+// src/ai/from-image.ts
+var INTERACTIONS_ENDPOINT = "/v1/interactions";
+var DEFAULT_IMAGE_MODEL = "gemini-4-hydrogen";
+var MAX_REPAIR_TURNS_CAP = 2;
+var ALLOWED_IMAGE_MODELS = /* @__PURE__ */ new Set([
+  "gemini-4-hydrogen",
+  "gemini-4-neon",
+  "gemini-4-carbon"
+]);
+var MIME_BY_EXT = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif"
+};
+function resolveDefaultThinkingLevel(model) {
+  return model === "gemini-4-carbon" ? "medium" : "high";
+}
+function validateImageModelAndThinking(rawModel, rawThinkingLevel) {
+  const modelCandidate = (rawModel ?? DEFAULT_IMAGE_MODEL).trim();
+  assertSupportedModel(modelCandidate);
+  if (!ALLOWED_IMAGE_MODELS.has(modelCandidate)) {
+    throw new Error(
+      `Unsupported model "${modelCandidate}" for from-image. Choose one of: gemini-4-hydrogen, gemini-4-neon, gemini-4-carbon.`
+    );
+  }
+  const model = modelCandidate;
+  const levelCandidate = (rawThinkingLevel ?? resolveDefaultThinkingLevel(model)).trim().toLowerCase();
+  if (levelCandidate === "minimal") {
+    throw new Error(
+      `thinking_level="minimal" is rejected by ${model}. Use "low", "medium", "high"${model === "gemini-4-carbon" ? "" : ', or "xhigh"'}.`
+    );
+  }
+  if (model === "gemini-4-carbon" && levelCandidate === "xhigh") {
+    throw new Error(
+      'thinking_level="xhigh" is not supported on gemini-4-carbon (max is "high").'
+    );
+  }
+  if (levelCandidate !== "low" && levelCandidate !== "medium" && levelCandidate !== "high" && levelCandidate !== "xhigh") {
+    throw new Error(
+      `Invalid thinking_level "${levelCandidate}". Expected low, medium, high${model === "gemini-4-carbon" ? "" : ", or xhigh"}.`
+    );
+  }
+  return { model, thinkingLevel: levelCandidate };
+}
+function detectImageMimeType(imagePath) {
+  const ext = import_node_path3.default.extname(imagePath).toLowerCase();
+  const mime = MIME_BY_EXT[ext];
+  if (!mime) {
+    throw new Error(
+      `Unsupported image extension "${ext || "(none)"}" for ${imagePath}. Supported: .png, .jpg, .jpeg, .webp, .gif.`
+    );
+  }
+  return mime;
+}
+function extractInteractionOutputText(response) {
+  const steps = Array.isArray(response.steps) ? response.steps : [];
+  if (steps.length > 0) {
+    const trailingParts = [];
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const step = steps[i];
+      if (!isPlainObject(step) || step.type !== "model_output") {
+        if (trailingParts.length > 0) break;
         continue;
       }
-    }
-    items.push({
-      id: rec.id,
-      source: "conversation",
-      kind: rec.kind,
-      title: rec.title,
-      filePath: rec.filePath,
-      blockIndex: rec.blockIndex,
-      code: rec.code,
-      sourceHash: rec.sourceHash,
-      diagramType: rec.diagramType,
-      subtitle: rec.filePath ? path4.basename(rec.filePath) : "Session Draft",
-      canSave: Boolean(rec.filePath && (rec.kind === "markdown-block" || rec.kind === "mmd-file" || rec.kind === "card-artifact"))
-    });
-  }
-  if (params.convId && isValidConversationId(params.convId)) {
-    const brainDir = resolveBrainDir(params.convId);
-    if (fs5.existsSync(brainDir)) {
-      for (const entry of fs5.readdirSync(brainDir, { withFileTypes: true })) {
-        if (!entry.isFile()) continue;
-        const full = path4.join(brainDir, entry.name);
-        if (entry.name.endsWith(".html") && entry.name.startsWith("pele-")) {
-          if (seenCardPaths.has(`card-artifact:${full}:`)) continue;
-          const parsed = parseCardArtifact(full);
-          if (parsed) {
-            seenCardPaths.add(`card-artifact:${full}:`);
-            items.push({
-              id: parsed.id,
-              source: "conversation",
-              kind: "card-artifact",
-              title: parsed.title,
-              filePath: full,
-              code: parsed.code,
-              sourceHash: parsed.sourceHash,
-              diagramType: parsed.diagramType,
-              subtitle: entry.name,
-              canSave: true
-            });
-          }
-        } else if (entry.name.endsWith(".md")) {
-          items.push(...collectMarkdownItems(full, "conversation", brainDir));
+      const contents = Array.isArray(step.content) ? step.content : [];
+      const stepTexts = [];
+      for (const item of contents) {
+        if (isPlainObject(item) && item.type === "text" && typeof item.text === "string") {
+          stepTexts.push(item.text);
         }
       }
+      if (stepTexts.length > 0) {
+        trailingParts.unshift(stepTexts.join(""));
+      }
+    }
+    if (trailingParts.length > 0) {
+      return trailingParts.join("");
     }
   }
-  for (const root of params.workspaceRoots) {
-    const baseForRel = fs5.existsSync(root) && fs5.statSync(root).isFile() ? path4.dirname(root) : root;
-    const files = walkDiagramFiles(root);
-    for (const file of files) {
-      items.push(...collectMarkdownItems(file, "workspace", baseForRel));
-    }
+  return typeof response.output_text === "string" ? response.output_text : "";
+}
+function extractDiagramCode(outputText) {
+  const preferredFence = /```(?:mermaid|mmd)\s*\r?\n([\s\S]*?)```/i.exec(outputText);
+  if (preferredFence?.[1]) {
+    return preferredFence[1].replace(/\r\n/g, "\n").trim();
   }
-  const digestSource = JSON.stringify({
-    watchBump: params.watchBump,
-    focusedId,
-    items: items.map((i) => [i.id, i.sourceHash, i.title])
+  const genericFence = /```[a-zA-Z0-9_-]*\s*\r?\n([\s\S]*?)```/.exec(outputText);
+  if (genericFence?.[1]) {
+    return genericFence[1].replace(/\r\n/g, "\n").trim();
+  }
+  return outputText.replace(/\r\n/g, "\n").trim();
+}
+function buildInitialPrompt(diagramTypeHint) {
+  const hintLine = diagramTypeHint ? `Preferred diagram type: ${diagramTypeHint}.` : "Choose the most accurate standard Mermaid 12.1 or Pele diagram type (e.g. flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, architecture-beta, swimlane-beta).";
+  return [
+    "Convert the whiteboard sketch or diagram image into valid Mermaid/Pele diagram source code.",
+    hintLine,
+    "Rules:",
+    "- Return a single ```mermaid or ```mmd fenced block containing only the diagram source.",
+    "- Quote node labels that contain parentheses, brackets, slashes, colons, or HTML breaks.",
+    "- Never place bare semicolons inside sequenceDiagram message text.",
+    "- Preserve every visible label, arrow direction, and grouping faithfully without inventing nodes."
+  ].join("\n");
+}
+function buildRepairPrompt(code, diagnostics) {
+  const diagLines = diagnostics.map((d) => {
+    const snippetPart = d.snippet ? `
+  snippet: ${d.snippet}` : "";
+    return `- [${d.code}] line ${d.line}, column ${d.column}: ${d.message}${snippetPart}`;
   });
-  const etag = crypto2.createHash("sha1").update(digestSource).digest("hex").slice(0, 16);
-  if (params.clientEtag && params.clientEtag === etag) {
-    return { unchanged: true, etag, items: [] };
-  }
-  return { etag, focusedId, items };
+  return [
+    "The Mermaid/Pele diagram failed strict local validation (`validateDiagram()`).",
+    "Fix all syntax errors below and return ONLY a single corrected ```mermaid or ```mmd fenced block:",
+    "",
+    "Diagnostics:",
+    ...diagLines,
+    "",
+    "Previous diagram:",
+    "```mermaid",
+    code,
+    "```"
+  ].join("\n");
 }
-function handleSaveRequest(body, allowedRoots) {
-  const filePath = typeof body.filePath === "string" ? body.filePath : "";
-  const newCode = typeof body.newCode === "string" ? body.newCode : "";
-  const expectedHash = typeof body.expectedHash === "string" ? body.expectedHash : "";
-  if (!filePath || !newCode.trim()) {
-    return { status: 400, payload: { error: "filePath and non-empty newCode are required." } };
-  }
-  if (!isPathInsideAllowedRoots(filePath, allowedRoots)) {
-    return { status: 403, payload: { error: "Target path is outside allowed workspace or brain directories." } };
-  }
-  if (!fs5.existsSync(filePath)) {
-    return { status: 404, payload: { error: `File not found: ${filePath}` } };
-  }
-  try {
-    renderDiagram(newCode);
-  } catch (err) {
-    return {
-      status: 400,
-      payload: { error: err instanceof Error ? err.message : String(err) }
-    };
-  }
-  try {
-    if (body.kind === "markdown-block") {
-      const idx = typeof body.blockIndex === "number" ? body.blockIndex : 0;
-      const res = replaceMermaidBlockInFile(filePath, idx, expectedHash, newCode);
-      return {
-        status: 200,
-        payload: {
-          ok: true,
-          updatedHash: res.updatedHash,
-          codeStartLine: res.codeStartLine,
-          fenceEndLine: res.fenceEndLine
-        }
-      };
-    }
-    if (body.kind === "mmd-file") {
-      const currentRaw = fs5.readFileSync(filePath, "utf8");
-      const eol = currentRaw.includes("\r\n") ? "\r\n" : "\n";
-      const currentHash = hashCode(currentRaw);
-      if (expectedHash && currentHash !== expectedHash) {
-        throw new HashConflictError(`File changed on disk (expected ${expectedHash}, found ${currentHash}).`);
-      }
-      const normalized = newCode.replace(/\r\n/g, "\n");
-      const output = eol === "\r\n" ? normalized.replace(/\n/g, "\r\n") : normalized;
-      writeFileAtomic(filePath, output);
-      return {
-        status: 200,
-        payload: { ok: true, updatedHash: hashCode(normalized) }
-      };
-    }
-    if (body.kind === "card-artifact") {
-      const existing = parseCardArtifact(filePath);
-      if (!existing) {
-        return { status: 400, payload: { error: "Target HTML file is not a valid Pele card artifact." } };
-      }
-      if (expectedHash && existing.sourceHash !== expectedHash) {
-        throw new HashConflictError(
-          `Card artifact changed on disk (expected ${expectedHash}, found ${existing.sourceHash}).`
-        );
-      }
-      const theme = normalizeThemeMode(body.theme);
-      const rendered = renderDiagram(newCode, { theme });
-      const updatedHash = hashCode(newCode);
-      const preservedHeight = existing.heightMode === "fixed" && existing.fixedHeight ? existing.fixedHeight : normalizeCardHeight(existing.heightMode);
-      const html = buildCardHtml({
-        rendered,
-        code: newCode.replace(/\r\n/g, "\n"),
-        title: body.title || existing.title,
-        theme,
-        standalonePage: existing.standalonePage,
-        height: preservedHeight,
-        maxHeight: existing.maxHeight,
-        sourceHash: updatedHash
-      });
-      writeFileAtomic(filePath, html);
-      return {
-        status: 200,
-        payload: { ok: true, updatedHash }
-      };
-    }
-    return { status: 400, payload: { error: `Unsupported save kind: ${String(body.kind)}` } };
-  } catch (err) {
-    if (err instanceof HashConflictError) {
-      return { status: 409, payload: { error: err.message, code: "HASH_CONFLICT" } };
-    }
-    return {
-      status: 500,
-      payload: { error: err instanceof Error ? err.message : String(err) }
-    };
-  }
-}
-function collectAllowedRoots(workspaceRoots, convId) {
-  const roots = [...workspaceRoots];
-  const appData = resolveAppDataDir(convId);
-  roots.push(path4.join(appData, "brain"));
-  if (convId && isValidConversationId(convId)) {
-    roots.push(resolveBrainDir(convId));
-  }
-  return roots;
-}
-function parseWorkspaceQuery(raw) {
-  if (!raw) return [];
-  return raw.split(",").map((s) => s.trim()).filter(Boolean).map((entry) => {
-    try {
-      return fromFileUri(entry);
-    } catch {
-      return path4.resolve(entry);
-    }
-  });
-}
-async function startStandalonePreviewServer(options = {}) {
-  const assetsDir = resolveAssetsDir(options.assetsDir);
-  const token = crypto2.randomBytes(24).toString("hex");
-  const targetAbs = options.targetPath ? path4.resolve(options.targetPath) : process.cwd();
-  const targetUri = toFileUri(targetAbs);
-  let watchBump = 0;
-  const watchers = [];
-  if (options.watch !== false && fs5.existsSync(targetAbs)) {
-    let timer;
-    try {
-      const watcher = fs5.watch(
-        targetAbs,
-        { recursive: process.platform === "win32" || process.platform === "darwin" },
-        () => {
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            watchBump += 1;
-          }, 120);
-        }
-      );
-      watcher.on("error", () => {
-      });
-      watchers.push(watcher);
-    } catch {
-    }
-  }
-  const preloadJs = `(function() {
-  const TOKEN = ${JSON.stringify(token)};
-  const INITIAL_URIS = [${JSON.stringify(targetUri)}];
-  window.sidecar = {
-    conversationId: '',
-    fetch(url, init) {
-      const opts = Object.assign({}, init || {});
-      const headers = new Headers(opts.headers || {});
-      headers.set('x-sidecar-token', TOKEN);
-      opts.headers = headers;
-      return window.fetch(url, opts);
-    },
-    onWorkspaceChange(cb) {
-      if (typeof cb === 'function') cb(INITIAL_URIS.slice());
-      return function() {};
-    }
-  };
-})();`;
-  const indexHtml = fs5.readFileSync(path4.join(assetsDir, "index.html"), "utf8");
-  const stylesCss = fs5.readFileSync(path4.join(assetsDir, "styles.css"), "utf8");
-  const uiJs = fs5.readFileSync(path4.join(assetsDir, "dist", "ui.js"), "utf8");
-  const server = http.createServer((req, res) => {
-    const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
-    const pathname = reqUrl.pathname;
-    if (req.method === "GET" && pathname === "/") {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(indexHtml);
-      return;
-    }
-    if (req.method === "GET" && pathname === "/preload.js") {
-      res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
-      res.end(preloadJs);
-      return;
-    }
-    if (req.method === "GET" && pathname === "/styles.css") {
-      res.writeHead(200, { "Content-Type": "text/css; charset=utf-8" });
-      res.end(stylesCss);
-      return;
-    }
-    if (req.method === "GET" && pathname === "/ui.js") {
-      res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
-      res.end(uiJs);
-      return;
-    }
-    if (req.method === "GET" && pathname === "/api/state") {
-      const convId = reqUrl.searchParams.get("conversationId") || void 0;
-      const ws2 = parseWorkspaceQuery(reqUrl.searchParams.get("workspaces") || void 0);
-      const workspaceRoots = ws2.length > 0 ? ws2 : [targetAbs];
-      const clientEtag = reqUrl.searchParams.get("etag") || void 0;
-      const snapshot = buildStateSnapshot({
-        convId,
-        workspaceRoots,
-        clientEtag,
-        watchBump
-      });
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify(snapshot));
-      return;
-    }
-    if (req.method === "POST" && pathname === "/api/save") {
-      const provided = req.headers["x-sidecar-token"] || reqUrl.searchParams.get("token");
-      if (provided !== token) {
-        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ error: "Unauthorized" }));
-        return;
-      }
-      let rawBody = "";
-      req.on("data", (chunk) => {
-        rawBody += chunk;
-      });
-      req.on("end", () => {
-        try {
-          const parsed = rawBody ? JSON.parse(rawBody) : {};
-          const ws2 = Array.isArray(parsed.workspaces) ? parsed.workspaces.map((w) => fromFileUri(String(w))) : [targetAbs];
-          const allowedRoots = collectAllowedRoots(ws2, parsed.conversationId);
-          const result = handleSaveRequest(parsed, allowedRoots);
-          if (result.status === 200) watchBump += 1;
-          res.writeHead(result.status, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify(result.payload));
-        } catch (err) {
-          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
-        }
-      });
-      return;
-    }
-    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Not found");
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(options.port ?? 0, "127.0.0.1", () => resolve());
-  });
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
-  return {
-    url: `http://127.0.0.1:${port}/`,
-    port,
-    token,
-    close: async () => {
-      for (const w of watchers) {
-        try {
-          w.close();
-        } catch {
-        }
-      }
-      await new Promise((resolve) => server.close(() => resolve()));
-    }
-  };
-}
-async function runAntigravitySidecar() {
-  const sdkName = "sidecar_sdk";
-  const { SidecarApp, Response } = await import(sdkName);
-  const assetsDir = resolveAssetsDir();
-  const app = new SidecarApp();
-  let watchBump = 0;
-  app.page("/", () => fs5.readFileSync(path4.join(assetsDir, "index.html"), "utf8"));
-  app.api(
-    "/styles.css",
-    () => new Response(fs5.readFileSync(path4.join(assetsDir, "styles.css"), "utf8"), {
-      contentType: "text/css; charset=utf-8"
-    }),
-    "GET"
+async function generateDiagramFromImage(opts) {
+  const { model, thinkingLevel } = validateImageModelAndThinking(opts.model, opts.thinkingLevel);
+  const maxRepairs = Math.min(
+    MAX_REPAIR_TURNS_CAP,
+    Math.max(0, Math.floor(opts.maxRepairs ?? MAX_REPAIR_TURNS_CAP))
   );
-  app.api(
-    "/ui.js",
-    () => new Response(fs5.readFileSync(path4.join(assetsDir, "dist", "ui.js"), "utf8"), {
-      contentType: "application/javascript; charset=utf-8"
-    }),
-    "GET"
-  );
-  app.api(
-    "/api/state",
-    (data) => {
-      const convId = typeof data.conversationId === "string" && data.conversationId || app.config.conversationId;
-      const workspaceRoots = parseWorkspaceQuery(
-        typeof data.workspaces === "string" ? data.workspaces : void 0
-      );
-      const clientEtag = typeof data.etag === "string" ? data.etag : void 0;
-      return buildStateSnapshot({
-        convId,
-        workspaceRoots,
-        clientEtag,
-        watchBump
-      });
-    },
-    "GET"
-  );
-  app.api(
-    "/api/save",
-    (data) => {
-      const convId = typeof data.conversationId === "string" && data.conversationId || app.config.conversationId;
-      const ws2 = Array.isArray(data.workspaces) ? data.workspaces.map((w) => fromFileUri(String(w))) : [];
-      const allowedRoots = collectAllowedRoots(ws2, convId);
-      const result = handleSaveRequest(
+  const absImagePath = import_node_path3.default.resolve(opts.imagePath);
+  if (!import_node_fs3.default.existsSync(absImagePath)) {
+    throw new Error(`Image file not found: ${opts.imagePath}`);
+  }
+  const mimeType = detectImageMimeType(absImagePath);
+  const imageBase64 = import_node_fs3.default.readFileSync(absImagePath).toString("base64");
+  const interactionIds = [];
+  let previousInteractionId;
+  let latestCode = "";
+  let latestDiagramType = null;
+  let latestMermaidType = null;
+  let latestDiagnostics = [];
+  let attempts = 0;
+  for (let turn = 0; turn <= maxRepairs; turn++) {
+    const payload = {
+      model,
+      store: true,
+      // Interaction-scoped: re-specify generation_config on every turn.
+      generation_config: {
+        thinking_level: thinkingLevel
+      },
+      input: turn === 0 ? [
         {
-          kind: typeof data.kind === "string" ? data.kind : void 0,
-          filePath: typeof data.filePath === "string" ? data.filePath : void 0,
-          blockIndex: typeof data.blockIndex === "number" ? data.blockIndex : void 0,
-          expectedHash: typeof data.expectedHash === "string" ? data.expectedHash : void 0,
-          newCode: typeof data.newCode === "string" ? data.newCode : void 0,
-          title: typeof data.title === "string" ? data.title : void 0,
-          theme: typeof data.theme === "string" ? data.theme : void 0
+          type: "image",
+          mime_type: mimeType,
+          data: imageBase64
         },
-        allowedRoots
-      );
-      if (result.status === 200) {
-        watchBump += 1;
-        return result.payload;
+        {
+          type: "text",
+          text: buildInitialPrompt(opts.diagramTypeHint)
+        }
+      ] : [
+        {
+          type: "text",
+          text: buildRepairPrompt(latestCode, latestDiagnostics)
+        }
+      ]
+    };
+    if (turn > 0) {
+      if (!previousInteractionId) {
+        break;
       }
-      return new Response(JSON.stringify(result.payload), {
-        status: result.status,
-        contentType: "application/json; charset=utf-8"
-      });
-    },
-    "POST"
-  );
-  await app.run();
+      payload.previous_interaction_id = previousInteractionId;
+    }
+    const response = await geminiPostJson(
+      INTERACTIONS_ENDPOINT,
+      payload,
+      opts
+    );
+    attempts += 1;
+    if (typeof response.id === "string" && response.id.trim()) {
+      previousInteractionId = response.id.trim();
+      interactionIds.push(previousInteractionId);
+    } else {
+      previousInteractionId = void 0;
+    }
+    const outputText = extractInteractionOutputText(response);
+    latestCode = extractDiagramCode(outputText);
+    const validation = validateDiagram(latestCode);
+    latestDiagramType = validation.diagramType;
+    latestMermaidType = validation.mermaidType;
+    latestDiagnostics = validation.diagnostics;
+    if (validation.valid) {
+      return {
+        ok: true,
+        model,
+        thinkingLevel,
+        attempts,
+        repairsUsed: turn,
+        maxRepairs,
+        code: latestCode,
+        diagramType: latestDiagramType,
+        mermaidType: latestMermaidType,
+        diagnostics: latestDiagnostics,
+        interactionIds
+      };
+    }
+    if (turn < maxRepairs && !previousInteractionId) {
+      break;
+    }
+  }
+  return {
+    ok: false,
+    model,
+    thinkingLevel,
+    attempts,
+    repairsUsed: Math.max(0, attempts - 1),
+    maxRepairs,
+    code: latestCode,
+    diagramType: latestDiagramType,
+    mermaidType: latestMermaidType,
+    diagnostics: latestDiagnostics,
+    interactionIds
+  };
 }
-var isSidecarHost = Boolean(
-  process.env.ANTIGRAVITY_SIDECAR_WEB_PORT && process.env.ANTIGRAVITY_LS_ADDRESS
-);
-if (isSidecarHost) {
-  runAntigravitySidecar().catch((err) => {
-    console.error("[pele_studio] Fatal sidecar startup error:", err);
-    process.exitCode = 1;
+function renderFromImageOutput(result, format, theme, title) {
+  if (format === "mmd") {
+    return `${result.code}
+`;
+  }
+  const rendered = renderDiagram(result.code, {
+    theme,
+    standaloneSvg: format === "svg"
+  });
+  if (format === "svg") {
+    return rendered.themedSvg;
+  }
+  return buildCardHtml({
+    rendered,
+    code: result.code,
+    title,
+    theme,
+    standalonePage: true,
+    sourceHash: hashCode(result.code)
   });
 }
-export {
-  startStandalonePreviewServer
-};
+
+// src/ai/index.ts
+function resolveIo(io2) {
+  return {
+    stdout: io2?.stdout ?? ((text) => {
+      process.stdout.write(text);
+    }),
+    stderr: io2?.stderr ?? ((text) => {
+      process.stderr.write(text);
+    })
+  };
+}
+function printAiHelp(stdout) {
+  stdout(`pele-diagrams ai \u2014 Optional BYOK Gemini API commands (isolated dist/ai-cli.cjs)
+
+Requires GEMINI_API_KEY (except --dry-run / --help). Core rendering remains 100% offline.
+
+Usage:
+  pele-diagrams ai audit-drift [--since <git-ref>] [--docs <paths...>] [--config .pele-drift.json] [--model gemini-decision-2] [--format text|json|github-actions] [--dry-run]
+  pele-diagrams ai from-image <imagePath> [-o <out.mmd|out.svg|out.html>] [-f mmd|svg|html] [--type <diagramTypeHint>] [--model gemini-4-hydrogen|gemini-4-neon|gemini-4-carbon] [--thinking-level low|medium|high|xhigh] [--theme <mode>] [--max-repairs 2] [--json]
+  pele-diagrams ai --help
+`);
+}
+function takeFlagValue(args, i, flag) {
+  const next = args[i + 1];
+  if (next === void 0 || next.startsWith("-") && next !== "-") {
+    throw new Error(`Missing value for ${flag}`);
+  }
+  return next;
+}
+async function handleAuditDriftCommand(args, io2) {
+  let since;
+  let configPath;
+  let model;
+  let format = "text";
+  let dryRun = false;
+  const docs = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--help" || arg === "-h") {
+      printAiHelp(io2.stdout);
+      return 0;
+    } else if (arg === "--since") {
+      since = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--config") {
+      configPath = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--model") {
+      model = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--docs") {
+      while (i + 1 < args.length && !args[i + 1].startsWith("-")) {
+        docs.push(args[i + 1]);
+        i++;
+      }
+      if (docs.length === 0) {
+        throw new Error("Missing path value(s) for --docs");
+      }
+    } else if (arg === "--format" || arg === "-f") {
+      const raw = takeFlagValue(args, i, arg).toLowerCase();
+      if (raw !== "text" && raw !== "json" && raw !== "github-actions") {
+        throw new Error(`Unsupported format "${raw}" (expected text, json, or github-actions).`);
+      }
+      format = raw;
+      i++;
+    } else if (arg === "--json") {
+      format = "json";
+    } else if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (!arg.startsWith("-")) {
+      docs.push(arg);
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+  const summary = await auditDiagramsDrift({
+    since,
+    docs: docs.length > 0 ? docs : void 0,
+    configPath,
+    model,
+    dryRun
+  });
+  io2.stdout(formatDriftSummary(summary, format));
+  return summary.ok ? 0 : 1;
+}
+function inferOutputFormat(outputPath, explicit) {
+  if (explicit) return explicit;
+  if (!outputPath) return "mmd";
+  const ext = import_node_path4.default.extname(outputPath).toLowerCase();
+  if (ext === ".svg") return "svg";
+  if (ext === ".html" || ext === ".htm") return "html";
+  return "mmd";
+}
+async function handleFromImageCommand(args, io2) {
+  let imagePath;
+  let outputPath;
+  let formatFlag;
+  let diagramTypeHint;
+  let model;
+  let thinkingLevel;
+  let themeRaw;
+  let maxRepairs;
+  let jsonOutput = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--help" || arg === "-h") {
+      printAiHelp(io2.stdout);
+      return 0;
+    } else if (arg === "-o" || arg === "--output") {
+      outputPath = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "-f" || arg === "--format") {
+      const raw = takeFlagValue(args, i, arg).toLowerCase();
+      if (raw !== "mmd" && raw !== "svg" && raw !== "html") {
+        throw new Error(`Unsupported format "${raw}" (expected mmd, svg, or html).`);
+      }
+      formatFlag = raw;
+      i++;
+    } else if (arg === "--type") {
+      diagramTypeHint = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--model") {
+      model = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--thinking-level") {
+      thinkingLevel = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--theme") {
+      themeRaw = takeFlagValue(args, i, arg);
+      i++;
+    } else if (arg === "--max-repairs") {
+      const n = Number(takeFlagValue(args, i, arg));
+      if (!Number.isFinite(n) || n < 0) {
+        throw new Error("Invalid --max-repairs value (expected 0, 1, or 2).");
+      }
+      maxRepairs = Math.floor(n);
+      i++;
+    } else if (arg === "--json") {
+      jsonOutput = true;
+    } else if (!arg.startsWith("-") && !imagePath) {
+      imagePath = arg;
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+  if (!imagePath) {
+    throw new Error("Provide an image file path: pele-diagrams ai from-image <imagePath>");
+  }
+  const result = await generateDiagramFromImage({
+    imagePath,
+    model,
+    thinkingLevel,
+    diagramTypeHint,
+    maxRepairs
+  });
+  if (jsonOutput) {
+    io2.stdout(`${JSON.stringify(result, null, 2)}
+`);
+    return result.ok ? 0 : 1;
+  }
+  if (!result.ok) {
+    const diagText = result.diagnostics.map((d) => `line ${d.line}:${d.column} [${d.code}] ${d.message}`).join("; ");
+    io2.stderr(
+      `Failed to generate valid Mermaid after ${result.attempts} attempt(s) (${result.repairsUsed} repair turn(s)): ${diagText}
+`
+    );
+    return 1;
+  }
+  const format = inferOutputFormat(outputPath, formatFlag);
+  const theme = normalizeThemeMode(themeRaw);
+  const title = import_node_path4.default.basename(imagePath, import_node_path4.default.extname(imagePath));
+  const payload = renderFromImageOutput(result, format, theme, title);
+  if (outputPath) {
+    writeFileAtomic(import_node_path4.default.resolve(outputPath), payload);
+    io2.stdout(
+      `Saved ${format} diagram to ${import_node_path4.default.resolve(outputPath)} (${result.attempts} attempt(s), model=${result.model}).
+`
+    );
+  } else {
+    io2.stdout(payload.endsWith("\n") ? payload : `${payload}
+`);
+  }
+  return 0;
+}
+async function runAiCommand(args, ioOverride) {
+  const io2 = resolveIo(ioOverride);
+  const [sub, ...rest] = args;
+  if (!sub || sub === "--help" || sub === "-h" || sub === "help") {
+    printAiHelp(io2.stdout);
+    return 0;
+  }
+  try {
+    if (sub === "audit-drift") {
+      return await handleAuditDriftCommand(rest, io2);
+    }
+    if (sub === "from-image") {
+      return await handleFromImageCommand(rest, io2);
+    }
+    io2.stderr(`Unknown ai subcommand: ${sub}
+`);
+    printAiHelp(io2.stdout);
+    return 1;
+  } catch (err) {
+    const rawKey = process.env.GEMINI_API_KEY ?? "";
+    if (err instanceof MissingApiKeyError) {
+      io2.stderr(`${err.message}
+`);
+      return 2;
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    io2.stderr(`${redactApiKey(message, rawKey)}
+`);
+    return 1;
+  }
+}
+var runAiCli = runAiCommand;
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  DECISIONS_ENDPOINT,
+  DEFAULT_DECISION_MODEL,
+  DEFAULT_DRIFT_CONFIG,
+  DEFAULT_GEMINI_BASE_URL,
+  DEFAULT_IMAGE_MODEL,
+  DEPRECATED_MODELS,
+  FORBIDDEN_GEMINI4_PARAMS,
+  GEMINI_API_REVISION,
+  GeminiApiError,
+  INTERACTIONS_ENDPOINT,
+  MAX_DIAGRAMS_PER_CHUNK,
+  MAX_REPAIR_TURNS_CAP,
+  MissingApiKeyError,
+  NB3_MIN_TIMEOUT_MS,
+  assertNoForbiddenParams,
+  assertSupportedModel,
+  auditDiagramsDrift,
+  chunkDiagrams,
+  collectDiagramTargets,
+  collectGitDiff,
+  detectImageMimeType,
+  extractDiagramCode,
+  extractInteractionOutputText,
+  formatDriftSummary,
+  geminiPostJson,
+  generateDiagramFromImage,
+  loadDriftConfig,
+  parseDriftDecisionResponse,
+  redactApiKey,
+  renderFromImageOutput,
+  resolveDefaultThinkingLevel,
+  resolveGeminiConfig,
+  runAiCli,
+  runAiCommand,
+  validateImageModelAndThinking
+});

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { renderAsciiDiagram, renderTerminalGraphic } from '../core/ascii-renderer.js';
 import { buildCardHtml, normalizeCardHeight, type CardHeightOption } from '../core/card.js';
@@ -11,7 +12,7 @@ import { renderDiagram, validateDiagram, type DiagramDiagnostic } from '../core/
 import { upgradeCardArtifacts } from '../core/upgrader.js';
 import { startStandalonePreviewServer } from '../preview/server.js';
 
-const VERSION = '0.2.0';
+const VERSION = '1.0.0';
 
 type CheckFormat = 'text' | 'json' | 'github-actions';
 type RenderFormat = 'svg' | 'html' | 'ascii' | 'unicode' | 'kitty' | 'iterm2';
@@ -29,6 +30,9 @@ Usage:
   pele-diagrams extract <file.md> -o <out-dir> [-f svg|html] [--theme <mode>] [--height auto|compact|<px>] [--max-height <px>] [--json]
   pele-diagrams upgrade-cards [paths...] [--dry-run] [--json]
   pele-diagrams preview [target] [--port <num>] [--no-open] [--no-watch]
+  pele-diagrams ai audit-drift [--since <git-ref>] [--docs <paths...>] [--config .pele-drift.json] [--model gemini-decision-2] [--format text|json|github-actions] [--dry-run]
+  pele-diagrams ai from-image <imagePath> [-o <out.mmd|out.svg|out.html>] [-f mmd|svg|html] [--type <hint>] [--model gemini-4-hydrogen|gemini-4-neon|gemini-4-carbon] [--thinking-level low|medium|high|xhigh] [--theme <mode>] [--max-repairs 2] [--json]
+  pele-diagrams ai --help
   pele-diagrams --help | --version
 
 Themes:
@@ -599,6 +603,24 @@ function handleUpgradeCards(args: string[]): number {
   return summary.ok ? 0 : 1;
 }
 
+async function handleAi(args: string[]): Promise<number> {
+  // Strictly lazy-load optional isolated AI CLI bundle (ADR-004); never imported on non-AI paths.
+  const aiEntry = path.join(path.dirname(__filename), 'ai-cli.cjs');
+  if (!fs.existsSync(aiEntry)) {
+    throw new Error(`Missing optional AI CLI bundle: ${aiEntry}`);
+  }
+  const localRequire = createRequire(__filename);
+  const aiMod = localRequire('./ai-cli.cjs') as {
+    runAiCommand?: (argv: string[]) => Promise<number>;
+    runAiCli?: (argv: string[]) => Promise<number>;
+  };
+  const runner = aiMod.runAiCommand ?? aiMod.runAiCli;
+  if (typeof runner !== 'function') {
+    throw new Error('Invalid ai-cli.cjs bundle: missing runAiCommand export.');
+  }
+  return runner(args);
+}
+
 export async function runCli(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;
   if (!cmd || cmd === '-h' || cmd === '--help' || cmd === 'help') {
@@ -616,6 +638,7 @@ export async function runCli(argv: string[]): Promise<number> {
   if (cmd === 'extract') return handleExtract(rest);
   if (cmd === 'upgrade-cards') return handleUpgradeCards(rest);
   if (cmd === 'preview') return handlePreview(rest);
+  if (cmd === 'ai') return handleAi(rest);
 
   throw new Error(`Unknown command: ${cmd}. Run "pele-diagrams --help" for usage.`);
 }

@@ -69,7 +69,7 @@ test('dual plugin manifests, mcp_config.json, package.json, and templates satisf
   assert.equal(manifest.$schema, 'https://antigravity.google/schemas/v1/plugin.json');
   assert.equal(manifest.name, 'pele-diagrams');
   assert.equal(manifest.displayName, 'Pele Diagrams');
-  assert.equal(manifest.version, '0.2.0');
+  assert.equal(manifest.version, '1.0.0');
   assert.equal(manifest.license, 'MIT');
   assert.ok(Array.isArray(manifest.keywords) && manifest.keywords.length > 0);
   assert.equal(manifest.suggestedPrompts?.length, 3);
@@ -98,7 +98,7 @@ test('dual plugin manifests, mcp_config.json, package.json, and templates satisf
     scripts: Record<string, string>;
   };
   assert.equal(pkg.name, 'pele-diagrams');
-  assert.equal(pkg.version, '0.2.0');
+  assert.equal(pkg.version, '1.0.0');
   assert.equal(pkg.bin['pele-diagrams'], './dist/cli.cjs');
   assert.equal(pkg.bin['agy-pele'], './dist/cli.cjs');
   assert.deepEqual(Object.keys(pkg.dependencies), ['pele']);

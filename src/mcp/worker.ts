@@ -934,7 +934,7 @@ function handleAppGetState(args: Record<string, unknown>, ctx: ToolCallContext):
     drafts: snapshot.drafts,
     preferences: snapshot.preferences,
     workspaceRoots,
-    serverVersion: '0.5.0',
+    serverVersion: '1.0.0',
   };
   return structuredResult(payload, JSON.stringify(payload));
 }

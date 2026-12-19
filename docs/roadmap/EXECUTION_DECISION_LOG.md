@@ -15,12 +15,13 @@
 | **ADR-003** | 2026-12-19 | 已采纳 | 插件根目录默认不携带活跃 Shell `hooks.json`，改为 `templates/` 可选模板与 CLI 子命令 | P1, P5 | 规避 Antigravity `v2.42.0` 的 `Needs review` 安全徽章与命令确认弹窗，保留按需工作区接入能力 |
 | **ADR-004** | 2026-12-19 | 已采纳 | 核心渲染链路保持零 API Key 离线确定性；可选 AI 能力隔离至懒加载 `dist/ai-cli.cjs` | P1, P2, P5 | 使用 Node 20 原生 `fetch` + `Api-Revision: 2026-05-20`，严禁将 `@google/genai` 打入核心产物 |
 | **ADR-005** | 2026-12-19 | 已采纳 | 引入 `@modelcontextprotocol/ext-apps` 落地 SEP-1865 MCP Apps，退役常驻 `sidecar_sdk` 守护进程 | P2, P3, P5 | `aux_pane`/`global`/`file` 替代常驻 Sidecar，`src/preview/server.ts` 仅服务 `agy-pele preview --watch` |
-| **ADR-006** | 2026-12-19 | 已采纳 | `sidecars/pele_studio/` 与 `src/sidecar/` 分期物理删除：P2 抽离，P5 经 D6 验收后正式移除并更新 `tests/core.test.ts` | P2, P3, P5 | 保障 Waves 1–3 期间 `tests/core.test.ts` L227–228 版权断言零修改全绿；P5 切换至 `dist/ui/*.html` + `dist/ai-cli.cjs` 不降强度 |
+| **ADR-006** | 2026-12-19 | 已采纳（P5 已执行，见 ADR-012） | `sidecars/pele_studio/` 与 `src/sidecar/` 分期物理删除：P2 抽离，P5 经 D6 验收后正式移除并更新 `tests/core.test.ts` | P2, P3, P5 | 保障 Waves 1–3 期间 `tests/core.test.ts` L227–228 版权断言零修改全绿；P5 切换至 `dist/ui/*.html` + `dist/ai-cli.cjs` 不降强度 |
 | **ADR-007** | 2026-12-19 | 已采纳 | 冻结 M1.2 实测发现的 P1–P4 跨计划契约差异（7 项 Delta） | P1, P2, P3, P4 | 原生 `data-id`、`sourceFile`↔`filePath`、零 `zod` `card.html`、`pele_open_in_studio` 分发别名、`maxHeight=10000`、`maxWidth=80`、`serverInfo` 延后 P2 |
 | **ADR-008** | 2026-12-19 | 已采纳 | Wave 1 实测决策：`hook post-edit` 冷启动延迟、`writeBlob` 显式清理与 `build.mjs` 润色延后 P2 | P1, P2 | 接受 `214–233ms` 子进程墙钟（相对 `2.94ms` 进程内渲染）并将测试上限放宽至 `<500ms`；`writeBlob` 需显式调 `pruneBlobs()`；`build.mjs` 润色移交 P2 |
 | **ADR-009** | 2026-12-19 | 已采纳 | 修订 `dist/ui/card.html` 体积预算为 `< 350 KiB` 原始 / `< 100 KiB` gzip，统一打包官方 `@modelcontextprotocol/ext-apps@2.2.0` | P2, P3, P5 | 遵循官方指引不手写 `postMessage` 桥接；全量 `ui://` 仍远低于 `10 MiB` 上限（`~3%`）；局部修订 ADR-005 与 ADR-007 第 3 条 |
 | **ADR-010** | 2026-12-19 | 已采纳 | Wave 2 测试契约迁移、`SEC-01`/`SEC-02` 根目录夹紧策略与 `buildUiApps()` 注入/SPDX 规则 | P2, P3, P5 | 更新 `mcp-sidecar.test.ts` 协议断言同时 100% 保留 `401`/`403`/`200`/`409`；会话根目录非空时强夹紧并兼容空根 CLI；`replace()` 函数替换防 `$'` 展开且 SPDX 置 DOCTYPE 后 |
 | **ADR-011** | 2026-12-19 | 已采纳 | Wave 3 规范导出名定稿、`studio-app` 行号偏移派生、`card-app` 零引擎耦合与 `NB-1` 死区备忘 | P4, P5 | 确立 `renderAsciiDiagram`（`mode`）与 `renderTerminalGraphic` 为规范导出；`studio-app` 从 `subtitle`/`SaveBlockResponse.codeStartLine` 派生 `lineOffset` 保 `StudioTreeItem` 冻结；`card-app` 仅依赖服务端 `entityMap` |
+| **ADR-012** | 2026-12-19 | 已采纳 | Wave 4.2 `v1.0.0`/退役测试演进、`install.mjs` 清理与 D6 视觉缺陷闭环修复（含 `NB-1` 对齐） | P5, Phase 5 | 同步 `1.0.0` 版本与 `tests/core.test.ts` 分组版权检查（零弱化），清理遗留 `sidecars/`，修复 4 项干跑真实视觉缺陷并对齐 `5.0px` 死区边界 |
 
 ---
 
@@ -353,6 +354,46 @@ Error: validation failed in strict mode: 2 warnings
   - `node dist/cli.cjs check . --strict-mermaid`：`Checked 22 diagram(s) across 26 file(s): 0 error(s), 0 warning(s).`
   - D4 棘轮清零（`Object.entries/keys/for..in`: `0`；`node:*` in browser modules: `0`；`100vh`/`<12px`/`localStorage`/CDN/`@google/genai`/`sidecar_sdk`/`as any`: `0`；static `@resvg/resvg-js`: `0`）。
 - **影响阶段与后续动作**：关联 [P4 Dossier](plans/P4_Wave3_Node_Inspector_and_Terminal_ASCII.md) §2.4/§5 及 Phase 5（D6 截图与可选 `NB-1` 对齐）。
+
+---
+
+## ADR-012：Wave 4.2 版本/退役测试授权演进、`scripts/install.mjs` 清理与 D6 视觉缺陷闭环修复
+
+- **状态**：已采纳（2026-12-19；落实 ADR-006 退役收口与 Phase 5 D6 视觉终验）
+- **背景**：
+  1. Wave 4.2 正式退役 `sidecars/pele_studio/` 与 `src/sidecar/` 并将全端版本同步至 `1.0.0`，需在不弱化安全与合规断言的前提下更新受影响测试与安装脚本。
+  2. Phase 5 D6 无头 Chromium 干跑（Chrome `159.0.8154.6`，严格 `default-src 'none'` CSP）暴露了 4 项真实视觉缺陷以及 `NB-1`（`5.0px` 拖拽死区边界差异），须在终验放行前闭环修复并复跑 8/8 截图。
+- **决策与实际变更**：
+  1. **Wave 4.2 授权版本与退役契约更新（零断言弱化）**：
+     - `src/mcp/worker.ts:937`：`serverVersion` 由 `'0.5.0'` 升至 `'1.0.0'`。
+     - `tests/wave1-foundation.test.ts:72,101`：清单与 `package.json` 版本断言由 `'0.2.0'` 升至 `'1.0.0'`。
+     - `tests/mcp-apps.test.ts:208`：`initialize` `serverInfo.version` 断言由 `'0.5.0'` 升至 `'1.0.0'`。
+     - `tests/mcp-sidecar.test.ts:193,205`：移除已退役的 `assetsDir: path.join(repoRoot, 'sidecars', 'pele_studio')` 参数，强化内置自包含预览 `ui.js` 断言（`content-type` 含 `javascript`、`window.pelePreview`、`/api/save`），同时 **100% 保留** `401` / `403` / `200` / `409` 全部安全与冲突检测断言。
+     - `tests/core.test.ts` 分组版权检查（执行 ADR-006）：
+       - 新增 `dist/ui/card.html` 强断言：`SPDX-License-Identifier: MIT`、`springtian <springtian@gmail.com>`、`@modelcontextprotocol/ext-apps`（验证零 `pele` 耦合同时合规）。
+       - 将完整 `pele` 上游版权检查列表由退役的 `sidecars/pele_studio/dist/{server.mjs,ui.js}` 演进为 `dist/cli.cjs`、`dist/mcp-worker.cjs`、`dist/ai-cli.cjs`、`dist/ui/studio.html`、`dist/ui/file-viewer.html`（完整保留 SPDX、作者、`kepano`、`Lucide Icons` 与 `cli.cjs` shebang 检查）。
+  2. **`scripts/install.mjs` 遗留 `sidecars/` 清理**：
+     - `COPY_DIRS` 移除 `'sidecars'` 并新增 `'agents'`；原地升级安装时检测并自动 `fs.rmSync(staleSidecarsDir, { recursive: true, force: true })`，清除 `v1.0.0` 之前遗留的 `sidecars/` 目录（同时保持插件根目录 inode 不变以保护运行中 MCP 进程）。
+  3. **D6 终验前 4 项真实视觉缺陷修复 + `NB-1` 死区对齐**：
+     - **`<dialog>` 迁入 `.pele-root` 作用域**：在 `src/apps/templates/studio.html` 与 `src/apps/templates/file-viewer.html` 中将原生 `<dialog>` 移入 `.pele-root` 以继承 CSS 变量，并在 `src/apps/styles/tokens.css` 为弹窗补充 `font-family` 与不透明暗化模糊背景（`::backdrop`），消除透明文字穿透。
+     - **卡片检查器停靠底部**：`src/apps/styles/card.css` 将 `.pele-stage` 改为 `flex-direction: column`，`#pele-inspector-bar` 改为正常文档流底部条（`position: relative`），彻底消除与图节点/连线的遮挡重叠。
+     - **卡片底部边框高度补偿**：`src/apps/card-app.ts` 新增 `measureFrameChrome()`、`measureHeaderHeight()`、`measureInspectorHeight()`、`reportSizeIfHeaderChanged()` 并接入 `onSelectionChange`，修正外框 padding/border 与检查器高度导致的底部 1px 圆角边框裁切。
+     - **`file-viewer` 预览元信息条分离**：在 `src/apps/templates/file-viewer.html` 与 `src/apps/styles/file-viewer.css` 新增 `.pele-preview-meta` 顶栏并把 `#viewer-metric` 改为 `position: static`，彻底消除指标角标与时序图参与者框重叠。
+     - **`NB-1` `5.0px` 拖拽死区对齐**：`src/apps/card-app.ts:590`（原 `:542`）由 `Math.hypot(dx, dy) < DRAG_DEADZONE_PX` 改为 `<= DRAG_DEADZONE_PX`，与 `src/apps/node-inspector.ts:721` 的 `> dragThresholdPx` 严格一致（注：只读终验报告 [FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md) 第 99 行保留了对齐前差异注记，此处以当前盘面代码为准诚实同步）。
+  4. **记录非阻塞美学观察项（留待后续小版本按需打磨）**：
+     - `08-file-viewer-mmd.png` 顶栏右侧主题初始化瞬态提示 `配色: GitHub 浅`；
+     - `08-file-viewer-mmd.png` 时序图消息 6 长无空格路径被上游 `pele` 断词为 `resource / s/write`；
+     - `08-file-viewer-mmd.png` 无头软件渲染环境首帧显示 `658.1ms`（另 `03` 节点 `08`/`14` 末尾单字折行、`06` 仿真器尺寸标签 `1440×45`、`08` 脏指示位于左栏 `.pele-pane-meta-right`）。
+- **实测证据 / 验证门禁（Phase 5 终验 [FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md)）**：
+  - `npm run typecheck`：exit `0`
+  - `node scripts/build.mjs --require-ui`：exit `0`（`card.html 324,499 B raw / 87,517 B gz [CLI 87,139 B]`、`studio.html 1,091,498 B raw / 373,276 B gz`、`file-viewer.html 1,048,363 B raw / 360,513 B gz`、`ai-cli.cjs 1,092,563 B`、`cli.cjs 1,211,208 B`、`mcp-worker.cjs 1,246,287 B`、`mcp.cjs 10,522 B`、`card-runtime.js 11,768 B`）
+  - `npm test`：`tests 86, suites 9, pass 86, fail 0, cancelled 0, skipped 0, duration_ms 6147.536421`
+  - `node scripts/validate-staging.mjs`：exit `0`（`agents: 1, hooks: 0, mcpServers: 1, rules: 1, sidecars: 0, skills: 1, themes: 0, findings: []`）
+  - `node dist/cli.cjs check . --strict-mermaid`：`Checked 22 diagram(s) across 27 file(s): 0 error(s), 0 warning(s).`
+  - D6 无头 Chromium（`docs/roadmap/visual-qa/`）：`8/8 PASS`（`minFontSizePx = 12`、`sub12Count = 0`、`docOverflowX = 0px`、`leakedRootVars = []`、0 错误）
+  - `pele.render()` P95（`n=200` ESM）：`min=0.241ms, median=0.729ms, p95=1.663ms, max=4.024ms`
+  - `npm pack --dry-run`：`28 files`（`1.9 MB` / `6.1 MB`）
+- **影响阶段与后续动作**：关联 [P5 Dossier](plans/P5_Wave4_AI_Synergy_Marketplace_Release.md) §5–§6 与 [FINAL_VERIFICATION_REPORT.md](FINAL_VERIFICATION_REPORT.md)；下一步执行 Wave 4/5 原子提交并回填最终 short SHA。
 
 ---
 

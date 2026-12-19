@@ -234,20 +234,22 @@ body {
   background: var(--pele-bg);
 }
 
+.pele-preview-meta {
+  justify-content: space-between;
+}
+
 .pele-preview-badge {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 12px;
-  z-index: 15;
-  padding: 2px 8px;
+  position: static;
+  flex-shrink: 0;
+  padding: 1px 8px;
   font-family: var(--pele-font-mono);
   font-size: 12px;
   line-height: 16px;
   color: var(--pele-muted);
-  background: color-mix(in srgb, var(--pele-surface) 90%, transparent);
+  background: var(--pele-surface-alt);
   border: 1px solid var(--pele-border);
   border-radius: 4px;
-  pointer-events: none;
+  white-space: nowrap;
 }
 
 .pele-viewer-stage {

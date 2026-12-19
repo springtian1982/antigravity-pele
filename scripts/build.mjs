@@ -172,7 +172,6 @@ async function buildUiApps() {
 
 async function buildAll() {
   fs.mkdirSync(path.join(rootDir, 'dist'), { recursive: true });
-  fs.mkdirSync(path.join(rootDir, 'sidecars', 'pele_studio', 'dist'), { recursive: true });
 
   // 1. Build inline card client runtime into memory (~7KB)
   const cardRuntimeRes = await esbuild.build({
@@ -193,7 +192,7 @@ async function buildAll() {
     __CARD_RUNTIME_CODE__: JSON.stringify(cardRuntimeCode),
   };
 
-  // 2. CLI bundle
+  // 2. CLI bundle (keeps optional ai-cli.cjs strictly external and lazy-loaded)
   const cliOut = path.join(rootDir, 'dist', 'cli.cjs');
   await esbuild.build({
     entryPoints: [path.join(rootDir, 'src', 'cli', 'index.ts')],
@@ -202,6 +201,7 @@ async function buildAll() {
     platform: 'node',
     format: 'cjs',
     target: 'node20',
+    external: ['./ai-cli.cjs'],
     legalComments: 'inline',
     banner: { js: `#!/usr/bin/env node\n${BUNDLE_LICENSE_BANNER}` },
     define: commonDefine,
@@ -241,36 +241,24 @@ async function buildAll() {
   // 4. Single-file SEP-1865 MCP Apps UI bundles (dist/ui/*.html)
   const uiSummaries = await buildUiApps();
 
-  // 5. Legacy sidecar backend bundle (retained until Wave 4 / P5 per ADR-006)
+  // 5. Optional isolated BYOK AI CLI bundle (lazy-loaded only on `ai` subcommand; ADR-004)
+  const aiCliOut = path.join(rootDir, 'dist', 'ai-cli.cjs');
   await esbuild.build({
-    entryPoints: [path.join(rootDir, 'src', 'sidecar', 'server.ts')],
+    entryPoints: [path.join(rootDir, 'src', 'ai', 'index.ts')],
     bundle: true,
-    outfile: path.join(rootDir, 'sidecars', 'pele_studio', 'dist', 'server.mjs'),
+    outfile: aiCliOut,
     platform: 'node',
-    format: 'esm',
+    format: 'cjs',
     target: 'node20',
-    external: ['sidecar_sdk'],
-    legalComments: 'inline',
-    banner: {
-      js: `${BUNDLE_LICENSE_BANNER}\nimport { createRequire as __peleCreateRequire } from "node:module"; const require = __peleCreateRequire(import.meta.url);`,
-    },
-    define: commonDefine,
-  });
-
-  // 6. Legacy sidecar UI frontend bundle (retained until Wave 4 / P5 per ADR-006)
-  await esbuild.build({
-    entryPoints: [path.join(rootDir, 'src', 'sidecar', 'ui-client.ts')],
-    bundle: true,
-    outfile: path.join(rootDir, 'sidecars', 'pele_studio', 'dist', 'ui.js'),
-    platform: 'browser',
-    format: 'iife',
-    target: 'es2022',
-    minify: true,
     legalComments: 'inline',
     banner: { js: BUNDLE_LICENSE_BANNER },
+    define: commonDefine,
   });
+  const aiCliBytes = fs.statSync(aiCliOut).size;
 
-  console.log(`Built pele-diagrams artifacts successfully. UI: ${uiSummaries.join(', ')}`);
+  console.log(
+    `Built pele-diagrams artifacts successfully. AI CLI: ${aiCliBytes} B. UI: ${uiSummaries.join(', ')}`
+  );
 }
 
 buildAll().catch((err) => {

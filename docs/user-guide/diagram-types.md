@@ -1,6 +1,6 @@
 # 33 种支持图表图鉴与语法速查
 
-得益于底层 [`obsidianmd/pele`](https://github.com/obsidianmd/pele) 引擎，`antigravity-pele` 完整支持 **33 种图表语法**：
+得益于底层 [`obsidianmd/pele`](https://github.com/obsidianmd/pele) 引擎，`pele-diagrams`（原 `antigravity-pele` / `agy-pele`）完整支持 **33 种图表语法**：
 - **6 种** Antigravity 原生支持的基础类型（由 Pele 接管后获得 `<1ms` Flexoki 渲染与交互工具栏）。
 - **17 种** Antigravity 原生缺失的标准 **Mermaid 12.1** 图表类型。
 - **10 种** **Pele 专属扩展图表类型**（适合代理流程、架构分析、泳道与因果分析）。
@@ -44,7 +44,7 @@
 
 ### 第三组：Pele 专属扩展图表（10 种 — 对话卡片 / SVG Artifact / Studio / CLI 专用）
 
-> **兼容提示**：以下 10 种类型是 Pele 的强力扩展，在 **对话内联卡片、会话 SVG Artifact、Pele Studio 及 `agy-pele` CLI** 中均可直接渲染；但在需要同步展示到 GitHub / GitLab 的仓库 `.md` 文件中时，建议避免放进 ```` ```mermaid ```` 块（否则 `agy-pele check --strict-mermaid` 会提醒兼容警告），可改为通过 `agy-pele render` 导出 `.svg` 后以图片嵌入，或使用 ```` ```mmd ```` 围栏仅作源码示例。
+> **兼容提示**：以下 10 种类型是 Pele 的强力扩展，在 **MCP Apps 内联卡片、Pele Studio、`.mmd` 文件编辑器、会话 SVG Artifact 及 `pele-diagrams` CLI** 中均可直接渲染；但在需要同步展示到 GitHub / GitLab 的仓库 `.md` 文件中时，建议避免放进 ```` ```mermaid ```` 块（否则 `pele-diagrams check --strict-mermaid` 会发出兼容警告），可改为通过 `pele-diagrams render` 导出 `.svg` 后以图片嵌入，或使用 ```` ```mmd ```` 围栏仅作源码示例。
 
 | 引擎类型 (`type`) | 开头关键字 | 核心用途 |
 | :--- | :--- | :--- |
@@ -69,30 +69,30 @@
 
 ```mermaid
 gantt
-  title Antigravity Pele 发布周期
+  title Pele Diagrams 发布周期
   dateFormat YYYY-MM-DD
   section 基础设施
-    Flexoki 主题变量封装 :done, a1, 2026-11-01, 2d
-    33 类图表统一检测    :done, a2, after a1, 2d
-  section 四大形态
-    MCP 与内联卡片       :done, b1, after a2, 2d
-    Pele Studio 与 CLI   :done, b2, after b1, 2d
+    Flexoki 与 5 族主题封装 :done, a1, 2026-11-01, 2d
+    33 类图表统一检测       :done, a2, after a1, 2d
+  section 四大表面
+    MCP Apps 与内联卡片     :done, b1, after a2, 2d
+    Studio 与 CLI/AI 协同   :done, b2, after b1, 2d
 ```
 
 ### 2. 思维导图 (`mindmap`)
 
 ```mermaid
 mindmap
-  root((Antigravity Pele))
-    四大使用形态
-      对话内联 Flexoki 卡片
-      Pele Studio 右侧面板
-      三端自动路由规则
-      agy-pele 跨平台 CLI
+  root((Pele Diagrams))
+    四大交互表面
+      对话内联卡片 ui://pele/card.html
+      Pele Studio 工作台
+      mmd 文件编辑器
+      终端 ASCII/Unicode 降级
     核心优势
-      零浏览器依赖
-      33 种图表支持
-      竖版自适应高度
+      零 Chromium 零 CDN
+      33 种图表与 5 族主题
+      节点检查器与四道安全写回
 ```
 
 ### 3. 四象限评估 (`quadrantChart`)
@@ -115,7 +115,7 @@ quadrantChart
 
 ## 10 种 Pele 专属扩展图表示例（已通过 `pele.parse` 校验）
 
-以下示例均经过当前内核 `pele@1.13.0` 解析验证，可直接粘贴至对话中让助手用 `pele_render_card` 渲染，或写入 `.mmd` 文件交由 `agy-pele render` 输出 SVG / HTML：
+以下示例均经过当前内核 `pele@1.13.0` 解析验证，可直接粘贴至对话中让助手用 `pele_render_card` 渲染，或写入 `.mmd` 文件交由 `pele-diagrams render` 输出 SVG / HTML / Unicode：
 
 ### 1. 泳道图 (`swimlane-beta`)
 
@@ -135,15 +135,15 @@ swimlane-beta LR
 ```mmd
 agentflow-beta
   prompt[用户提问] --> planner[规划器]
-  planner --> mcp[antigravity-pele MCP]
-  mcp --> card[内联 Flexoki 工作卡]
+  planner --> mcp[pele-diagrams MCP]
+  mcp --> card[ui://pele/card.html 卡片]
 ```
 
 ### 3. EBNF 语法铁路图 (`railroad-ebnf-beta`)
 
 ```mmd
 railroad-ebnf-beta
-  command = "agy-pele" , ( "render" | "check" | "extract" | "preview" ) , { option } ;
+  command = "pele-diagrams" , ( "render" | "check" | "hook" | "extract" | "preview" | "ai" ) , { option } ;
 ```
 
 ### 4. 维恩图 (`venn-beta`)
@@ -192,12 +192,16 @@ wardley-beta
 
 ```mmd
 treeView-beta
-  "antigravity-pele"
+  "pele-diagrams"
     "src/"
       "core/"
+      "apps/"
       "mcp/"
-      "sidecar/"
+      "preview/"
       "cli/"
+      "ai/"
+    "agents/"
+    "templates/"
     "docs/"
 ```
 

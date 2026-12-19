@@ -4,7 +4,7 @@
 > **上游依据**：[总实施计划](../00_MASTER_IMPLEMENTATION_PLAN.md) · [设计蓝图 §§1.1, 2, 5, 6, 7](../architecture-v2-upgrade-design.md) · [ADR-001 ~ ADR-005](../EXECUTION_DECISION_LOG.md) · [陷阱反思录 P-001 ~ P-006](../RECURRING_ERROR_REFLECTIONS.md)  
 > **建议执行角色**：`ai-synergy-engineer` + `backend-core-engineer` + `release-git-operator`（严格按 `OWNED_FILES` 互斥锁推进；终验衔接：`independent-qa-critic`）  
 > **前置条件**：P1（`v0.2.0` 合规/主题/CI）、P2（`v0.5.0` MCP Apps 后端与 `src/preview/server.ts`）、P3（`v0.5.0` `dist/ui/*.html` 与 `rules/AGENTS.md`）、P4（`v0.8.0` `node-map.ts`/`node-inspector.ts`/`ascii-renderer.ts`）均已验收提交。  
-> **当前状态**：`[ ] Planned`（待 Mission II 执行与回填）
+> **当前状态**：`[x] Verified (pending final commit)`（Wave 4 实现、Sidecar 退役与 Phase 5 终验 D1–D6 已通过，待原子提交与 SHA 回填）
 
 ---
 
@@ -365,27 +365,44 @@ async function handleAi(args: string[]): Promise<number> {
 
 ## §5 实际验证结果与代码行变更（Actual Verification Results & LOC Delta）
 
-`[待 MISSION II 回填]`
-
-- 实际执行日期：—
-- Mock HTTP 契约测试（`tests/ai-contracts.test.ts`）真实输出：—
-- D4 零残留棘轮与 `dist/ai-cli.cjs` / `dist/cli.cjs` / `dist/mcp-worker.cjs` 实测体积：—
-- `npm run validate:staging` JSON 组件计数与告警数：—
-- `npm pack --dry-run` 打包清单摘要：—
-- Phase 5 `FINAL_VERIFICATION_REPORT.md` 视觉 QA 放行状态：—
-- `git diff --stat` 代码行变更汇总：—
+- **最终审计结论**：**`PASS — 0 blocking defects`**（详见独立终验报告 [FINAL_VERIFICATION_REPORT.md](../FINAL_VERIFICATION_REPORT.md) 及 8 张 2× Retina 截图取证目录 `docs/roadmap/visual-qa/`，8/8 PNG 均已通过 `read_file` 多模态人工视觉审查）。
+- **实际执行日期**：2026-12-19
+- **TypeScript 类型检查（`npm run typecheck`）**：exit `0`（0 错误）。
+- **严格 UI 构建与实测体积（`node scripts/build.mjs --require-ui`）**：exit `0`
+  - `dist/ai-cli.cjs`：`1,092,563 B`（隔离懒加载，`external: ['./ai-cli.cjs']`）
+  - `dist/cli.cjs`：`1,211,208 B`（首行 `#!/usr/bin/env node\n`，`0o755`）
+  - `dist/mcp-worker.cjs`：`1,246,287 B`
+  - `dist/mcp.cjs`：`10,522 B`
+  - `dist/card-runtime.js`：`11,768 B`
+  - `dist/ui/card.html`：`324,499 B` raw / `87,517 B` gz（CLI `gzip -c`：`87,139 B`；符合 `ADR-009` `<= 358,400 B` raw / `<= 102,400 B` gz）
+  - `dist/ui/studio.html`：`1,091,498 B` raw / `373,276 B` gz
+  - `dist/ui/file-viewer.html`：`1,048,363 B` raw / `360,513 B` gz
+- **全量测试套件（`npm test`，含 Mock HTTP 契约测试）**：`tests 86, suites 9, pass 86, fail 0, cancelled 0, skipped 0, duration_ms 6147.536421`（注：实际测试文件命名为 `tests/ai-synergy.test.ts`）。
+- **单清单暂存态插件校验（`node scripts/validate-staging.mjs`）**：exit `0`，`components: { agents: 1, hooks: 0, mcpServers: 1, rules: 1, sidecars: 0, skills: 1, themes: 0 }, findings: []`（双清单字节一致）。
+- **全仓 Mermaid 严格校验（`node dist/cli.cjs check . --strict-mermaid`）**：`Checked 22 diagram(s) across 27 file(s): 0 error(s), 0 warning(s).`（`FINAL_VERIFICATION_REPORT.md` 单独核验：`1/1: 0/0`）。
+- **治理上下文体积（`wc -c AGENTS.md .agents/rules/*.md`）**：`7716` / `5691` / `5889` / `4594` B（全部 `< 9,000 B` UTF-8）。
+- **`pele.render()` 核心渲染性能（`n=200` ESM 实测）**：`min=0.241ms, median=0.729ms, p95=1.663ms (<2ms), max=4.024ms`。
+- **`npm pack --dry-run` 打包清单摘要**：`28 files`（`1.9 MB` 压缩 / `6.1 MB` 解压），零 `sidecars/`、`hooks.json`、根 `AGENTS.md`、`.agents/`、`src/`、`tests/`、`docs/` 泄漏。
+- **D4 零残留与退役核验**：`sidecars/` 与 `src/sidecar/` 已物理删除；核心产物零 `@google/genai`、`generativelanguage.googleapis.com`、`sidecar_sdk`、`100vh`、`<12px`、外网 CDN；`card.html` 零 `pele` / `node-map`；`src/ai/` 废弃参数/模型仅存在于 `client.ts` 黑名单定义。
+- **Phase 5 D6 视觉 QA（`docs/roadmap/visual-qa/`，Chrome `159.0.8154.6`，严格 `default-src 'none'` CSP）**：**8/8 PASS**（`minFontSizePx = 12`、`sub12Count = 0`、`docOverflowX = 0px`、`leakedRootVars = []`、0 console/page/external/failed requests）；干跑阶段发现的全部 4 项真实视觉缺陷已修复并复验通过（详见 [ADR-012](../EXECUTION_DECISION_LOG.md) 与 [FINAL_VERIFICATION_REPORT.md](../FINAL_VERIFICATION_REPORT.md)）。
+- **审计快照 `git diff --stat`**（不含未跟踪新文件与本轮 Backfill #1 治理更新）：`47 files changed, 1022 insertions(+), 26154 deletions(-)`。
+- **诚实披露（离线环境未执行项）**：
+  - 未在真实第三方 GUI 宿主（VS Code Copilot / Claude Desktop / 桌面版 Antigravity App GUI）联调 `aux_pane`、`global` 与 `resources/write`；
+  - `assets/logo.svg` 已做 SVG 源码核验（`128×128`, `10.94%` 留白），未单独纳入 8 张 `visual-verify.mjs` 截图；
+  - 未执行真实线上 `GEMINI_API_KEY` 收费 API 端到端调用；
+  - 未执行 `git push`、`git tag v1.0.0` 或 `npm publish`（待用户授权）。
 
 ---
 
 ## §6 Git Commit 检查点（Git Commit Checkpoint）
 
-`[待 MISSION II 回填]`
+`[待原子提交后回填]`
 
-- Commit SHA（`git rev-parse --short HEAD`）：—
-- Git Tag（发布时创建）：`v1.0.0`（待确认）
+- Commit SHA（`git rev-parse --short HEAD`）：`[待原子提交后回填]`
+- Git Tag（发布时创建）：`v1.0.0`（待用户授权确认）
 - Commit 标题建议：`feat(wave4): release pele-diagrams v1.0.0 with pele-architect agent, isolated ai-cli, sidecar retirement, and Marketplace prep`
 - 回填同步清单：
-  - [ ] 本文件 `§5` 与 `§6` 已写入真实结果与 SHA
-  - [ ] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P5 与 Phase 5 行已更新
-  - [ ] `docs/roadmap/EXECUTION_DECISION_LOG.md` ADR-006（Sidecar 退役与 `tests/core.test.ts` 路径演进）已回填实测结果
-  - [ ] `docs/roadmap/FINAL_VERIFICATION_REPORT.md` 已签字归档
+  - [ ] 本文件 `§5` 与 `§6` 已写入真实结果与 SHA（`§5` 已回填，`§6` SHA 待原子提交后回填）
+  - [x] `docs/roadmap/00_MASTER_IMPLEMENTATION_PLAN.md` §5 状态表 P5 与 Phase 5 行已更新（`[x] Verified (pending final commit)`）
+  - [x] `docs/roadmap/EXECUTION_DECISION_LOG.md` ADR-006 已回填并追加 ADR-012
+  - [x] `docs/roadmap/FINAL_VERIFICATION_REPORT.md` 已签字归档

@@ -1,6 +1,6 @@
 {
   "name": "pele-diagrams",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Cross-platform Mermaid 12.1 & extended diagram renderer for Google Antigravity powered by Obsidian Pele.",
   "author": "springtian <springtian@gmail.com>",
   "license": "MIT",
@@ -22,7 +22,8 @@
     "diagram",
     "svg",
     "mcp",
-    "sidecar",
+    "mcp-apps",
+    "ascii",
     "cli"
   ],
   "type": "module",
@@ -37,11 +38,11 @@
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
+    "agents/",
     "assets/",
     "bin/",
     "dist/",
     "rules/",
-    "sidecars/",
     "skills/",
     "templates/"
   ],

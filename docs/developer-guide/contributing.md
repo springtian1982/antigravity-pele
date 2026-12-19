@@ -1,6 +1,6 @@
 # 本地开发、测试与贡献指南
 
-欢迎参与 `antigravity-pele` 的开发与改进！本文档说明如何搭建开发环境、运行全套自动化测试与验证门禁，以及如何扩展新功能。
+欢迎参与 **`pele-diagrams`**（原 `antigravity-pele` / `agy-pele`）的开发与改进！本文档说明如何搭建开发环境、运行全套自动化测试与 **D1–D6** 验证门禁，以及如何扩展新功能。
 
 ---
 
@@ -8,7 +8,9 @@
 
 - **Node.js**：`>= 20.0.0`（开发与打包需完整 `npm`；推荐 Node 20 或 22 LTS）。
 - **包管理器**：`npm`。
-- **可选验证工具**：`agy`（Google Antigravity CLI，用于执行 `agy plugin validate --strict` 插件规范检查）。
+- **可选验证工具**：
+  - `agy`（Google Antigravity CLI，用于执行 `npm run validate:staging` 严格插件规范检查）。
+  - Playwright / 无头 Chromium（仅用于可选的 D6 视觉截图门禁 `scripts/visual-verify.mjs`；核心运行与单元测试零浏览器依赖）。
 
 初始化本地开发依赖：
 
@@ -24,73 +26,79 @@ npm install
 
 | 命令 | 说明 |
 | :--- | :--- |
-| `npm run build` | 通过 `scripts/build.mjs` 编译全部 CLI / MCP / Card / Sidecar 产物到 `dist/` 与 `sidecars/pele_studio/dist/` |
+| `npm run build` | 通过 `scripts/build.mjs` 编译全部单文件产物到 `dist/`（含 `dist/ui/*.html` 与隔离 `dist/ai-cli.cjs`） |
+| `node scripts/build.mjs --require-ui` | 强校验三份 `dist/ui/*.html` 存在、非空且满足 ADR-009 体积预算 |
 | `npm run typecheck` | 执行 `tsc --noEmit` 进行全量 TypeScript 严格类型检查 |
-| `npm test` | 先构建正式产物，再通过 `scripts/build-tests.mjs` 编译测试到 `.test-dist/` 并执行 `node --test` |
-| `npm run install:global` | 等同于 `node scripts/install.mjs`，将当前代码库同步安装到本地全局插件与 CLI 目录 |
+| `npm test` | 先构建产物，再经 `scripts/build-tests.mjs` 编译测试到 `.test-dist/` 并执行 `node --test` |
+| `npm run validate:staging` | 按 `package.json` `files` 白名单构建干净暂存目录并运行 `agy plugin validate --strict --json` |
+| `npm run install:global` | 运行 `scripts/install.mjs`，将当前代码库原位原子安装到本地插件与 CLI 目录 |
 
 ---
 
-## 3. 测试体系概览
+## 3. 测试体系概览（`node:test`，9 个测试文件 / 86 项用例）
 
-测试套件位于 `tests/` 目录，使用 Node.js 内置 `node:test` 运行时执行，共 3 个测试文件、10 个核心端到端与合规用例：
+| 测试文件 | 覆盖范围 |
+| :--- | :--- |
+| `tests/core.test.ts` | 33 类图谱渲染、CRLF/LF 行号偏移、`HashConflictError`、RFC-8089 URI、无 `100vh`/小字号断言、SPDX 与上游版权头检查 |
+| `tests/cli.test.ts` | 真实子进程运行 `dist/cli.cjs`（`render`、`check --strict-mermaid`、`extract`、`upgrade-cards`） |
+| `tests/wave1-foundation.test.ts` | 双清单字节一致、`mcp_config.json` `"pele"` 短键、`PLUGIN_DATA` / 草稿 / Blob、5 族 11 变体主题、`--format github-actions`、`hook post-edit` 与 CLI 等价性 |
+| `tests/mcp-apps.test.ts` | SEP-1865 `ui://` 协商、能力降级、`>800 KiB` Blob 分块、`pele_app_*` 四道安全防线、`src/preview/server.ts` 安全校验、`serverInfo.version === '1.0.0'` |
+| `tests/mcp-sidecar.test.ts` | MCP stdio 端到端链路与 `src/preview/server.ts` 内置预览服务 401/403/200/409 安全回归 |
+| `tests/apps-bridge.test.ts` | `RpcQueue`（max 4 并发 + 去重）、`300ms` 草稿防抖、`<10ms` 高度计算、`src/apps/` 静态棘轮（零 `100vh`/`<12px`/`:root`/`localStorage`/CDN） |
+| `tests/node-map.test.ts` | ES6 `Map`/`Set` AST 守卫、20 类图谱语义实体提取、`mountNodeInspector` 交互与 `global` 能力门禁 |
+| `tests/ascii-renderer.test.ts` | CJK 宽字符对齐、纯 ASCII 模式、5 族图谱字符画、`kitty`/`iterm2` 优雅回退与 `--width` 夹紧 |
+| `tests/ai-synergy.test.ts` | 本地 Mock HTTP 验证 `audit-drift`（`/v1beta/decisions`、`noul [0,1]`、`score` 双字段）、`from-image`（`/v1/interactions`、最多 2 轮修复、禁传废弃参数）、缺 Key 退出码 `2` 与 Key 脱敏 |
 
-- **`tests/core.test.ts`**：
-  - 验证标准 Mermaid 12.1 与 Pele 专属扩展图表渲染及 Flexoki 主题变量注入。
-  - 验证 `CRLF` / `LF` Markdown 围栏块提取、精确行号追踪以及 `HashConflictError` 并发保护回写。
-  - 验证 Windows 与 POSIX 路径向 RFC-8089 `file:///` URI 的转换。
-  - 验证卡片 HTML 生成（`auto` / `compact` / `fixed` 三种高度模式、无 `100vh`、无小字号可读性回归）。
-  - 验证所有预构建 `dist/` 单文件产物头部包含 SPDX MIT 与上游组件版权声明及 `cli.cjs` shebang 完整保留。
-- **`tests/cli.test.ts`**：
-  - 真实子进程运行 `dist/cli.cjs`，覆盖 `render`（stdin 管道到 SVG/HTML）、`check`（语法错误精确行号与 `--strict-mermaid` 退出码）以及 `extract`（生成编号 SVG 与 `manifest.json`）。
-- **`tests/mcp-sidecar.test.ts`**：
-  - 启动 `dist/mcp.cjs` 子进程验证 JSON-RPC `initialize`、`tools/list` 及全部 4 个工具的真实调用与 `_meta` 会话路由。
-  - 启动 `startStandalonePreviewServer` 验证一次性 Token 鉴权、目录遏制（`403`）、与 SHA-256 哈希冲突拒绝（`409`）。
+> 注：无头 Chromium 视觉验收脚本与夹具位于 `scripts/visual-verify.mjs` 与 `tests/visual/`（D6 门禁）。
 
 ---
 
 ## 4. 常见扩展方式
 
-### 新增或修改 MCP 工具参数
+### 新增或修改 MCP 工具与 `ui://` 资源
 
-1. 编辑 `src/mcp/index.ts` 中的 `TOOLS` schema 与 `handleToolCall()` 分支。
-2. 如涉及到规则指引或技能文档，同步更新 `rules/AGENTS.md` 与 `skills/pele-mermaid/SKILL.md`。
-3. 在 `tests/mcp-sidecar.test.ts` 中补充对新工具/参数的自动化断言。
+1. 在 `src/mcp/schemas.ts`（保持零运行时导入）更新类型，在 `src/mcp/worker.ts` 注册工具 schema 与分发逻辑（内部 RPC 必须以 `pele_app_` 开头并在首句注明 `[App-Internal RPC — do not call directly from model]`）。
+2. 如需修改协议版本或握手路由，同步更新 `src/mcp/index.ts`。
+3. 同步更新 `rules/AGENTS.md`、`skills/pele-mermaid/SKILL.md` 与对应 `tests/mcp-apps.test.ts` / `tests/mcp-sidecar.test.ts` 断言。
 
 ### 扩展主题色板
 
-1. 在 `src/core/palette.ts` 中新增预设常量及 `normalizeThemeMode()` 归一化逻辑。
-2. 确认变量名严格封装在容器选择器内（不要写入 `:root`）。
-3. 同步暴露到 `src/cli/index.ts` 与 `src/mcp/index.ts` 的参数说明与文档中。
+1. 在 `src/core/palette.ts` 新增常量与 `normalizeThemeMode()` 归一化分支。
+2. 确保全部 `--pele-*` 变量封装在容器选择器内，**绝不**写入 `:root`。
+3. 同步更新 `src/cli/index.ts` 与 `src/preview/server.ts` 中的主题列表。
 
-### 新增或调整 CLI 子命令/参数
+### 新增或调整 CLI / AI 子命令
 
-1. 在 `src/cli/index.ts` 中实现并更新 `printHelp()`。
-2. 在 `tests/cli.test.ts` 增加端到端 CLI 子进程测试用例，并更新 [命令行完全手册](../user-guide/cli-reference.md)。
+- **离线核心命令**：在 `src/cli/index.ts` 实现并补充 `tests/cli.test.ts`。
+- **可选 BYOK 命令**：严格放在 `src/ai/` 下并通过 `dist/ai-cli.cjs` 懒加载，严禁在核心产物中引入 `@google/genai` 或网络调用，并补充 Mock HTTP 契约测试到 `tests/ai-synergy.test.ts`。
 
 ---
 
 ## 5. 提交 PR 前的强制门禁
 
-由于仓库同时分发开箱即用的预构建产物（`dist/` 与 `sidecars/pele_studio/dist/`），提交代码前请务必确认以下检查全部通过：
+由于仓库同时分发开箱即用的预构建产物（`dist/` 与 `dist/ui/`），提交前请务必确认以下门禁全部通过：
 
 ```bash
 # 1. 类型检查
 npm run typecheck
 
-# 2. 完整重建并运行测试（需 10/10 全部通过）
-npm test
+# 2. 强校验构建并运行全量测试（当前基线：86/86 pass）
+node scripts/build.mjs --require-ui && npm test
 
-# 3. 检查工作区所有 Markdown/Mermaid 文档（必须 0 error, 0 warning）
-node dist/cli.cjs check . --strict-mermaid
+# 3. 检查全仓 Markdown/Mermaid 文档（必须 0 error, 0 warning）
+node dist/cli.cjs check . --strict-mermaid --format github-actions
 
-# 4. Antigravity 插件结构严格校验（若本地已安装 agy CLI）
-agy plugin validate . --strict --json
+# 4. Antigravity 插件暂存态严格校验（agents: 1, sidecars: 0, hooks: 0, findings: []）
+npm run validate:staging
+
+# 5. D4 核心产物零污染检查（不得出现 AI SDK / 外网 API / sidecar_sdk）
+! grep -rnE "@google/genai|generativelanguage\.googleapis\.com|/v1beta/decisions|/v1/interactions|PELE_GEMINI_API_BASE|sidecar_sdk" dist/cli.cjs dist/mcp.cjs dist/mcp-worker.cjs dist/card-runtime.js dist/ui/
 ```
 
 > **重要提醒**：
 > - 修改 `src/` 后请务必重新执行 `npm run build`（或 `npm test`），确保提交的 `dist/` 产物与源码一致。
-> - 在仓库 `.md` 文件的 ```` ```mermaid ```` 代码块中请**仅使用标准 Mermaid 12.1 语法**；若需展示 10 种 Pele 专属扩展类型源码，请使用 ```` ```mmd ```` 围栏，以免破坏 GitHub 渲染及 `--strict-mermaid` 校验。
+> - 保持 `.antigravity-plugin/plugin.json` 与根 `plugin.json` 字节完全一致（`scripts/validate-staging.mjs` 会强制校验）。
+> - 在仓库 `.md` 文件的 ```` ```mermaid ```` 代码块中请**仅使用标准 Mermaid 12.1 语法**；10 种 Pele 专属扩展类型请使用 ```` ```mmd ```` 围栏，且切勿在 `sequenceDiagram` 消息文本中出现裸 `;`。
 
 ---
 
